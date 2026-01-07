@@ -2,6 +2,11 @@ import { getDB } from './db';
 import { Item } from '../types';
 
 export const itemsRepo = {
+    async get(id: string): Promise<Item | undefined> {
+        const db = await getDB();
+        return db.get('items', id);
+    },
+
     async getAll(): Promise<Item[]> {
         const db = await getDB();
         const items = await db.getAll('items');

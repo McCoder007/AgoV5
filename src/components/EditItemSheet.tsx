@@ -1,13 +1,17 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { X, Trash2, AlertTriangle } from 'lucide-react';
+import { X, AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { ThreeDotMenu } from '@/components/ThreeDotMenu';
+import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
 import { useCategories } from '@/hooks/useData';
 import { getCategoryColors } from '@/lib/colorUtils';
+import { calculateNextDue, intervalToDays, formatNextDue } from '@/lib/dateUtils';
+import { IntervalUnit, NotifyTiming, Reminder } from '@/lib/types';
 import clsx from 'clsx';
 
 interface EditItemSheetProps {
@@ -16,6 +20,8 @@ interface EditItemSheetProps {
   itemId: string;
   initialTitle: string;
   initialCategoryId: string;
+  initialReminder?: Reminder | null;
+  lastDoneDate?: string | null; // YYYY-MM-DD format
   onSave: () => void;
   onCategoryCreated?: () => void;
 }
@@ -26,6 +32,8 @@ export function EditItemSheet({
   itemId,
   initialTitle,
   initialCategoryId,
+  initialReminder,
+  lastDoneDate,
   onSave,
   onCategoryCreated,
 }: EditItemSheetProps) {
@@ -36,10 +44,17 @@ export function EditItemSheet({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  
+
+  // Reminder state
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderInterval, setReminderInterval] = useState(30);
+  const [reminderUnit, setReminderUnit] = useState<IntervalUnit>('days');
+  const [notifyTiming, setNotifyTiming] = useState<NotifyTiming>('1-week');
+
   const inputRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -49,15 +64,15 @@ export function EditItemSheet({
     const checkDarkMode = () => {
       setIsDarkMode(document.documentElement.classList.contains('dark'));
     };
-    
+
     checkDarkMode();
-    
+
     const observer = new MutationObserver(checkDarkMode);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
     });
-    
+
     return () => observer.disconnect();
   }, []);
 
@@ -66,6 +81,21 @@ export function EditItemSheet({
       setTitle(initialTitle);
       setCategoryId(initialCategoryId);
       setShowDeleteConfirm(false);
+      setIsMenuOpen(false);
+
+      // Initialize reminder state from props
+      if (initialReminder?.enabled) {
+        setReminderEnabled(true);
+        setReminderInterval(initialReminder.interval);
+        setReminderUnit(initialReminder.intervalUnit);
+        setNotifyTiming(initialReminder.notifyTiming);
+      } else {
+        setReminderEnabled(false);
+        setReminderInterval(30);
+        setReminderUnit('days');
+        setNotifyTiming('1-week');
+      }
+
       setShouldRender(true);
       const timer = setTimeout(() => {
         setIsAnimating(true);
@@ -78,7 +108,7 @@ export function EditItemSheet({
       }, 300);
       return () => clearTimeout(timer);
     }
-  }, [isOpen, initialTitle, initialCategoryId]);
+  }, [isOpen, initialTitle, initialCategoryId, initialReminder]);
 
   // Focus management
   useEffect(() => {
@@ -102,7 +132,39 @@ export function EditItemSheet({
     return () => window.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose]);
 
-  const isChanged = title.trim() !== initialTitle || categoryId !== initialCategoryId;
+  // Check if anything changed
+  const isReminderChanged = useMemo(() => {
+    const wasEnabled = initialReminder?.enabled ?? false;
+    if (wasEnabled !== reminderEnabled) return true;
+    if (!reminderEnabled) return false;
+    return (
+      reminderInterval !== initialReminder?.interval ||
+      reminderUnit !== initialReminder?.intervalUnit ||
+      notifyTiming !== initialReminder?.notifyTiming
+    );
+  }, [initialReminder, reminderEnabled, reminderInterval, reminderUnit, notifyTiming]);
+
+  const isChanged = title.trim() !== initialTitle || categoryId !== initialCategoryId || isReminderChanged;
+
+  // Scroll to bottom when reminder is enabled
+  useEffect(() => {
+    if (reminderEnabled) {
+      const timer = setTimeout(() => {
+        contentRef.current?.scrollTo({
+          top: contentRef.current.scrollHeight,
+          behavior: 'smooth'
+        });
+      }, 150); // Start scrolling midway through the expansion animation
+      return () => clearTimeout(timer);
+    }
+  }, [reminderEnabled]);
+
+  // Calculate next due for display
+  const nextDueInfo = useMemo(() => {
+    if (!reminderEnabled || !lastDoneDate) return null;
+    const nextDue = calculateNextDue(lastDoneDate, reminderInterval, reminderUnit);
+    return formatNextDue(nextDue);
+  }, [reminderEnabled, lastDoneDate, reminderInterval, reminderUnit]);
 
   // Category Chips logic
   const recentIds = useMemo(() => recentCategoriesRepo.getRecentIds(), [isOpen]);
@@ -111,7 +173,7 @@ export function EditItemSheet({
       .sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id));
     const others = categories.filter(c => !recentIds.includes(c.id))
       .sort((a, b) => a.name.localeCompare(b.name));
-    
+
     return [...recent, ...others].slice(0, 8);
   }, [categories, recentIds]);
 
@@ -122,9 +184,23 @@ export function EditItemSheet({
 
     setIsSubmitting(true);
     try {
+      // Build reminder data
+      let reminderData: Reminder | null = null;
+      if (reminderEnabled && lastDoneDate) {
+        reminderData = {
+          enabled: true,
+          interval: reminderInterval,
+          intervalUnit: reminderUnit,
+          notifyTiming: notifyTiming,
+          nextDue: calculateNextDue(lastDoneDate, reminderInterval, reminderUnit),
+          lastNotified: initialReminder?.lastNotified || null,
+        };
+      }
+
       await itemsRepo.update(itemId, {
         title: title.trim(),
         categoryId,
+        reminder: reminderData,
       });
       if (categoryId) {
         recentCategoriesRepo.trackUsage(categoryId);
@@ -151,8 +227,17 @@ export function EditItemSheet({
     }
   };
 
+  const handleMenuDelete = () => {
+    setIsMenuOpen(false);
+    setShowDeleteConfirm(true);
+  };
+
+  // Reminder is disabled if item has never been completed
+  const reminderDisabled = !lastDoneDate;
+  const reminderDisabledReason = 'Complete this item first to enable reminders';
+
   return (
-    <div 
+    <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-5"
       role="dialog"
       aria-modal="true"
@@ -179,17 +264,24 @@ export function EditItemSheet({
           <h2 className="text-[28px] font-bold leading-tight text-[#1a1f2e] dark:text-white mb-8" style={{ letterSpacing: '-0.5px' }}>
             Edit Item
           </h2>
-          <button
-            onClick={onClose}
-            className="w-10 h-10 rounded-xl bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af] flex items-center justify-center transition-all duration-200 hover:bg-[#e5e7eb] dark:hover:bg-[#3a4152] hover:rotate-90"
-            aria-label="Close"
-          >
-            <span className="text-2xl leading-none" style={{ fontSize: '24px' }}>✕</span>
-          </button>
+          <div className="flex items-center gap-2">
+            <ThreeDotMenu
+              isOpen={isMenuOpen}
+              onToggle={() => setIsMenuOpen(!isMenuOpen)}
+              onDelete={handleMenuDelete}
+            />
+            <button
+              onClick={onClose}
+              className="w-10 h-10 rounded-xl bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af] flex items-center justify-center transition-all duration-200 hover:bg-[#e5e7eb] dark:hover:bg-[#3a4152] hover:rotate-90"
+              aria-label="Close"
+            >
+              <span className="text-2xl leading-none" style={{ fontSize: '24px' }}>✕</span>
+            </button>
+          </div>
         </div>
 
         {/* Scrollable Content */}
-        <div 
+        <div
           ref={contentRef}
           className="flex-1 overflow-y-auto px-8"
           style={{ scrollbarWidth: 'thin' }}
@@ -230,7 +322,7 @@ export function EditItemSheet({
                         "w-full py-3 px-4 rounded-xl text-sm font-semibold text-center border-none cursor-pointer transition-all duration-200 hover:-translate-y-0.5",
                         isSelected ? "" : "bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af]"
                       )}
-                      style={isSelected ? { 
+                      style={isSelected ? {
                         backgroundColor: colors.color,
                         color: '#FFFFFF'
                       } : {}}
@@ -249,22 +341,29 @@ export function EditItemSheet({
               </div>
             </div>
 
-            {/* Danger Zone */}
-            <div className="mt-10">
-              <div className="text-center mb-4">
-                <span className="text-[11px] font-bold uppercase text-[#ef4444]" style={{ letterSpacing: '1px' }}>
-                  DANGER ZONE
-                </span>
-              </div>
-              
-              <button
-                onClick={() => setShowDeleteConfirm(true)}
-                className="w-full flex items-center justify-center gap-2 py-4 px-4 rounded-2xl text-base font-semibold border-2 bg-transparent text-[#ef4444] border-[#fecaca] dark:border-[rgba(239,68,68,0.3)] cursor-pointer transition-all duration-200 hover:-translate-y-0.5 hover:bg-[#fef2f2] dark:hover:bg-[rgba(239,68,68,0.1)] hover:border-[#fca5a5] dark:hover:border-[rgba(239,68,68,0.5)] mb-6"
-              >
-                <Trash2 size={20} />
-                Delete Item
-              </button>
-            </div>
+            {/* Reminder Interval Section */}
+            <ReminderIntervalSection
+              enabled={reminderEnabled}
+              onEnabledChange={(enabled) => {
+                setReminderEnabled(enabled);
+                if (enabled) {
+                  // Reset to defaults when enabling
+                  setReminderInterval(30);
+                  setReminderUnit('days');
+                  setNotifyTiming('1-week');
+                }
+              }}
+              interval={reminderInterval}
+              onIntervalChange={setReminderInterval}
+              intervalUnit={reminderUnit}
+              onIntervalUnitChange={setReminderUnit}
+              notifyTiming={notifyTiming}
+              onNotifyTimingChange={setNotifyTiming}
+              disabled={reminderDisabled}
+              disabledReason={reminderDisabledReason}
+              nextDueText={nextDueInfo?.text}
+              nextDueStyle={nextDueInfo?.style}
+            />
 
             {/* Save Changes Button */}
             <div className="mt-6">
@@ -284,7 +383,7 @@ export function EditItemSheet({
       {/* Delete Confirmation Modal */}
       {showDeleteConfirm && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-6">
-          <div 
+          <div
             className="absolute inset-0 bg-black/60 backdrop-blur-sm transition-opacity"
             onClick={() => setShowDeleteConfirm(false)}
           />
@@ -333,4 +432,3 @@ export function EditItemSheet({
     </div>
   );
 }
-

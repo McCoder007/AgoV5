@@ -6,11 +6,25 @@ export interface Category {
   color?: string; // Hex color string
 }
 
+// Reminder types for interval tracking
+export type IntervalUnit = 'days' | 'weeks' | 'months' | 'years';
+export type NotifyTiming = 'overdue' | '3-days' | '1-week' | 'none';
+
+export interface Reminder {
+  enabled: boolean;
+  interval: number;            // e.g., 30
+  intervalUnit: IntervalUnit;  // 'days' | 'weeks' | 'months' | 'years'
+  notifyTiming: NotifyTiming;  // 'overdue' | '3-days' | '1-week' | 'none'
+  nextDue: string | null;      // ISO date string (YYYY-MM-DD) or null
+  lastNotified: string | null; // ISO date string or null
+}
+
 export interface Item {
   id: string;
   title: string;
   categoryId: string;
   createdAt: string; // YYYY-MM-DD
+  reminder?: Reminder | null; // Optional reminder configuration
 }
 
 export interface LogEntry {

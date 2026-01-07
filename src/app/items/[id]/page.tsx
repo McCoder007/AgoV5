@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { useParams } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useDataContext } from '@/contexts/DataContext';
@@ -16,12 +16,12 @@ const EditItemSheet = dynamic(
     { ssr: false }
 );
 import { logsRepo } from '@/lib/storage/logsRepo';
-import { getTodayDateString, diffDaysDateOnly, parseDateOnly } from '@/lib/dateUtils';
+import { itemService } from '@/lib/storage/itemService';
+import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit } from '@/lib/dateUtils';
 import { LogEntry } from '@/lib/types';
 import { CategoryPill } from '@/components/CategoryPill';
 import Link from 'next/link';
-import { ChevronLeft, Pencil, Clock, Check } from 'lucide-react';
-import { useMemo } from 'react';
+import { Pencil, Clock } from 'lucide-react';
 
 export default function ItemDetailPage() {
     const { id } = useParams<{ id: string }>();
@@ -58,6 +58,55 @@ export default function ItemDetailPage() {
         return { average, total: logs.length, shortest };
     }, [logs]);
 
+    // Circle progress calculations for items with reminders
+    const hasReminder = item?.reminder?.enabled && item.reminder.interval > 0;
+    const intervalDays = hasReminder
+        ? intervalToDays(item!.reminder!.interval, item!.reminder!.intervalUnit)
+        : 0;
+    const progress = hasReminder && lastLog
+        ? calculateIntervalProgress(lastLog.date, intervalDays)
+        : 0;
+
+    // Progress ring SVG calculations (120px circle, 52px radius, 10px stroke)
+    const circumference = 2 * Math.PI * 52; // ~326.73
+    const dashOffset = circumference * (1 - progress / 100);
+
+    // Determine if overdue
+    const isOverdue = hasReminder && item!.reminder!.nextDue && progress >= 100;
+
+    // Get ring color based on status
+    const getRingColor = () => {
+        if (isOverdue) return '#ef4444'; // red
+        if (!hasReminder) return '#3B82F6'; // default blue
+        return category?.color || '#3B82F6';
+    };
+    const ringColor = getRingColor();
+
+    // Get due status info for reminder card
+    const dueStatus = useMemo(() => {
+        if (!hasReminder || !item?.reminder?.nextDue) return null;
+        return formatNextDue(item.reminder.nextDue);
+    }, [hasReminder, item?.reminder?.nextDue]);
+
+    // Format interval for display (e.g., "Every 30 days")
+    const formatIntervalDisplay = () => {
+        if (!hasReminder || !item?.reminder) return '';
+        const { interval, intervalUnit } = item.reminder;
+        return `Every ${interval} ${formatIntervalUnit(interval, intervalUnit)}`;
+    };
+
+    // Year format helper for large day counts
+    const formatDaysLarge = (days: number): { main: string; sub: string; isYearFormat: boolean } => {
+        if (days < 365) {
+            return { main: String(days), sub: 'days', isYearFormat: false };
+        }
+        const years = Math.floor(days / 365);
+        const remainingDays = days % 365;
+        return { main: `${years}y`, sub: `${remainingDays}d`, isYearFormat: true };
+    };
+
+    const daysDisplay = lastLog ? formatDaysLarge(daysAgo) : null;
+
     const handleLogClick = (log: LogEntry) => {
         setEditingLog(log);
     };
@@ -65,12 +114,15 @@ export default function ItemDetailPage() {
     const handleSaveLog = async (date: string, note?: string) => {
         if (!editingLog) return;
         await logsRepo.update(editingLog.id, { date, note });
+        await itemService.syncItemNextDue(id);
+        reloadItems();
         reloadLogsForItem(id);
     };
 
     const handleDone = async () => {
         if (!item) return;
-        await logsRepo.add(item.id, getTodayDateString());
+        await itemService.completeItem(item.id);
+        reloadItems();
         reloadLogsForItem(id);
     };
 
@@ -139,13 +191,62 @@ export default function ItemDetailPage() {
                             )}
                         </div>
 
-                        <div className="text-right shrink-0">
-                            <p className="text-[56px] font-extrabold leading-none tracking-[-1px] text-primary-blue">
-                                {lastLog ? daysAgo : '--'}
-                            </p>
-                            <p className="text-xs -mt-1 text-text-secondary dark:text-text-secondary">
-                                days ago
-                            </p>
+                        {/* Circle Progress Indicator */}
+                        <div className="shrink-0">
+                            <div className="relative" style={{ width: 120, height: 120 }}>
+                                <svg width="120" height="120" className="absolute inset-0">
+                                    {/* Base gray ring */}
+                                    <circle
+                                        cx="60"
+                                        cy="60"
+                                        r="52"
+                                        fill="white"
+                                        stroke="#e5e5e5"
+                                        strokeWidth="10"
+                                        className="dark:fill-[#1c1c1e] dark:stroke-[#3a3a3a]"
+                                    />
+                                    {/* Progress ring (only when reminder exists) */}
+                                    {hasReminder && lastLog && (
+                                        <circle
+                                            cx="60"
+                                            cy="60"
+                                            r="52"
+                                            fill="none"
+                                            stroke={ringColor}
+                                            strokeWidth="10"
+                                            strokeDasharray={circumference}
+                                            strokeDashoffset={dashOffset}
+                                            strokeLinecap="round"
+                                            transform="rotate(-90 60 60)"
+                                            style={{ transition: 'stroke-dashoffset 0.3s ease' }}
+                                        />
+                                    )}
+                                </svg>
+                                {/* Center text */}
+                                <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
+                                    {!lastLog ? (
+                                        <div className="w-8 h-[2px] bg-gray-300 dark:bg-gray-600 rounded-full" />
+                                    ) : daysDisplay?.isYearFormat ? (
+                                        <>
+                                            <span className="font-bold text-[36px] text-gray-900 dark:text-white leading-none tracking-tight">
+                                                {daysDisplay.main}
+                                            </span>
+                                            <span className="font-semibold text-[16px] text-gray-500 dark:text-gray-400 mt-0.5 leading-none">
+                                                {daysDisplay.sub}
+                                            </span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <span className="font-bold text-[40px] text-gray-900 dark:text-white leading-none">
+                                                {daysDisplay?.main}
+                                            </span>
+                                            <span className="text-[12px] text-gray-400 dark:text-gray-500 mt-1 leading-none">
+                                                {daysAgo === 1 ? 'day' : 'days'}
+                                            </span>
+                                        </>
+                                    )}
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -168,6 +269,37 @@ export default function ItemDetailPage() {
                             <p className="text-[11px] font-bold uppercase tracking-[0.5px] text-text-tertiary dark:text-text-secondary">Shortest</p>
                         </div>
                     </div>
+
+                    {/* Reminder Interval Card (only shown when reminder exists) */}
+                    {hasReminder && (
+                        <div className="mt-5 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color">
+                            <div className="flex items-center justify-between">
+                                <div>
+                                    <h3 className="text-[13px] font-bold uppercase tracking-[0.5px] text-text-tertiary dark:text-text-secondary mb-1">
+                                        Reminder Interval
+                                    </h3>
+                                    <p className="text-lg font-semibold text-text-primary dark:text-white">
+                                        {formatIntervalDisplay()}
+                                    </p>
+                                    {dueStatus && (
+                                        <p className={`text-sm mt-1 font-medium ${dueStatus.style === 'overdue' ? 'text-red-500' :
+                                            dueStatus.style === 'urgent' ? 'text-orange-500' :
+                                                dueStatus.style === 'soon' ? 'text-orange-400' :
+                                                    'text-green-500'
+                                            }`}>
+                                            {dueStatus.style === 'overdue' ? dueStatus.text : `Due ${dueStatus.text}`}
+                                        </p>
+                                    )}
+                                </div>
+                                <button
+                                    onClick={() => setIsEditSheetOpen(true)}
+                                    className="px-4 py-2 text-sm font-semibold text-primary-blue bg-blue-50 dark:bg-blue-900/20 rounded-lg hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors"
+                                >
+                                    Edit
+                                </button>
+                            </div>
+                        </div>
+                    )}
                 </div>
             </header>
 
@@ -245,6 +377,8 @@ export default function ItemDetailPage() {
                 itemId={id}
                 initialTitle={item.title}
                 initialCategoryId={item.categoryId}
+                initialReminder={item.reminder}
+                lastDoneDate={lastLog?.date || null}
                 onSave={() => {
                     reloadItems();
                 }}

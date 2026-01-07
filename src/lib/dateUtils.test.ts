@@ -1,5 +1,15 @@
-import { describe, it, expect } from 'vitest';
-import { diffDaysDateOnly, formatAgo, parseDateOnly } from './dateUtils';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import {
+    diffDaysDateOnly,
+    formatAgo,
+    parseDateOnly,
+    calculateNextDue,
+    intervalToDays,
+    daysUntilDue,
+    formatNextDue,
+    calculateIntervalProgress,
+    getTodayDateString
+} from './dateUtils';
 
 describe('Date Helpers', () => {
     describe('parseDateOnly', () => {
@@ -58,4 +68,144 @@ describe('Date Helpers', () => {
             expect(formatAgo(731)).toBe('2 years 1 day ago');
         });
     });
+
+    describe('calculateNextDue', () => {
+        it('calculates days correctly', () => {
+            expect(calculateNextDue('2023-01-01', 7, 'days')).toBe('2023-01-08');
+            expect(calculateNextDue('2023-01-01', 30, 'days')).toBe('2023-01-31');
+        });
+
+        it('calculates weeks correctly', () => {
+            expect(calculateNextDue('2023-01-01', 1, 'weeks')).toBe('2023-01-08');
+            expect(calculateNextDue('2023-01-01', 2, 'weeks')).toBe('2023-01-15');
+        });
+
+        it('calculates months correctly', () => {
+            expect(calculateNextDue('2023-01-15', 1, 'months')).toBe('2023-02-15');
+            expect(calculateNextDue('2023-01-31', 1, 'months')).toBe('2023-03-03'); // Feb overflow
+        });
+
+        it('calculates years correctly', () => {
+            expect(calculateNextDue('2023-01-01', 1, 'years')).toBe('2024-01-01');
+            expect(calculateNextDue('2024-02-29', 1, 'years')).toBe('2025-03-01'); // Leap year
+        });
+
+        it('handles year boundaries', () => {
+            expect(calculateNextDue('2023-12-25', 14, 'days')).toBe('2024-01-08');
+        });
+    });
+
+    describe('intervalToDays', () => {
+        it('converts days correctly', () => {
+            expect(intervalToDays(30, 'days')).toBe(30);
+        });
+
+        it('converts weeks correctly', () => {
+            expect(intervalToDays(2, 'weeks')).toBe(14);
+        });
+
+        it('converts months correctly', () => {
+            expect(intervalToDays(1, 'months')).toBe(30);
+            expect(intervalToDays(3, 'months')).toBe(90);
+        });
+
+        it('converts years correctly', () => {
+            expect(intervalToDays(1, 'years')).toBe(365);
+            expect(intervalToDays(2, 'years')).toBe(730);
+        });
+    });
+
+    describe('daysUntilDue', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date('2023-06-15'));
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('returns positive for future dates', () => {
+            expect(daysUntilDue('2023-06-20')).toBe(5);
+        });
+
+        it('returns 0 for today', () => {
+            expect(daysUntilDue('2023-06-15')).toBe(0);
+        });
+
+        it('returns negative for past dates', () => {
+            expect(daysUntilDue('2023-06-10')).toBe(-5);
+        });
+    });
+
+    describe('formatNextDue', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date('2023-06-15'));
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('formats overdue dates', () => {
+            const result = formatNextDue('2023-06-10');
+            expect(result.style).toBe('overdue');
+            expect(result.text).toBe('Overdue by 5 days');
+            expect(result.daysRemaining).toBe(-5);
+        });
+
+        it('formats today as urgent', () => {
+            const result = formatNextDue('2023-06-15');
+            expect(result.style).toBe('urgent');
+            expect(result.text).toBe('Due today');
+            expect(result.daysRemaining).toBe(0);
+        });
+
+        it('formats soon (within 7 days)', () => {
+            const result = formatNextDue('2023-06-18');
+            expect(result.style).toBe('urgent'); // 3 days is urgent
+            expect(result.text).toBe('in 3 days');
+        });
+
+        it('formats normal dates (more than 7 days)', () => {
+            const result = formatNextDue('2023-06-30');
+            expect(result.style).toBe('normal');
+            expect(result.text).toContain('June 30');
+        });
+    });
+
+    describe('calculateIntervalProgress', () => {
+        beforeEach(() => {
+            vi.useFakeTimers();
+            vi.setSystemTime(new Date('2023-06-15'));
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        it('returns 0 for null lastDone', () => {
+            expect(calculateIntervalProgress(null, 30)).toBe(0);
+        });
+
+        it('returns 0 for zero interval', () => {
+            expect(calculateIntervalProgress('2023-06-01', 0)).toBe(0);
+        });
+
+        it('calculates correct progress', () => {
+            // 15 days since, 30 day interval = 50%
+            expect(calculateIntervalProgress('2023-06-01', 30)).toBeCloseTo(46.67, 1); // 14 days / 30
+        });
+
+        it('caps at 100% for overdue', () => {
+            // 45 days since, 30 day interval = should be 100%, not 150%
+            expect(calculateIntervalProgress('2023-05-01', 30)).toBe(100);
+        });
+
+        it('returns 0 for today', () => {
+            expect(calculateIntervalProgress('2023-06-15', 30)).toBe(0);
+        });
+    });
 });
+

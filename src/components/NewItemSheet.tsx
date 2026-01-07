@@ -3,13 +3,15 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { X, Calendar as CalendarIcon, Check } from 'lucide-react';
 import { CategoryPicker } from '@/components/CategoryPicker';
+import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
 import { useCategories } from '@/hooks/useData';
 import { format, parse, isValid, isFuture } from 'date-fns';
-import { LogEntry } from '@/lib/types';
+import { LogEntry, IntervalUnit, NotifyTiming } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
+import { calculateNextDue } from '@/lib/dateUtils';
 import clsx from 'clsx';
 
 const DRAFT_STORAGE_KEY = 'ago-new-item-draft';
@@ -69,7 +71,13 @@ export function NewItemSheet({
   const [shouldRender, setShouldRender] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  
+
+  // Reminder state
+  const [reminderEnabled, setReminderEnabled] = useState(false);
+  const [reminderInterval, setReminderInterval] = useState(30);
+  const [reminderUnit, setReminderUnit] = useState<IntervalUnit>('days');
+  const [notifyTiming, setNotifyTiming] = useState<NotifyTiming>('1-week');
+
   const inputRef = useRef<HTMLInputElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
   const nativeDateRef = useRef<HTMLInputElement>(null);
@@ -78,20 +86,33 @@ export function NewItemSheet({
 
   const isFirstRender = useRef(true);
 
+  // Scroll to bottom when reminder is enabled
+  useEffect(() => {
+    if (reminderEnabled) {
+      const timer = setTimeout(() => {
+        contentRef.current?.scrollTo({
+          top: contentRef.current.scrollHeight,
+          behavior: 'smooth'
+        });
+      }, 150); // Start scrolling midway through the expansion animation
+      return () => clearTimeout(timer);
+    }
+  }, [reminderEnabled]);
+
   // Detect dark mode
   useEffect(() => {
     const checkDarkMode = () => {
       setIsDarkMode(document.documentElement.classList.contains('dark'));
     };
-    
+
     checkDarkMode();
-    
+
     const observer = new MutationObserver(checkDarkMode);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
     });
-    
+
     return () => observer.disconnect();
   }, []);
 
@@ -99,7 +120,7 @@ export function NewItemSheet({
   useEffect(() => {
     if (isOpen) {
       setShouldRender(true);
-      
+
       // Only load from draft when first opening
       if (isFirstRender.current) {
         const draft = getDraft();
@@ -112,9 +133,14 @@ export function NewItemSheet({
         }
         isFirstRender.current = false;
       }
-      
+
       setLastDoneInput('');
       setLastDoneError('');
+      // Reset reminder state
+      setReminderEnabled(false);
+      setReminderInterval(30);
+      setReminderUnit('days');
+      setNotifyTiming('1-week');
       const timer = setTimeout(() => {
         setIsAnimating(true);
       }, 10);
@@ -164,19 +190,19 @@ export function NewItemSheet({
       setLastDoneError('');
       return true;
     }
-    
+
     // Try mm/dd/yyyy
     const parsed = parse(val, 'MM/dd/yyyy', new Date());
     if (!isValid(parsed)) {
       setLastDoneError('Please use mm/dd/yyyy');
       return false;
     }
-    
+
     if (isFuture(parsed)) {
       setLastDoneError('Date cannot be in the future');
       return false;
     }
-    
+
     setLastDoneError('');
     return true;
   };
@@ -210,9 +236,25 @@ export function NewItemSheet({
 
     setIsSubmitting(true);
     try {
+      // Calculate reminder data if enabled
+      let reminderData = null;
+      if (reminderEnabled && lastDoneInput) {
+        const parsed = parse(lastDoneInput, 'MM/dd/yyyy', new Date());
+        const logDate = format(parsed, 'yyyy-MM-dd');
+        reminderData = {
+          enabled: true,
+          interval: reminderInterval,
+          intervalUnit: reminderUnit,
+          notifyTiming: notifyTiming,
+          nextDue: calculateNextDue(logDate, reminderInterval, reminderUnit),
+          lastNotified: null,
+        };
+      }
+
       const newItem = await itemsRepo.create({
         title: title.trim(),
         categoryId: categoryId || '',
+        reminder: reminderData,
       });
 
       let logEntry: LogEntry | undefined;
@@ -244,7 +286,7 @@ export function NewItemSheet({
       .sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id));
     const others = categories.filter(c => !recentIds.includes(c.id))
       .sort((a, b) => a.name.localeCompare(b.name));
-    
+
     // Show top 8 categories so the 9th slot can be "More..."
     return [...recent, ...others].slice(0, 8);
   }, [categories, recentIds]);
@@ -264,7 +306,7 @@ export function NewItemSheet({
   if (!shouldRender) return null;
 
   return (
-    <div 
+    <div
       className="fixed inset-0 z-[100] flex items-center justify-center p-5"
       role="dialog"
       aria-modal="true"
@@ -301,7 +343,7 @@ export function NewItemSheet({
         </div>
 
         {/* Scrollable Content */}
-        <div 
+        <div
           ref={contentRef}
           className="flex-1 overflow-y-auto px-8"
           style={{ scrollbarWidth: 'thin' }}
@@ -343,7 +385,7 @@ export function NewItemSheet({
                         "w-full py-3 px-4 rounded-xl text-sm font-semibold text-center border-none cursor-pointer transition-all duration-200 hover:-translate-y-0.5",
                         isSelected ? "" : "bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af]"
                       )}
-                      style={isSelected ? { 
+                      style={isSelected ? {
                         backgroundColor: colors.color,
                         color: '#FFFFFF'
                       } : {}}
@@ -390,8 +432,8 @@ export function NewItemSheet({
                   placeholder="mm/dd/yyyy"
                   className={clsx(
                     "w-full pl-5 pr-12 py-4 text-base rounded-2xl border-none bg-[#f5f7fa] dark:bg-[#2a3142] text-[#1a1f2e] dark:text-white placeholder:opacity-50 placeholder:text-[#9ca3af] dark:placeholder:text-[#6b7280] outline-none transition-all duration-200 focus:-translate-y-0.5",
-                    lastDoneError 
-                      ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]" 
+                    lastDoneError
+                      ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
                       : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)]"
                   )}
                   style={{ boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)' }}
@@ -423,6 +465,26 @@ export function NewItemSheet({
                 <p className="text-sm font-medium text-red-500 mt-2">{lastDoneError}</p>
               )}
             </div>
+
+            {/* Reminder Interval Section */}
+            <ReminderIntervalSection
+              enabled={reminderEnabled}
+              onEnabledChange={(enabled) => {
+                setReminderEnabled(enabled);
+                if (enabled) {
+                  // Reset to defaults when enabling
+                  setReminderInterval(30);
+                  setReminderUnit('days');
+                  setNotifyTiming('1-week');
+                }
+              }}
+              interval={reminderInterval}
+              onIntervalChange={setReminderInterval}
+              intervalUnit={reminderUnit}
+              onIntervalUnitChange={setReminderUnit}
+              notifyTiming={notifyTiming}
+              onNotifyTimingChange={setNotifyTiming}
+            />
           </form>
         </div>
 

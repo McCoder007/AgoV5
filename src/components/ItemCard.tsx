@@ -1,15 +1,16 @@
 'use client';
 
-import React, { useEffect, useState, useRef, useCallback } from 'react';
+import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
 import { Item } from '@/lib/types';
 import { useLastLog } from '@/hooks/useData';
 import { useDataContext } from '@/contexts/DataContext';
-import { diffDaysDateOnly, getTodayDateString, formatDisplayDate } from '@/lib/dateUtils';
+import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit } from '@/lib/dateUtils';
 import { getSwipeGradient } from '@/lib/colorUtils';
 import { CategoryPill } from '@/components/CategoryPill';
 import { Check, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { logsRepo } from '@/lib/storage/logsRepo';
+import { itemService } from '@/lib/storage/itemService';
 
 interface ItemCardProps {
     item: Item;
@@ -111,7 +112,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
         setTimeout(() => {
             setIsCollapsed(true);
             setTimeout(async () => {
-                await logsRepo.add(item.id, getTodayDateString());
+                await itemService.completeItem(item.id);
                 reload();
                 onDone?.('complete');
             }, 300);
@@ -133,6 +134,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
             setIsCollapsed(true);
             setTimeout(async () => {
                 await logsRepo.delete(lastLog.id);
+                await itemService.syncItemNextDue(item.id);
                 reload();
                 onDone?.('undo');
                 setIsCollapsed(false);
@@ -254,6 +256,37 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
         isToday = diff === 0;
     }
 
+    // Circle progress calculations
+    const hasReminder = item.reminder?.enabled && item.reminder.interval > 0;
+    const intervalDays = hasReminder
+        ? intervalToDays(item.reminder!.interval, item.reminder!.intervalUnit)
+        : 0;
+    const progress = hasReminder && lastLog
+        ? calculateIntervalProgress(lastLog.date, intervalDays)
+        : 0;
+
+    // Progress ring SVG calculations (80px circle, 35px radius, 8px stroke)
+    const circumference = 2 * Math.PI * 35; // ~219.91
+    const dashOffset = circumference * (1 - progress / 100);
+
+    // Determine if overdue
+    const isOverdue = hasReminder && item.reminder!.nextDue && progress >= 100;
+
+    // Get ring color - category color or red if overdue
+    const ringColor = isOverdue ? '#ef4444' : (category?.color || '#3B82F6');
+
+    // Format for display: year format if >= 365 days
+    const formatDaysSince = (days: number): { main: string; sub: string; isYearFormat: boolean } => {
+        if (days < 365) {
+            return { main: String(days), sub: days === 1 ? 'day' : 'days', isYearFormat: false };
+        }
+        const years = Math.floor(days / 365);
+        const remainingDays = days % 365;
+        return { main: `${years}y`, sub: `${remainingDays}d`, isYearFormat: true };
+    };
+
+    const daysDisplay = daysSince !== 'Never' ? formatDaysSince(daysSince) : null;
+
     const isCompact = density === 'compact';
 
     return (
@@ -345,37 +378,90 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                     onMouseDown={onMouseDown}
                     onTouchStart={onTouchStart}
                 >
-                    <div className="flex justify-between items-stretch gap-4 pointer-events-none">
-                        {/* Left Content */}
-                        <div className="flex-1 min-w-0 flex flex-col justify-between py-0.5">
-                            <h3 className={`font-bold text-gray-900 dark:text-gray-100 truncate leading-tight ${isCompact ? 'text-xl' : 'text-2xl'}`}>
-                                {item.title}
-                            </h3>
-                            <div className="flex items-center gap-2 mt-2">
-                                <CategoryPill categoryName={categoryName} customColor={category?.color} />
-                                {lastLog && (
-                                    <span className="text-[13px] font-medium text-gray-400 dark:text-gray-500">
-                                        {formatDisplayDate(lastLog.date)}
-                                    </span>
-                                )}
+                    <div className="flex items-center gap-5 pointer-events-none">
+                        {/* Left Content - Circle Progress */}
+                        <div className="shrink-0">
+                            <div className="relative" style={{ width: 80, height: 80 }}>
+                                {/* SVG Circle */}
+                                <svg width="80" height="80" className="absolute inset-0">
+                                    {/* Base gray ring */}
+                                    <circle
+                                        cx="40"
+                                        cy="40"
+                                        r="35"
+                                        fill="white"
+                                        stroke="#e5e5e5"
+                                        strokeWidth="8"
+                                        className="dark:fill-[#111827] dark:stroke-[#3a3a3a]"
+                                    />
+                                    {/* Progress ring (only when reminder exists) */}
+                                    {hasReminder && daysSince !== 'Never' && (
+                                        <circle
+                                            cx="40"
+                                            cy="40"
+                                            r="35"
+                                            fill="none"
+                                            stroke={ringColor}
+                                            strokeWidth="8"
+                                            strokeDasharray={circumference}
+                                            strokeDashoffset={dashOffset}
+                                            strokeLinecap="round"
+                                            transform="rotate(-90 40 40)"
+                                            style={{ transition: 'stroke-dashoffset 0.3s ease' }}
+                                        />
+                                    )}
+                                </svg>
+                                {/* Center text */}
+                                <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
+                                    {daysSince === 'Never' ? (
+                                        <div className="w-6 h-[2px] bg-gray-300 dark:bg-gray-600 rounded-full" />
+                                    ) : daysDisplay?.isYearFormat ? (
+                                        <>
+                                            <span className="font-bold text-[26px] text-gray-900 dark:text-white leading-none tracking-tight">
+                                                {daysDisplay.main}
+                                            </span>
+                                            <span className="font-semibold text-[14px] text-gray-500 dark:text-gray-400 mt-0.5 leading-none">
+                                                {daysDisplay.sub}
+                                            </span>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <span className="font-bold text-[28px] text-gray-900 dark:text-white leading-none">
+                                                {daysDisplay?.main}
+                                            </span>
+                                            <span className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 leading-none">
+                                                {daysDisplay?.sub}
+                                            </span>
+                                        </>
+                                    )}
+                                </div>
                             </div>
                         </div>
 
                         {/* Right Content */}
-                        <div className="flex items-center gap-4 shrink-0">
-                            {/* Metric Group */}
-                            <div className="flex flex-col items-end justify-between py-0.5">
-                                {daysSince === 'Never' ? (
-                                    <div className="w-8 h-[2px] bg-gray-200 dark:bg-gray-700 rounded-full my-auto" />
-                                ) : (
-                                    <>
-                                        <span className="font-bold text-4xl text-gray-900 dark:text-white leading-none">
-                                            {daysSince}
+                        <div className="flex-1 min-w-0 flex flex-col justify-center">
+                            <h3 className={`font-bold text-gray-900 dark:text-gray-100 truncate leading-tight ${isCompact ? 'text-xl' : 'text-2xl'}`}>
+                                {item.title}
+                            </h3>
+                            <div className="flex flex-col gap-1 mt-2">
+                                {/* Category pill + Due/Last done date */}
+                                <div className="flex items-center gap-2">
+                                    <CategoryPill categoryName={categoryName} customColor={category?.color} />
+                                    {hasReminder && item.reminder!.nextDue ? (
+                                        <span className="text-[13px] font-medium text-gray-500 dark:text-gray-400">
+                                            Due {formatDisplayDate(item.reminder!.nextDue)}
                                         </span>
-                                        <span className="text-[10px] font-bold text-gray-400/60 dark:text-gray-500/60 uppercase tracking-widest mt-1.5 leading-none">
-                                            {daysSince === 1 ? 'DAY' : 'DAYS'}
+                                    ) : lastLog && (
+                                        <span className="text-[13px] font-medium text-gray-400 dark:text-gray-500">
+                                            Last done {formatDisplayDate(lastLog.date)}
                                         </span>
-                                    </>
+                                    )}
+                                </div>
+                                {/* Every X interval (only for reminder items) */}
+                                {hasReminder && (
+                                    <span className="text-[13px] text-gray-400 dark:text-gray-500">
+                                        Every {item.reminder!.interval} {formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}
+                                    </span>
                                 )}
                             </div>
                         </div>

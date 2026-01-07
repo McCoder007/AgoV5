@@ -24,7 +24,7 @@ interface AgoDB extends DBSchema {
 }
 
 const DB_NAME = 'ago-db';
-const DB_VERSION = 6;
+const DB_VERSION = 7; // Incremented for reminder field support
 
 let dbPromise: Promise<IDBPDatabase<AgoDB>>;
 
@@ -40,7 +40,7 @@ export function getDB() {
                         return false;
                     }
                 };
-                
+
                 // Helper to ensure index exists on existing store
                 // Use the transaction parameter which is the versionchange transaction
                 const ensureIndex = (storeName: string, indexName: string, keyPath: string) => {
@@ -60,7 +60,7 @@ export function getDB() {
                         }
                     }
                 };
-                
+
                 // Categories
                 if (!hasStore('categories')) {
                     const catStore = db.createObjectStore('categories', { keyPath: 'id' });
@@ -100,7 +100,7 @@ export function getDB() {
                 if (oldVersion < 6 && hasStore('categories')) {
                     const catStore = transaction.objectStore('categories');
                     const categories = await catStore.getAll();
-                    
+
                     for (const category of categories) {
                         // Only add color if it doesn't exist
                         if (!category.color) {
@@ -109,7 +109,7 @@ export function getDB() {
                             const defaultColor = defaultIndex >= 0 && defaultIndex < DEFAULT_CATEGORY_COLORS.length
                                 ? DEFAULT_CATEGORY_COLORS[defaultIndex]
                                 : '#6B7280'; // Gray fallback
-                            
+
                             category.color = defaultColor;
                             await catStore.put(category);
                         }
@@ -173,10 +173,10 @@ export async function clearDatabase(): Promise<void> {
     // Delete the database entirely
     const db = await getDB();
     db.close();
-    
+
     // Reset the promise so it can be reopened
     dbPromise = undefined as any;
-    
+
     // Delete the database
     await new Promise<void>((resolve, reject) => {
         const request = indexedDB.deleteDatabase(DB_NAME);

@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { LogEntry } from '@/lib/types';
 import { parseDateOnly } from '@/lib/dateUtils';
+import { itemService } from '@/lib/storage/itemService';
 import { X, Calendar } from 'lucide-react';
 import { format, parse, isValid, isFuture } from 'date-fns';
 import clsx from 'clsx';
@@ -71,19 +72,19 @@ export function EditLogModal({ isOpen, onClose, log, onSave }: EditLogModalProps
             setDateError('Date is required');
             return false;
         }
-        
+
         // Try mm/dd/yyyy
         const parsed = parse(val, 'MM/dd/yyyy', new Date());
         if (!isValid(parsed)) {
             setDateError('Please use mm/dd/yyyy');
             return false;
         }
-        
+
         if (isFuture(parsed)) {
             setDateError('Date cannot be in the future');
             return false;
         }
-        
+
         setDateError('');
         return true;
     };
@@ -119,10 +120,10 @@ export function EditLogModal({ isOpen, onClose, log, onSave }: EditLogModalProps
     const formatDateDisplay = (dateStr: string) => {
         try {
             const d = parseDateOnly(dateStr);
-            return d.toLocaleDateString(undefined, { 
-                month: 'long', 
-                day: 'numeric', 
-                year: 'numeric' 
+            return d.toLocaleDateString(undefined, {
+                month: 'long',
+                day: 'numeric',
+                year: 'numeric'
             });
         } catch {
             return dateStr;
@@ -130,7 +131,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave }: EditLogModalProps
     };
 
     return (
-        <div 
+        <div
             className="fixed inset-0 z-[100] flex items-center justify-center p-5"
             role="dialog"
             aria-modal="true"
@@ -169,7 +170,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave }: EditLogModalProps
                 </div>
 
                 {/* Scrollable Content */}
-                <div 
+                <div
                     className="flex-1 overflow-y-auto px-8"
                     style={{ scrollbarWidth: 'thin' }}
                 >
@@ -201,8 +202,8 @@ export function EditLogModal({ isOpen, onClose, log, onSave }: EditLogModalProps
                                     placeholder="mm/dd/yyyy"
                                     className={clsx(
                                         "w-full pl-5 pr-12 py-4 text-base rounded-2xl border-none bg-[#f5f7fa] dark:bg-[#2a3142] text-[#1a1f2e] dark:text-white placeholder:opacity-50 placeholder:text-[#9ca3af] dark:placeholder:text-[#6b7280] outline-none transition-all duration-200 focus:-translate-y-0.5",
-                                        dateError 
-                                            ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]" 
+                                        dateError
+                                            ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
                                             : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)]"
                                     )}
                                     style={{ boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)' }}
@@ -247,7 +248,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave }: EditLogModalProps
                                 value={note}
                                 onChange={e => setNote(e.target.value)}
                                 className="w-full px-5 py-4 text-base rounded-2xl border-none bg-[#f5f7fa] dark:bg-[#2a3142] text-[#1a1f2e] dark:text-white placeholder:opacity-50 placeholder:text-[#9ca3af] dark:placeholder:text-[#6b7280] outline-none transition-all duration-200 focus:-translate-y-0.5 focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)] resize-y"
-                                style={{ 
+                                style={{
                                     minHeight: '120px',
                                     boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)'
                                 }}
