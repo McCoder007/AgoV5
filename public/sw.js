@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ago-v1';
+const CACHE_NAME = 'ago-v4';
 const ASSETS_TO_CACHE = [
   '/',
   '/manifest.json',

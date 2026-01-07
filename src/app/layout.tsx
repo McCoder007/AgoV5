@@ -16,13 +16,13 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Ago",
+  title: "Ago V4",
   description: "Track when you last did things",
   manifest: "/manifest.json",
   appleWebApp: {
     capable: true,
     statusBarStyle: "black-translucent",
-    title: "Ago",
+    title: "Ago V4",
   },
   icons: {
     apple: "/apple-touch-icon.png",
