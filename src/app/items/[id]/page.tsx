@@ -126,6 +126,13 @@ export default function ItemDetailPage() {
         reloadLogsForItem(id);
     };
 
+    const handleDeleteLog = async () => {
+        if (!editingLog) return;
+        await itemService.deleteLog(id, editingLog.id);
+        reloadItems();
+        reloadLogsForItem(id);
+    };
+
     // Format creation date
     const formatCreatedDate = (dateStr: string) => {
         try {
@@ -368,6 +375,7 @@ export default function ItemDetailPage() {
                 onClose={() => setEditingLog(null)}
                 log={editingLog}
                 onSave={handleSaveLog}
+                onDelete={handleDeleteLog}
             />
 
             {/* Edit Item Sheet */}

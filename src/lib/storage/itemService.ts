@@ -40,5 +40,13 @@ export const itemService = {
                 nextDue
             }
         });
+    },
+
+    /**
+     * Delete a log entry and update the item's next due date
+     */
+    async deleteLog(itemId: string, logId: string): Promise<void> {
+        await logsRepo.delete(logId);
+        await this.syncItemNextDue(itemId);
     }
 };
