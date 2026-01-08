@@ -1,7 +1,8 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { usePreferences, useCategories, useItems } from '@/hooks/useData';
+import { useCategories, useItems } from '@/hooks/useData';
+import { useDataContext } from '@/contexts/DataContext';
 import { categoriesRepo } from '@/lib/storage/categoriesRepo';
 import { clearDatabase } from '@/lib/storage/db';
 import { prefsRepo } from '@/lib/storage/prefsRepo';
@@ -17,7 +18,7 @@ interface SettingsSheetProps {
 }
 
 export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
-  const { prefs, updatePrefs } = usePreferences();
+  const { prefs, updatePrefs } = useDataContext();
   const { categories, reload: reloadCats } = useCategories();
   const { items } = useItems();
 
@@ -37,7 +38,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
   ] as const;
 
   const densities = [
-    { value: 'regular', label: 'Regular', icon: AlignJustify },
+    { value: 'regular', label: 'Standard', icon: AlignJustify },
     { value: 'compact', label: 'Compact', icon: Type },
   ] as const;
 
@@ -58,16 +59,16 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
     const checkDarkMode = () => {
       setIsDarkMode(document.documentElement.classList.contains('dark'));
     };
-    
+
     checkDarkMode();
-    
+
     // Watch for dark mode changes (e.g. from system or other components)
     const observer = new MutationObserver(checkDarkMode);
     observer.observe(document.documentElement, {
       attributes: true,
       attributeFilter: ['class'],
     });
-    
+
     return () => observer.disconnect();
   }, []);
 
@@ -143,10 +144,10 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
       const pickerHeight = 180; // Approximate height of color picker (4 rows * 40px + padding)
       const pickerWidth = 180; // min-w-[180px]
       const gap = 8; // mt-2 or mb-2 gap
-      
+
       // Determine placement (above or below)
       const placement: 'top' | 'bottom' = spaceBelow < pickerHeight && spaceAbove > pickerHeight ? 'top' : 'bottom';
-      
+
       // Calculate top position
       let top: number;
       if (placement === 'top') {
@@ -154,7 +155,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
       } else {
         top = rect.bottom + gap;
       }
-      
+
       // Calculate left position (align with button, but keep within viewport)
       let left = rect.left;
       const rightEdge = left + pickerWidth;
@@ -164,10 +165,10 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
       if (left < 16) {
         left = 16; // 16px padding from edge
       }
-      
-      setPickerPosition(prev => ({ 
-        ...prev, 
-        [editingColorId]: { top, left, placement } 
+
+      setPickerPosition(prev => ({
+        ...prev,
+        [editingColorId]: { top, left, placement }
       }));
     };
 
@@ -178,7 +179,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
     const scrollContainer = button.closest('.overflow-y-auto');
     const handleScroll = () => calculatePosition();
     const handleResize = () => calculatePosition();
-    
+
     if (scrollContainer) {
       scrollContainer.addEventListener('scroll', handleScroll, true);
     }
@@ -348,7 +349,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
                               className={clsx(
                                 "w-8 h-8 rounded-lg border-2 transition-all flex items-center justify-center",
                                 "hover:scale-110 hover:shadow-md",
-                                editingColorId === cat.id 
+                                editingColorId === cat.id
                                   ? "ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-900 border-transparent"
                                   : "border-gray-200 dark:border-gray-700"
                               )}
@@ -358,7 +359,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
                               {!cat.color && <Palette size={14} className="text-gray-400" />}
                             </button>
                             {editingColorId === cat.id && pickerPosition[cat.id] && (
-                              <div 
+                              <div
                                 className="fixed z-[60] bg-white dark:bg-gray-800 rounded-2xl border border-gray-200 dark:border-gray-800 shadow-xl p-3 min-w-[180px]"
                                 style={{
                                   top: `${pickerPosition[cat.id].top}px`,

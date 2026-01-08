@@ -227,3 +227,89 @@ export function calculateIntervalProgress(
     return Math.min(100, progress); // Cap at 100%
 }
 
+/**
+ * Task status type for card display
+ */
+export type TaskStatusType = 'overdue' | 'upcoming' | 'ok' | 'neutral';
+
+/**
+ * Calculate task status and display text for card views
+ * Uses percentage-based thresholds relative to interval length:
+ * - Green (ok): >33% of interval remaining
+ * - Yellow (upcoming): 10-33% remaining
+ * - Red (overdue): <10% remaining OR overdue
+ * - Gray (neutral): no active due date
+ */
+export function getTaskStatus(
+    isRecurring: boolean,
+    daysSince: number | null,
+    nextDueStr: string | null,
+    intervalDays: number = 0
+): {
+    status: TaskStatusType;
+    statusText: string;
+    daysValue: number;
+} {
+    // Non-recurring tasks get neutral status
+    if (!isRecurring) {
+        if (daysSince === null) {
+            return { status: 'neutral', statusText: 'Never', daysValue: -1 };
+        }
+        if (daysSince === 0) {
+            return { status: 'neutral', statusText: 'Today', daysValue: 0 };
+        }
+        if (daysSince === 1) {
+            return { status: 'neutral', statusText: '1 day ago', daysValue: 1 };
+        }
+        return { status: 'neutral', statusText: `${daysSince} days ago`, daysValue: daysSince };
+    }
+
+    // Recurring tasks
+    if (!nextDueStr) {
+        // No due date yet (never done)
+        return { status: 'neutral', statusText: 'Never done', daysValue: -1 };
+    }
+
+    const today = getTodayDateString();
+    const daysUntil = -diffDaysDateOnly(today, nextDueStr);
+
+    // Calculate percentage remaining (0 if no valid interval)
+    const percentageRemaining = intervalDays > 0 ? (daysUntil / intervalDays) : 0;
+
+    // Format status text based on days value
+    const formatStatusText = (days: number): string => {
+        if (days < 0) {
+            const overdueDays = Math.abs(days);
+            return `${overdueDays}d overdue`;
+        }
+        if (days === 0) return 'Due today';
+        if (days === 1) return '1 day left';
+        if (days < 30) return `${days} days left`;
+        if (days < 365) {
+            const weeks = Math.floor(days / 7);
+            return `${weeks} week${weeks === 1 ? '' : 's'} left`;
+        }
+        const years = Math.floor(days / 365);
+        return `${years}y left`;
+    };
+
+    const statusText = formatStatusText(daysUntil);
+
+    if (daysUntil < 0) {
+        // Overdue - always red
+        return { status: 'overdue', statusText, daysValue: Math.abs(daysUntil) };
+    }
+
+    if (percentageRemaining < 0.10) {
+        // Less than 10% remaining - red (urgent)
+        return { status: 'overdue', statusText, daysValue: daysUntil };
+    }
+
+    if (percentageRemaining <= 0.33) {
+        // 10-33% remaining - yellow (attention needed)
+        return { status: 'upcoming', statusText, daysValue: daysUntil };
+    }
+
+    // More than 33% remaining - green (plenty of time)
+    return { status: 'ok', statusText, daysValue: daysUntil };
+}

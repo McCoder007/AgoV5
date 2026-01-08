@@ -1,12 +1,11 @@
 'use client';
 
-import React, { useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Item } from '@/lib/types';
 import { useLastLog } from '@/hooks/useData';
 import { useDataContext } from '@/contexts/DataContext';
-import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit } from '@/lib/dateUtils';
-import { getSwipeGradient } from '@/lib/colorUtils';
-import { CategoryPill } from '@/components/CategoryPill';
+import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, calculateIntervalProgress, formatIntervalUnit, getTaskStatus, TaskStatusType } from '@/lib/dateUtils';
+import { getSwipeGradient, getCategoryColors } from '@/lib/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { logsRepo } from '@/lib/storage/logsRepo';
@@ -28,7 +27,50 @@ interface Particle {
     color: string;
 }
 
-// Trivial change to trigger HMR rebuild
+// Status badge colors for light and dark modes
+const STATUS_COLORS: Record<TaskStatusType, { light: { bg: string; text: string }; dark: { bg: string; text: string } }> = {
+    overdue: {
+        light: { bg: '#fee2e2', text: '#b91c1c' },
+        dark: { bg: 'rgba(239, 68, 68, 0.2)', text: '#fca5a5' }
+    },
+    upcoming: {
+        light: { bg: '#fef3c7', text: '#92400e' },
+        dark: { bg: 'rgba(245, 158, 11, 0.2)', text: '#fcd34d' }
+    },
+    ok: {
+        light: { bg: '#d1fae5', text: '#065f46' },
+        dark: { bg: 'rgba(16, 185, 129, 0.2)', text: '#86efac' }
+    },
+    neutral: {
+        light: { bg: '#f5f5f5', text: '#666666' },
+        dark: { bg: 'rgba(107, 114, 128, 0.2)', text: '#9ca3af' }
+    }
+};
+
+// Status bar colors (same in both modes for high contrast)
+const STATUS_BAR_COLORS: Record<TaskStatusType, { light: string; dark: string }> = {
+    overdue: { light: '#dc2626', dark: '#dc2626' },
+    upcoming: { light: '#f59e0b', dark: '#f59e0b' },
+    ok: { light: '#10b981', dark: '#10b981' },
+    neutral: { light: '#d1d5db', dark: '#4b5563' }
+};
+
+// Progress bar fill colors
+const PROGRESS_FILL_COLORS: Record<TaskStatusType, string> = {
+    overdue: '#dc2626',
+    upcoming: '#f59e0b',
+    ok: '#10b981',
+    neutral: '#9ca3af'
+};
+
+// Category colors from spec
+const CATEGORY_COLORS_SPEC: Record<string, { bg: string; text: string }> = {
+    HOME: { bg: '#d1f4e0', text: '#0d7d4b' },
+    HEALTH: { bg: '#dbeafe', text: '#1e40af' },
+    PEOPLE: { bg: '#e9d5ff', text: '#6b21a8' },
+    CAR: { bg: '#fce7f3', text: '#9f1239' }
+};
+
 export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps) {
     const { lastLog, loading, reload } = useLastLog(item.id);
     const { categories } = useDataContext();
@@ -42,27 +84,35 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
     const [particles, setParticles] = useState<Particle[]>([]);
     const [particlesActive, setParticlesActive] = useState(false);
     const [showHighlight, setShowHighlight] = useState(false);
+    const [isDarkMode, setIsDarkMode] = useState(false);
 
     const dragInfo = useRef({
         startX: 0,
         startY: 0,
         startTime: 0,
         currentX: 0,
-        hasCommittedToSwipe: false, // True once we've determined this is an intentional swipe
+        hasCommittedToSwipe: false,
     });
 
     const containerRef = useRef<HTMLDivElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
 
+    // Detect dark mode
+    useEffect(() => {
+        const checkDarkMode = () => {
+            setIsDarkMode(document.documentElement.classList.contains('dark'));
+        };
+        checkDarkMode();
+        const observer = new MutationObserver(checkDarkMode);
+        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
+        return () => observer.disconnect();
+    }, []);
+
     // Handle highlight and scroll
     useEffect(() => {
         if (isHighlighted && containerRef.current) {
-            // Small delay to ensure the list has finished re-sorting
             const timer = setTimeout(() => {
-                containerRef.current?.scrollIntoView({
-                    behavior: 'instant',
-                    block: 'center'
-                });
+                containerRef.current?.scrollIntoView({ behavior: 'instant', block: 'center' });
                 setShowHighlight(true);
             }, 100);
             return () => clearTimeout(timer);
@@ -74,6 +124,31 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
     const category = categories.find(c => c.id === item.categoryId);
     const categoryName = category?.name || 'Uncategorized';
     const swipeGradient = getSwipeGradient(category?.color);
+
+    // Calculate days since last done
+    let daysSince: number | null = null;
+    let isToday = false;
+
+    if (lastLog) {
+        const diff = diffDaysDateOnly(getTodayDateString(), lastLog.date);
+        daysSince = diff;
+        isToday = diff === 0;
+    }
+
+    // Reminder/recurring status
+    const hasReminder = item.reminder?.enabled && item.reminder.interval > 0;
+    const nextDueStr = hasReminder && item.reminder?.nextDue ? item.reminder.nextDue : null;
+
+    // Progress calculation (also used for status color thresholds)
+    const intervalDays = hasReminder
+        ? intervalToDays(item.reminder!.interval, item.reminder!.intervalUnit)
+        : 0;
+    const progress = hasReminder && lastLog
+        ? calculateIntervalProgress(lastLog.date, intervalDays)
+        : 0;
+
+    // Get task status with interval for percentage-based color thresholds
+    const { status, statusText } = getTaskStatus(!!hasReminder, daysSince, nextDueStr, intervalDays);
 
     const triggerCompletion = useCallback(async () => {
         if (isCompleting) return;
@@ -142,7 +217,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                 setOffsetX(0);
             }, 300);
         }, 300);
-    }, [isCompleting, lastLog, reload, onDone]);
+    }, [isCompleting, lastLog, reload, onDone, item.id]);
 
     const handleDragStart = (clientX: number, clientY: number) => {
         if (isCompleting) return;
@@ -191,7 +266,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
 
         const diff = dragInfo.current.currentX - dragInfo.current.startX;
         const duration = Date.now() - dragInfo.current.startTime;
-        const velocity = Math.abs(diff) / duration; // px/ms
+        const velocity = Math.abs(diff) / duration;
 
         const thresholdMet = Math.abs(diff) > 120 || (velocity > 0.5 && Math.abs(diff) > 30);
 
@@ -247,61 +322,145 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
         }
     };
 
-    let daysSince: number | 'Never' = 'Never';
-    let isToday = false;
+    const isCompact = density === 'compact';
 
-    if (lastLog) {
-        const diff = diffDaysDateOnly(getTodayDateString(), lastLog.date);
-        daysSince = diff;
-        isToday = diff === 0;
-    }
-
-    // Circle progress calculations
-    const hasReminder = item.reminder?.enabled && item.reminder.interval > 0;
-    const intervalDays = hasReminder
-        ? intervalToDays(item.reminder!.interval, item.reminder!.intervalUnit)
-        : 0;
-    const progress = hasReminder && lastLog
-        ? calculateIntervalProgress(lastLog.date, intervalDays)
-        : 0;
-
-    // Progress ring SVG calculations (80px circle, 35px radius, 8px stroke)
-    const circumference = 2 * Math.PI * 35; // ~219.91
-    const dashOffset = circumference * (1 - progress / 100);
-
-    // Determine if overdue
-    const isOverdue = hasReminder && item.reminder!.nextDue && progress >= 100;
-
-    // Get ring color - category color or red if overdue
-    const ringColor = isOverdue ? '#ef4444' : (category?.color || '#3B82F6');
-
-    // Format for display: year format if >= 365 days
-    const formatDaysSince = (days: number): { main: string; sub: string; isYearFormat: boolean } => {
-        if (days < 365) {
-            return { main: String(days), sub: days === 1 ? 'day' : 'days', isYearFormat: false };
-        }
-        const years = Math.floor(days / 365);
-        const remainingDays = days % 365;
-        return { main: `${years}y`, sub: `${remainingDays}d`, isYearFormat: true };
+    // Get category pill colors
+    const getCategoryPillColors = () => {
+        const catColors = getCategoryColors(categoryName, category?.color, isDarkMode);
+        return catColors;
     };
 
-    const daysDisplay = daysSince !== 'Never' ? formatDaysSince(daysSince) : null;
+    const categoryColors = getCategoryPillColors();
+    const statusColors = isDarkMode ? STATUS_COLORS[status].dark : STATUS_COLORS[status].light;
+    const statusBarColor = isDarkMode ? STATUS_BAR_COLORS[status].dark : STATUS_BAR_COLORS[status].light;
 
-    const isCompact = density === 'compact';
+    // Standard View (Regular density)
+    const renderStandardView = () => (
+        <div className="flex flex-col gap-2">
+            {/* Header Row: Category Tag + Status Badge */}
+            <div className="flex items-start justify-between gap-2">
+                {/* Category Tag */}
+                <span
+                    className="inline-block text-[11px] font-semibold uppercase tracking-[0.5px] px-2.5 py-1 rounded-md"
+                    style={{
+                        backgroundColor: categoryColors.backgroundColor,
+                        color: categoryColors.color
+                    }}
+                >
+                    {categoryName}
+                </span>
+
+                {/* Status Badge */}
+                <span
+                    className="inline-block text-[13px] font-semibold px-2.5 py-1 rounded-md whitespace-nowrap"
+                    style={{
+                        backgroundColor: statusColors.bg,
+                        color: statusColors.text
+                    }}
+                >
+                    {statusText}
+                </span>
+            </div>
+
+            {/* Task Name */}
+            <h3 className="text-[22px] font-semibold text-gray-900 dark:text-gray-100 leading-tight line-clamp-2">
+                {item.title}
+            </h3>
+
+            {/* Progress Section (only for recurring tasks) */}
+            {hasReminder && (
+                <div className="mt-2">
+                    {/* Recurrence + Due Date Row */}
+                    <div className="flex items-center justify-between mb-1.5">
+                        <span className="text-[13px] text-gray-400 dark:text-gray-500">
+                            Every {item.reminder!.interval} {formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}
+                        </span>
+                        {nextDueStr && (
+                            <span className="text-[13px] font-medium text-gray-500 dark:text-gray-400">
+                                Due: {formatDisplayDate(nextDueStr)}
+                            </span>
+                        )}
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div className="h-1.5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
+                        <div
+                            className="h-full rounded-full transition-all duration-300"
+                            style={{
+                                width: `${Math.min(100, progress)}%`,
+                                backgroundColor: PROGRESS_FILL_COLORS[status]
+                            }}
+                        />
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+
+    // Compact View
+    const renderCompactView = () => (
+        <div className="flex items-center gap-3">
+            {/* Status Progress Bar (vertical, fills from bottom) */}
+            <div
+                className="w-1 h-9 rounded-sm flex-shrink-0 overflow-hidden relative"
+                style={{ backgroundColor: isDarkMode ? '#374151' : '#f0f0f0' }}
+            >
+                <div
+                    className="absolute bottom-0 left-0 right-0 rounded-sm transition-all duration-300"
+                    style={{
+                        height: hasReminder ? `${Math.min(100, progress)}%` : '100%',
+                        backgroundColor: statusBarColor
+                    }}
+                />
+            </div>
+
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+                {/* Top Row: Task Name + Category */}
+                <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 truncate flex-1">
+                        {item.title}
+                    </h3>
+                    <span
+                        className="inline-block text-[9px] font-semibold uppercase tracking-[0.5px] px-1.5 py-0.5 rounded flex-shrink-0"
+                        style={{
+                            backgroundColor: categoryColors.backgroundColor,
+                            color: categoryColors.color
+                        }}
+                    >
+                        {categoryName}
+                    </span>
+                </div>
+
+                {/* Bottom Row: Recurrence + Status */}
+                <div className="flex items-center justify-between mt-1">
+                    <span className="text-[11px] text-gray-400 dark:text-gray-500">
+                        {hasReminder ? `Every ${item.reminder!.interval} ${formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}` : ''}
+                    </span>
+                    <span
+                        className="text-[11px] font-semibold whitespace-nowrap"
+                        style={{ color: statusColors.text }}
+                    >
+                        {statusText}
+                    </span>
+                </div>
+            </div>
+        </div>
+    );
 
     return (
         <div
             ref={containerRef}
-            className={`relative transition-all duration-300 ease-out overflow-hidden`}
+            className="relative transition-all duration-300 ease-out overflow-hidden"
             style={{
                 height: isCollapsed ? 0 : 'auto',
                 opacity: isCollapsed ? 0 : 1,
-                marginBottom: isCollapsed ? 0 : (isCompact ? '12px' : '16px'),
+                marginBottom: isCollapsed ? 0 : (isCompact ? '6px' : '12px'),
             }}
         >
             {/* Swipe Background Layer */}
             <div
-                className={`absolute inset-0 rounded-3xl transition-opacity duration-200 flex items-center overflow-hidden ${offsetX < 0 ? 'justify-end px-6' : 'px-6'}`}
+                className={`absolute inset-0 rounded-2xl transition-opacity duration-200 flex items-center overflow-hidden ${offsetX < 0 ? 'justify-end px-6' : 'px-6'}`}
                 style={{
                     opacity: Math.abs(offsetX) > 30 || isCompleting ? 1 : 0,
                 }}
@@ -358,7 +517,10 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
             >
                 <div
                     ref={cardRef}
-                    className={`group relative overflow-hidden rounded-3xl border px-4 py-4 cursor-grab active:cursor-grabbing bg-white dark:bg-[#111827] border-black/10 dark:border-white/12 shadow-sm dark:shadow-none ${isCompact ? 'px-3 py-3' : 'px-4 py-4'}`}
+                    className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing bg-white dark:bg-[#111827] border-black/10 dark:border-white/12 shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:shadow-none ${isCompact
+                        ? 'rounded-xl px-3.5 py-2.5'
+                        : 'rounded-2xl px-5 py-5'
+                        }`}
                     style={{
                         transform: isCompleting
                             ? (offsetX < 0 ? 'translate3d(-110%, 0, 0)' : 'translate3d(110%, 0, 0)')
@@ -378,93 +540,8 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                     onMouseDown={onMouseDown}
                     onTouchStart={onTouchStart}
                 >
-                    <div className="flex items-center gap-5 pointer-events-none">
-                        {/* Left Content - Circle Progress */}
-                        <div className="shrink-0">
-                            <div className="relative" style={{ width: 80, height: 80 }}>
-                                {/* SVG Circle */}
-                                <svg width="80" height="80" className="absolute inset-0">
-                                    {/* Base gray ring */}
-                                    <circle
-                                        cx="40"
-                                        cy="40"
-                                        r="35"
-                                        fill="white"
-                                        stroke="#e5e5e5"
-                                        strokeWidth="8"
-                                        className="dark:fill-[#111827] dark:stroke-[#3a3a3a]"
-                                    />
-                                    {/* Progress ring (only when reminder exists) */}
-                                    {hasReminder && daysSince !== 'Never' && (
-                                        <circle
-                                            cx="40"
-                                            cy="40"
-                                            r="35"
-                                            fill="none"
-                                            stroke={ringColor}
-                                            strokeWidth="8"
-                                            strokeDasharray={circumference}
-                                            strokeDashoffset={dashOffset}
-                                            strokeLinecap="round"
-                                            transform="rotate(-90 40 40)"
-                                            style={{ transition: 'stroke-dashoffset 0.3s ease' }}
-                                        />
-                                    )}
-                                </svg>
-                                {/* Center text */}
-                                <div className="absolute inset-0 flex flex-col items-center justify-center z-10">
-                                    {daysSince === 'Never' ? (
-                                        <div className="w-6 h-[2px] bg-gray-300 dark:bg-gray-600 rounded-full" />
-                                    ) : daysDisplay?.isYearFormat ? (
-                                        <>
-                                            <span className="font-bold text-[26px] text-gray-900 dark:text-white leading-none tracking-tight">
-                                                {daysDisplay.main}
-                                            </span>
-                                            <span className="font-semibold text-[14px] text-gray-500 dark:text-gray-400 mt-0.5 leading-none">
-                                                {daysDisplay.sub}
-                                            </span>
-                                        </>
-                                    ) : (
-                                        <>
-                                            <span className="font-bold text-[28px] text-gray-900 dark:text-white leading-none">
-                                                {daysDisplay?.main}
-                                            </span>
-                                            <span className="text-[11px] text-gray-400 dark:text-gray-500 mt-0.5 leading-none">
-                                                {daysDisplay?.sub}
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                        </div>
-
-                        {/* Right Content */}
-                        <div className="flex-1 min-w-0 flex flex-col justify-center">
-                            <h3 className={`font-bold text-gray-900 dark:text-gray-100 truncate leading-tight ${isCompact ? 'text-xl' : 'text-2xl'}`}>
-                                {item.title}
-                            </h3>
-                            <div className="flex flex-col gap-1 mt-2">
-                                {/* Category pill + Due/Last done date */}
-                                <div className="flex items-center gap-2">
-                                    <CategoryPill categoryName={categoryName} customColor={category?.color} />
-                                    {hasReminder && item.reminder!.nextDue ? (
-                                        <span className="text-[13px] font-medium text-gray-500 dark:text-gray-400">
-                                            Due {formatDisplayDate(item.reminder!.nextDue)}
-                                        </span>
-                                    ) : lastLog && (
-                                        <span className="text-[13px] font-medium text-gray-400 dark:text-gray-500">
-                                            Last done {formatDisplayDate(lastLog.date)}
-                                        </span>
-                                    )}
-                                </div>
-                                {/* Every X interval (only for reminder items) */}
-                                {hasReminder && (
-                                    <span className="text-[13px] text-gray-400 dark:text-gray-500">
-                                        Every {item.reminder!.interval} {formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}
-                                    </span>
-                                )}
-                            </div>
-                        </div>
+                    <div className="pointer-events-none">
+                        {isCompact ? renderCompactView() : renderStandardView()}
                     </div>
                 </div>
             </Link>

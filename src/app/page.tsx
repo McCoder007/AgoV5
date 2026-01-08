@@ -1,7 +1,6 @@
 'use client';
 
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
-import { usePreferences } from '@/hooks/useData';
 import { useDataContext } from '@/contexts/DataContext';
 import { ItemCard } from '@/components/ItemCard';
 import { FilterSheet } from '@/components/FilterSheet';
@@ -14,8 +13,7 @@ import { useFilter } from '@/contexts/FilterContext';
 import { Plus, Settings } from 'lucide-react';
 
 export default function Home() {
-  const { items, itemsLoading, reloadItems, categories, categoriesLoading: catsLoading, reloadCategories, allLogs, logsLoading, reloadLogsForItem } = useDataContext();
-  const { prefs } = usePreferences();
+  const { items, itemsLoading, reloadItems, categories, categoriesLoading: catsLoading, reloadCategories, allLogs, logsLoading, reloadLogsForItem, prefs } = useDataContext();
 
   // Initialize state from sessionStorage if available
   const [selectedCategory, setSelectedCategory] = useState<string | null>(() => {

@@ -2,8 +2,9 @@
 
 import { createContext, useContext, ReactNode, useState, useEffect, useCallback } from 'react';
 import { useItems, useCategories } from '@/hooks/useData';
-import { Item, Category, LogEntry } from '@/lib/types';
+import { Item, Category, LogEntry, UserPreferences, DEFAULT_PREFERENCES, ThemePreference } from '@/lib/types';
 import { logsRepo } from '@/lib/storage/logsRepo';
+import { prefsRepo } from '@/lib/storage/prefsRepo';
 
 interface DataContextValue {
     items: Item[];
@@ -17,6 +18,10 @@ interface DataContextValue {
     reloadCategories: () => void;
     reloadLogs: () => void;
     reloadLogsForItem: (itemId: string) => Promise<void>;
+    // Preferences
+    prefs: UserPreferences;
+    prefsLoading: boolean;
+    updatePrefs: (updates: Partial<UserPreferences>) => Promise<void>;
 }
 
 const DataContext = createContext<DataContextValue | undefined>(undefined);
@@ -24,6 +29,41 @@ const DataContext = createContext<DataContextValue | undefined>(undefined);
 export function DataProvider({ children }: { children: ReactNode }) {
     const { items, loading: itemsLoading, reload: reloadItems } = useItems();
     const { categories, loading: categoriesLoading, reload: reloadCategories } = useCategories();
+
+    // Shared preferences state
+    const [prefs, setPrefs] = useState<UserPreferences>(() => {
+        // Try to get initial theme from localStorage to prevent flash
+        if (typeof window !== 'undefined') {
+            try {
+                const themeHint = localStorage.getItem('ago-theme') as ThemePreference | null;
+                if (themeHint) {
+                    return { ...DEFAULT_PREFERENCES, theme: themeHint };
+                }
+            } catch (e) { }
+        }
+        return DEFAULT_PREFERENCES;
+    });
+    const [prefsLoading, setPrefsLoading] = useState(true);
+
+    // Load preferences on mount
+    useEffect(() => {
+        async function loadPrefs() {
+            setPrefsLoading(true);
+            try {
+                const data = await prefsRepo.get();
+                setPrefs(data);
+            } finally {
+                setPrefsLoading(false);
+            }
+        }
+        loadPrefs();
+    }, []);
+
+    // Update preferences (shared across all components)
+    const updatePrefs = useCallback(async (updates: Partial<UserPreferences>) => {
+        await prefsRepo.set(updates);
+        setPrefs(prev => ({ ...prev, ...updates }));
+    }, []);
 
     // Global logs cache - keyed by itemId
     const [allLogs, setAllLogs] = useState<Record<string, LogEntry[]>>({});
@@ -90,6 +130,9 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 reloadCategories,
                 reloadLogs,
                 reloadLogsForItem,
+                prefs,
+                prefsLoading,
+                updatePrefs,
             }}
         >
             {children}
