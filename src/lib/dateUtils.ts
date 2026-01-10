@@ -228,17 +228,96 @@ export function calculateIntervalProgress(
 }
 
 /**
- * Task status type for card display
+ * Urgency level type for layered visual urgency system
+ * Uses ratio-based thresholds for nuanced urgency display
+ */
+export type UrgencyLevel = 'urgent' | 'warning' | 'good-medium' | 'comfortable' | 'very-comfortable' | 'neutral';
+
+/**
+ * Legacy task status type for backward compatibility
+ * @deprecated Use UrgencyLevel for new implementations
  */
 export type TaskStatusType = 'overdue' | 'upcoming' | 'ok' | 'neutral';
 
 /**
+ * Calculate urgency level based on ratio of time remaining to total interval
+ * - >80% remaining: very-comfortable
+ * - 50-80% remaining: comfortable
+ * - 20-50% remaining: good-medium
+ * - <20% remaining: warning
+ * - Overdue: urgent
+ * - No interval: neutral
+ */
+export function getUrgencyLevel(
+    daysRemaining: number,
+    intervalDays: number,
+    isOverdue: boolean
+): UrgencyLevel {
+    if (isOverdue) {
+        return 'urgent';
+    }
+
+    if (!intervalDays || intervalDays <= 0) {
+        return 'neutral';
+    }
+
+    const ratio = daysRemaining / intervalDays;
+
+    if (ratio > 0.8) {
+        return 'very-comfortable';
+    } else if (ratio > 0.5) {
+        return 'comfortable';
+    } else if (ratio > 0.2) {
+        return 'good-medium';
+    } else {
+        return 'warning';
+    }
+}
+
+/**
+ * Get card background CSS class based on urgency level
+ */
+export function getCardBgClass(urgencyLevel: UrgencyLevel): string {
+    switch (urgencyLevel) {
+        case 'very-comfortable':
+            return 'card-bg-very-comfortable';
+        case 'comfortable':
+        case 'good-medium':
+            return 'card-bg-comfortable';
+        case 'warning':
+            return 'card-bg-warning';
+        case 'urgent':
+            return 'card-bg-urgent';
+        case 'neutral':
+        default:
+            return 'card-bg-neutral';
+    }
+}
+
+/**
+ * Get status pill CSS class based on urgency level
+ */
+export function getStatusPillClass(urgencyLevel: UrgencyLevel): string {
+    switch (urgencyLevel) {
+        case 'very-comfortable':
+            return 'status-good-very-low';
+        case 'comfortable':
+            return 'status-good-low';
+        case 'good-medium':
+            return 'status-good-medium';
+        case 'warning':
+            return 'status-warning-high';
+        case 'urgent':
+            return 'status-urgent';
+        case 'neutral':
+        default:
+            return 'status-neutral';
+    }
+}
+
+/**
  * Calculate task status and display text for card views
- * Uses percentage-based thresholds relative to interval length:
- * - Green (ok): >33% of interval remaining
- * - Yellow (upcoming): 10-33% remaining
- * - Red (overdue): <10% remaining OR overdue
- * - Gray (neutral): no active due date
+ * Now includes urgency level for visual styling
  */
 export function getTaskStatus(
     isRecurring: boolean,
@@ -249,32 +328,39 @@ export function getTaskStatus(
     status: TaskStatusType;
     statusText: string;
     daysValue: number;
+    urgencyLevel: UrgencyLevel;
 } {
     // Non-recurring tasks get neutral status
     if (!isRecurring) {
         if (daysSince === null) {
-            return { status: 'neutral', statusText: 'Never', daysValue: -1 };
+            return { status: 'neutral', statusText: 'Not yet done', daysValue: -1, urgencyLevel: 'neutral' };
         }
         if (daysSince === 0) {
-            return { status: 'neutral', statusText: 'Today', daysValue: 0 };
+            return { status: 'neutral', statusText: 'Today', daysValue: 0, urgencyLevel: 'neutral' };
         }
         if (daysSince === 1) {
-            return { status: 'neutral', statusText: '1 day ago', daysValue: 1 };
+            return { status: 'neutral', statusText: '1 day ago', daysValue: 1, urgencyLevel: 'neutral' };
         }
-        return { status: 'neutral', statusText: `${daysSince} days ago`, daysValue: daysSince };
+        // Format as "X days ago" or "X weeks ago" for better readability
+        if (daysSince < 14) {
+            return { status: 'neutral', statusText: `${daysSince} days ago`, daysValue: daysSince, urgencyLevel: 'neutral' };
+        }
+        const weeks = Math.floor(daysSince / 7);
+        return { status: 'neutral', statusText: `${weeks} weeks ago`, daysValue: daysSince, urgencyLevel: 'neutral' };
     }
 
     // Recurring tasks
     if (!nextDueStr) {
         // No due date yet (never done)
-        return { status: 'neutral', statusText: 'Never done', daysValue: -1 };
+        return { status: 'neutral', statusText: 'Not yet done', daysValue: -1, urgencyLevel: 'neutral' };
     }
 
     const today = getTodayDateString();
     const daysUntil = -diffDaysDateOnly(today, nextDueStr);
+    const isOverdue = daysUntil < 0;
 
-    // Calculate percentage remaining (0 if no valid interval)
-    const percentageRemaining = intervalDays > 0 ? (daysUntil / intervalDays) : 0;
+    // Calculate urgency level using new ratio-based system
+    const urgencyLevel = getUrgencyLevel(daysUntil, intervalDays, isOverdue);
 
     // Format status text based on days value
     const formatStatusText = (days: number): string => {
@@ -295,21 +381,17 @@ export function getTaskStatus(
 
     const statusText = formatStatusText(daysUntil);
 
-    if (daysUntil < 0) {
-        // Overdue - always red
-        return { status: 'overdue', statusText, daysValue: Math.abs(daysUntil) };
+    // Map urgency level to legacy status for backward compatibility
+    let status: TaskStatusType;
+    if (urgencyLevel === 'urgent') {
+        status = 'overdue';
+    } else if (urgencyLevel === 'warning') {
+        status = 'upcoming';
+    } else if (urgencyLevel === 'neutral') {
+        status = 'neutral';
+    } else {
+        status = 'ok';
     }
 
-    if (percentageRemaining < 0.10) {
-        // Less than 10% remaining - red (urgent)
-        return { status: 'overdue', statusText, daysValue: daysUntil };
-    }
-
-    if (percentageRemaining <= 0.33) {
-        // 10-33% remaining - yellow (attention needed)
-        return { status: 'upcoming', statusText, daysValue: daysUntil };
-    }
-
-    // More than 33% remaining - green (plenty of time)
-    return { status: 'ok', statusText, daysValue: daysUntil };
+    return { status, statusText, daysValue: isOverdue ? Math.abs(daysUntil) : daysUntil, urgencyLevel };
 }

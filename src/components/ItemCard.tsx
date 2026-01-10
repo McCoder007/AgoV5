@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Item } from '@/lib/types';
 import { useLastLog } from '@/hooks/useData';
 import { useDataContext } from '@/contexts/DataContext';
-import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, calculateIntervalProgress, formatIntervalUnit, getTaskStatus, TaskStatusType } from '@/lib/dateUtils';
+import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, UrgencyLevel } from '@/lib/dateUtils';
 import { getSwipeGradient, getCategoryColors } from '@/lib/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
 import Link from 'next/link';
@@ -27,41 +27,8 @@ interface Particle {
     color: string;
 }
 
-// Status badge colors for light and dark modes
-const STATUS_COLORS: Record<TaskStatusType, { light: { bg: string; text: string }; dark: { bg: string; text: string } }> = {
-    overdue: {
-        light: { bg: '#fee2e2', text: '#b91c1c' },
-        dark: { bg: 'rgba(239, 68, 68, 0.2)', text: '#fca5a5' }
-    },
-    upcoming: {
-        light: { bg: '#fef3c7', text: '#92400e' },
-        dark: { bg: 'rgba(245, 158, 11, 0.2)', text: '#fcd34d' }
-    },
-    ok: {
-        light: { bg: '#d1fae5', text: '#065f46' },
-        dark: { bg: 'rgba(16, 185, 129, 0.2)', text: '#86efac' }
-    },
-    neutral: {
-        light: { bg: '#f5f5f5', text: '#666666' },
-        dark: { bg: 'rgba(107, 114, 128, 0.2)', text: '#9ca3af' }
-    }
-};
-
-// Status bar colors (same in both modes for high contrast)
-const STATUS_BAR_COLORS: Record<TaskStatusType, { light: string; dark: string }> = {
-    overdue: { light: '#dc2626', dark: '#dc2626' },
-    upcoming: { light: '#f59e0b', dark: '#f59e0b' },
-    ok: { light: '#10b981', dark: '#10b981' },
-    neutral: { light: '#d1d5db', dark: '#4b5563' }
-};
-
-// Progress bar fill colors
-const PROGRESS_FILL_COLORS: Record<TaskStatusType, string> = {
-    overdue: '#dc2626',
-    upcoming: '#f59e0b',
-    ok: '#10b981',
-    neutral: '#9ca3af'
-};
+// Note: Status colors now handled via CSS classes (status-good-very-low, status-urgent, etc.)
+// Card background tints handled via CSS classes (card-bg-comfortable, card-bg-warning, etc.)
 
 // Category colors from spec
 const CATEGORY_COLORS_SPEC: Record<string, { bg: string; text: string }> = {
@@ -139,16 +106,17 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
     const hasReminder = item.reminder?.enabled && item.reminder.interval > 0;
     const nextDueStr = hasReminder && item.reminder?.nextDue ? item.reminder.nextDue : null;
 
-    // Progress calculation (also used for status color thresholds)
+    // Calculate interval in days for urgency calculation
     const intervalDays = hasReminder
         ? intervalToDays(item.reminder!.interval, item.reminder!.intervalUnit)
         : 0;
-    const progress = hasReminder && lastLog
-        ? calculateIntervalProgress(lastLog.date, intervalDays)
-        : 0;
 
-    // Get task status with interval for percentage-based color thresholds
-    const { status, statusText } = getTaskStatus(!!hasReminder, daysSince, nextDueStr, intervalDays);
+    // Get task status with urgency level for visual styling
+    const { status, statusText, urgencyLevel } = getTaskStatus(!!hasReminder, daysSince, nextDueStr, intervalDays);
+
+    // Get CSS classes for card background and status pill
+    const cardBgClass = getCardBgClass(urgencyLevel);
+    const statusPillClass = getStatusPillClass(urgencyLevel);
 
     const triggerCompletion = useCallback(async () => {
         if (isCompleting) return;
@@ -331,8 +299,6 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
     };
 
     const categoryColors = getCategoryPillColors();
-    const statusColors = isDarkMode ? STATUS_COLORS[status].dark : STATUS_COLORS[status].light;
-    const statusBarColor = isDarkMode ? STATUS_BAR_COLORS[status].dark : STATUS_BAR_COLORS[status].light;
 
     // Standard View (Regular density)
     const renderStandardView = () => (
@@ -350,13 +316,9 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                     {categoryName}
                 </span>
 
-                {/* Status Badge */}
+                {/* Status Badge - now using CSS class for styling */}
                 <span
-                    className="inline-block text-[13px] font-semibold px-2.5 py-1 rounded-md whitespace-nowrap"
-                    style={{
-                        backgroundColor: statusColors.bg,
-                        color: statusColors.text
-                    }}
+                    className={`inline-block text-[13px] px-2.5 py-1 rounded-md whitespace-nowrap ${statusPillClass}`}
                 >
                     {statusText}
                 </span>
@@ -367,53 +329,27 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                 {item.title}
             </h3>
 
-            {/* Progress Section (only for recurring tasks) */}
-            {hasReminder && (
-                <div className="mt-2">
-                    {/* Recurrence + Due Date Row */}
-                    <div className="flex items-center justify-between mb-1.5">
-                        <span className="text-[13px] text-gray-400 dark:text-gray-500">
-                            Every {item.reminder!.interval} {formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}
-                        </span>
-                        {nextDueStr && (
-                            <span className="text-[13px] font-medium text-gray-500 dark:text-gray-400">
-                                Due: {formatDisplayDate(nextDueStr)}
-                            </span>
-                        )}
-                    </div>
-
-                    {/* Progress Bar */}
-                    <div className="h-1.5 bg-gray-100 dark:bg-gray-700 rounded-full overflow-hidden">
-                        <div
-                            className="h-full rounded-full transition-all duration-300"
-                            style={{
-                                width: `${Math.min(100, progress)}%`,
-                                backgroundColor: PROGRESS_FILL_COLORS[status]
-                            }}
-                        />
-                    </div>
-                </div>
-            )}
+            {/* Task Details Row (interval + due date side-by-side) */}
+            <div className="task-details mt-1">
+                <span className="task-interval">
+                    {hasReminder
+                        ? `Every ${item.reminder!.interval} ${formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}`
+                        : (daysSince !== null ? `Last: ${formatDisplayDate(lastLog?.date || '')}` : 'No schedule')
+                    }
+                </span>
+                <span className="task-due">
+                    {hasReminder && nextDueStr
+                        ? `Due: ${formatDisplayDate(nextDueStr)}`
+                        : '—'
+                    }
+                </span>
+            </div>
         </div>
     );
 
     // Compact View
     const renderCompactView = () => (
         <div className="flex items-center gap-3">
-            {/* Status Progress Bar (vertical, fills from bottom) */}
-            <div
-                className="w-1 h-9 rounded-sm flex-shrink-0 overflow-hidden relative"
-                style={{ backgroundColor: isDarkMode ? '#374151' : '#f0f0f0' }}
-            >
-                <div
-                    className="absolute bottom-0 left-0 right-0 rounded-sm transition-all duration-300"
-                    style={{
-                        height: hasReminder ? `${Math.min(100, progress)}%` : '100%',
-                        backgroundColor: statusBarColor
-                    }}
-                />
-            </div>
-
             {/* Content */}
             <div className="flex-1 min-w-0">
                 {/* Top Row: Task Name + Category */}
@@ -438,8 +374,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                         {hasReminder ? `Every ${item.reminder!.interval} ${formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}` : ''}
                     </span>
                     <span
-                        className="text-[11px] font-semibold whitespace-nowrap"
-                        style={{ color: statusColors.text }}
+                        className={`text-[11px] whitespace-nowrap px-1.5 py-0.5 rounded ${statusPillClass}`}
                     >
                         {statusText}
                     </span>
@@ -517,7 +452,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
             >
                 <div
                     ref={cardRef}
-                    className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing bg-white dark:bg-[#111827] border-black/10 dark:border-white/12 shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:shadow-none ${isCompact
+                    className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing border-black/10 dark:border-white/12 shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:shadow-none ${cardBgClass} ${isCompact
                         ? 'rounded-xl px-3.5 py-2.5'
                         : 'rounded-2xl px-5 py-5'
                         }`}

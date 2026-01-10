@@ -217,3 +217,162 @@ body {
   background: rgba(236, 72, 153, 0.25);
   color: #F472B6;
 }
+
+/* ========================================
+   Visual Urgency System - Card Backgrounds
+   ======================================== */
+
+/* Light Mode Card Backgrounds */
+.card-bg-very-comfortable {
+  background: rgba(52, 199, 89, 0.02) !important;
+}
+
+.card-bg-comfortable {
+  background: rgba(52, 199, 89, 0.03) !important;
+}
+
+.card-bg-warning {
+  background: rgba(255, 204, 0, 0.05) !important;
+}
+
+.card-bg-urgent {
+  background: rgba(255, 59, 48, 0.04) !important;
+}
+
+.card-bg-neutral {
+  background: white !important;
+}
+
+/* Dark Mode Card Backgrounds - stronger opacity for visibility */
+.dark .card-bg-very-comfortable {
+  background: rgba(52, 199, 89, 0.04) !important;
+  border-color: rgba(52, 199, 89, 0.1) !important;
+}
+
+.dark .card-bg-comfortable {
+  background: rgba(52, 199, 89, 0.06) !important;
+  border-color: rgba(52, 199, 89, 0.15) !important;
+}
+
+.dark .card-bg-warning {
+  background: rgba(255, 214, 10, 0.08) !important;
+  border-color: rgba(255, 214, 10, 0.2) !important;
+}
+
+.dark .card-bg-urgent {
+  background: rgba(255, 69, 58, 0.08) !important;
+  border-color: rgba(255, 69, 58, 0.2) !important;
+}
+
+.dark .card-bg-neutral {
+  background: #1c1c1e !important;
+  border-color: #2c2c2e !important;
+}
+
+/* ========================================
+   Visual Urgency System - Status Pills
+   ======================================== */
+
+/* Light Mode Status Pills */
+.status-good-very-low {
+  background: rgba(52, 199, 89, 0.08) !important;
+  color: #34c759 !important;
+  font-weight: 500 !important;
+}
+
+.status-good-low {
+  background: rgba(52, 199, 89, 0.12) !important;
+  color: #30a14e !important;
+  font-weight: 600 !important;
+}
+
+.status-good-medium {
+  background: rgba(52, 199, 89, 0.16) !important;
+  color: #248a3d !important;
+  font-weight: 600 !important;
+}
+
+.status-warning-high {
+  background: rgba(255, 204, 0, 0.22) !important;
+  color: #b8860b !important;
+  font-weight: 700 !important;
+}
+
+.status-urgent {
+  background: rgba(255, 59, 48, 0.18) !important;
+  color: #d62828 !important;
+  font-weight: 700 !important;
+}
+
+.status-neutral {
+  background: rgba(142, 142, 147, 0.12) !important;
+  color: #636366 !important;
+  font-weight: 500 !important;
+}
+
+/* Dark Mode Status Pills - brighter, more saturated */
+.dark .status-good-very-low {
+  background: rgba(52, 199, 89, 0.12) !important;
+  color: #32d74b !important;
+  font-weight: 500 !important;
+}
+
+.dark .status-good-low {
+  background: rgba(52, 199, 89, 0.18) !important;
+  color: #30d158 !important;
+  font-weight: 600 !important;
+}
+
+.dark .status-good-medium {
+  background: rgba(52, 199, 89, 0.22) !important;
+  color: #32d74b !important;
+  font-weight: 600 !important;
+}
+
+.dark .status-warning-high {
+  background: rgba(255, 214, 10, 0.25) !important;
+  color: #ffd60a !important;
+  font-weight: 700 !important;
+}
+
+.dark .status-urgent {
+  background: rgba(255, 69, 58, 0.25) !important;
+  color: #ff453a !important;
+  font-weight: 700 !important;
+}
+
+.dark .status-neutral {
+  background: rgba(142, 142, 147, 0.2) !important;
+  color: #98989d !important;
+  font-weight: 500 !important;
+}
+
+/* ========================================
+   Task Details Layout
+   ======================================== */
+
+.task-details {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.task-interval {
+  font-size: 14px;
+  color: #86868b;
+  font-weight: 500;
+}
+
+.dark .task-interval {
+  color: #8e8e93;
+}
+
+.task-due {
+  font-size: 13px;
+  color: #aeaeb2;
+  font-weight: 500;
+}
+
+.dark .task-due {
+  color: #636366;
+}
