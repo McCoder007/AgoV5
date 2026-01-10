@@ -463,7 +463,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                         transitionProperty: 'transform, opacity',
                         transitionDuration: isDragging ? '0ms' : '400ms',
                         transitionTimingFunction: (!isDragging && !isCompleting) ? 'cubic-bezier(0.34, 1.56, 0.64, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)',
-                        opacity: (isHighlighted && !showHighlight) ? 0 : (isToday ? 0.7 : 1),
+                        opacity: (isHighlighted && !showHighlight && !isDragging) ? 0 : (isToday ? 0.7 : 1),
                         zIndex: showHighlight ? 10 : 0,
                         touchAction: 'pan-y',
                         willChange: 'transform, opacity',
