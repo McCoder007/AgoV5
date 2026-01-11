@@ -302,12 +302,12 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
 
     // Standard View (Regular density)
     const renderStandardView = () => (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-1.5">
             {/* Header Row: Category Tag + Status Badge */}
             <div className="flex items-start justify-between gap-2">
                 {/* Category Tag - 15% opacity bg with vibrant text */}
                 <span
-                    className="inline-block text-[11px] font-bold uppercase px-2 py-1 rounded-[5px]"
+                    className="inline-block text-[11px] font-bold uppercase px-2 py-0.5 rounded-[5px]"
                     style={{
                         backgroundColor: categoryColors.backgroundColor,
                         color: categoryColors.color,
@@ -319,31 +319,30 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
 
                 {/* Status Badge - refined styling */}
                 <span
-                    className={`inline-block text-[13px] font-semibold px-2.5 py-1 rounded-[6px] whitespace-nowrap ${statusPillClass}`}
+                    className={`inline-block text-[13px] font-semibold px-2 py-0.5 rounded-[6px] whitespace-nowrap ${statusPillClass}`}
                 >
                     {statusText}
                 </span>
             </div>
 
             {/* Task Name */}
-            <h3 className="text-[22px] font-semibold text-gray-900 dark:text-gray-100 leading-tight line-clamp-2">
+            <h3 className="text-[20px] font-semibold text-gray-900 dark:text-gray-100 leading-tight line-clamp-2">
                 {item.title}
             </h3>
 
             {/* Task Details Row (interval + due date side-by-side) */}
-            <div className="task-details mt-1">
+            <div className="task-details">
                 <span className="task-interval">
                     {hasReminder
                         ? `Every ${item.reminder!.interval} ${formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}`
                         : (daysSince !== null ? `Last: ${formatDisplayDate(lastLog?.date || '')}` : 'No schedule')
                     }
                 </span>
-                <span className="task-due">
-                    {hasReminder && nextDueStr
-                        ? `Due: ${formatDisplayDate(nextDueStr)}`
-                        : '—'
-                    }
-                </span>
+                {hasReminder && nextDueStr && (
+                    <span className="task-due">
+                        Due: {formatDisplayDate(nextDueStr)}
+                    </span>
+                )}
             </div>
         </div>
     );
@@ -456,7 +455,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                     ref={cardRef}
                     className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing border-black/10 dark:border-white/[0.05] card-bg-neutral ${isCompact
                         ? 'rounded-xl px-3.5 py-2.5'
-                        : 'rounded-xl px-4 py-4'
+                        : 'rounded-xl px-3.5 py-3'
                         }`}
                     style={{
                         transform: isCompleting
