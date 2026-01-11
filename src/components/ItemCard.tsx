@@ -305,20 +305,21 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
         <div className="flex flex-col gap-2">
             {/* Header Row: Category Tag + Status Badge */}
             <div className="flex items-start justify-between gap-2">
-                {/* Category Tag */}
+                {/* Category Tag - 15% opacity bg with vibrant text */}
                 <span
-                    className="inline-block text-[11px] font-semibold uppercase tracking-[0.5px] px-2.5 py-1 rounded-md"
+                    className="inline-block text-[11px] font-bold uppercase px-2 py-1 rounded-[5px]"
                     style={{
                         backgroundColor: categoryColors.backgroundColor,
-                        color: categoryColors.color
+                        color: categoryColors.color,
+                        letterSpacing: '0.6px'
                     }}
                 >
                     {categoryName}
                 </span>
 
-                {/* Status Badge - now using CSS class for styling */}
+                {/* Status Badge - refined styling */}
                 <span
-                    className={`inline-block text-[13px] px-2.5 py-1 rounded-md whitespace-nowrap ${statusPillClass}`}
+                    className={`inline-block text-[13px] font-semibold px-2.5 py-1 rounded-[6px] whitespace-nowrap ${statusPillClass}`}
                 >
                     {statusText}
                 </span>
@@ -394,8 +395,9 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
             }}
         >
             {/* Swipe Background Layer */}
+            {/* Swipe background - also updated to 12px radius */}
             <div
-                className={`absolute inset-0 rounded-2xl transition-opacity duration-200 flex items-center overflow-hidden ${offsetX < 0 ? 'justify-end px-6' : 'px-6'}`}
+                className={`absolute inset-0 rounded-xl transition-opacity duration-200 flex items-center overflow-hidden ${offsetX < 0 ? 'justify-end px-6' : 'px-6'}`}
                 style={{
                     opacity: Math.abs(offsetX) > 30 || isCompleting ? 1 : 0,
                 }}
@@ -452,9 +454,9 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
             >
                 <div
                     ref={cardRef}
-                    className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing border-black/10 dark:border-white/12 shadow-[0_1px_3px_rgba(0,0,0,0.08)] dark:shadow-none ${cardBgClass} ${isCompact
+                    className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing border-black/10 dark:border-white/[0.05] card-bg-neutral ${isCompact
                         ? 'rounded-xl px-3.5 py-2.5'
-                        : 'rounded-2xl px-5 py-5'
+                        : 'rounded-xl px-4 py-4'
                         }`}
                     style={{
                         transform: isCompleting

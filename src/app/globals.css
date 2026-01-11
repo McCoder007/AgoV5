@@ -19,6 +19,7 @@
   /* Shadows */
   --shadow-button: 0 4px 16px rgba(10, 132, 255, 0.2);
   --shadow-dot: 0 2px 8px rgba(10, 132, 255, 0.3);
+  --fab-shadow: 0 4px 12px rgba(0, 122, 255, 0.35), 0 2px 4px rgba(0, 0, 0, 0.15);
 }
 
 @theme inline {
@@ -50,6 +51,7 @@
   /* Shadows */
   --shadow-button: 0 4px 16px rgba(10, 132, 255, 0.3);
   --shadow-dot: 0 2px 8px rgba(10, 132, 255, 0.4);
+  --fab-shadow: 0 4px 12px rgba(0, 0, 0, 0.4), 0 2px 4px rgba(0, 0, 0, 0.2);
 }
 
 body {
@@ -222,51 +224,61 @@ body {
    Visual Urgency System - Card Backgrounds
    ======================================== */
 
-/* Light Mode Card Backgrounds - using solid colors to prevent transparency during swipe */
+/* Light Mode Card Backgrounds - iOS-native shadows and styling */
 .card-bg-very-comfortable {
-  background: linear-gradient(rgba(52, 199, 89, 0.02), rgba(52, 199, 89, 0.02)), white !important;
+  background: linear-gradient(rgba(52, 199, 89, 0.02), rgba(52, 199, 89, 0.02)), #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
 
 .card-bg-comfortable {
-  background: linear-gradient(rgba(52, 199, 89, 0.03), rgba(52, 199, 89, 0.03)), white !important;
+  background: linear-gradient(rgba(52, 199, 89, 0.03), rgba(52, 199, 89, 0.03)), #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
 
 .card-bg-warning {
-  background: linear-gradient(rgba(255, 204, 0, 0.05), rgba(255, 204, 0, 0.05)), white !important;
+  background: linear-gradient(rgba(255, 204, 0, 0.05), rgba(255, 204, 0, 0.05)), #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
 
 .card-bg-urgent {
-  background: linear-gradient(rgba(255, 59, 48, 0.04), rgba(255, 59, 48, 0.04)), white !important;
+  background: linear-gradient(rgba(255, 59, 48, 0.04), rgba(255, 59, 48, 0.04)), #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
 
 .card-bg-neutral {
-  background: white !important;
+  background: #FFFFFF !important;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
 
-/* Dark Mode Card Backgrounds - using solid colors to prevent transparency during swipe */
+/* Dark Mode Card Backgrounds - updated to #2C2C2E for better depth */
 .dark .card-bg-very-comfortable {
-  background: linear-gradient(rgba(52, 199, 89, 0.04), rgba(52, 199, 89, 0.04)), #1c1c1e !important;
+  background: linear-gradient(rgba(52, 199, 89, 0.04), rgba(52, 199, 89, 0.04)), #2C2C2E !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.05) !important;
   border-color: rgba(52, 199, 89, 0.1) !important;
 }
 
 .dark .card-bg-comfortable {
-  background: linear-gradient(rgba(52, 199, 89, 0.06), rgba(52, 199, 89, 0.06)), #1c1c1e !important;
+  background: linear-gradient(rgba(52, 199, 89, 0.06), rgba(52, 199, 89, 0.06)), #2C2C2E !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.05) !important;
   border-color: rgba(52, 199, 89, 0.15) !important;
 }
 
 .dark .card-bg-warning {
-  background: linear-gradient(rgba(255, 214, 10, 0.08), rgba(255, 214, 10, 0.08)), #1c1c1e !important;
+  background: linear-gradient(rgba(255, 214, 10, 0.08), rgba(255, 214, 10, 0.08)), #2C2C2E !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.05) !important;
   border-color: rgba(255, 214, 10, 0.2) !important;
 }
 
 .dark .card-bg-urgent {
-  background: linear-gradient(rgba(255, 69, 58, 0.08), rgba(255, 69, 58, 0.08)), #1c1c1e !important;
+  background: linear-gradient(rgba(255, 69, 58, 0.08), rgba(255, 69, 58, 0.08)), #2C2C2E !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.05) !important;
   border-color: rgba(255, 69, 58, 0.2) !important;
 }
 
 .dark .card-bg-neutral {
-  background: #1c1c1e !important;
-  border-color: #2c2c2e !important;
+  background: #2C2C2E !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.05) !important;
 }
 
 /* ========================================
@@ -293,21 +305,25 @@ body {
 }
 
 .status-warning-high {
-  background: rgba(255, 204, 0, 0.22) !important;
-  color: #b8860b !important;
-  font-weight: 700 !important;
+  background: rgba(255, 204, 0, 0.15) !important;
+  color: rgba(178, 142, 0, 1) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
 }
 
+/* Overdue/Red - GENTLER styling per spec */
 .status-urgent {
-  background: rgba(255, 59, 48, 0.18) !important;
-  color: #d62828 !important;
-  font-weight: 700 !important;
+  background: rgba(255, 59, 48, 0.12) !important;
+  color: rgba(215, 0, 21, 1) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
 }
 
 .status-neutral {
-  background: rgba(142, 142, 147, 0.12) !important;
-  color: #636366 !important;
+  background: rgba(120, 120, 128, 0.16) !important;
+  color: rgba(60, 60, 67, 0.85) !important;
   font-weight: 500 !important;
+  letter-spacing: -0.08px !important;
 }
 
 /* Dark Mode Status Pills - brighter, more saturated */
@@ -330,21 +346,25 @@ body {
 }
 
 .dark .status-warning-high {
-  background: rgba(255, 214, 10, 0.25) !important;
-  color: #ffd60a !important;
-  font-weight: 700 !important;
+  background: rgba(255, 204, 0, 0.15) !important;
+  color: rgba(255, 214, 10, 1) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
 }
 
+/* Dark Mode Overdue/Red - warmer red, less alarming */
 .dark .status-urgent {
-  background: rgba(255, 69, 58, 0.25) !important;
-  color: #ff453a !important;
-  font-weight: 700 !important;
+  background: rgba(255, 59, 48, 0.12) !important;
+  color: rgba(255, 79, 68, 1) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
 }
 
 .dark .status-neutral {
-  background: rgba(142, 142, 147, 0.2) !important;
-  color: #98989d !important;
+  background: rgba(120, 120, 128, 0.16) !important;
+  color: rgba(235, 235, 245, 0.85) !important;
   font-weight: 500 !important;
+  letter-spacing: -0.08px !important;
 }
 
 /* ========================================
@@ -357,22 +377,25 @@ body {
   align-items: center;
 }
 
+/* Task metadata - improved opacity for WCAG AA compliance */
 .task-interval {
-  font-size: 14px;
-  color: #86868b;
-  font-weight: 500;
+  font-size: 15px;
+  color: rgba(0, 0, 0, 0.55);
+  font-weight: 400;
+  letter-spacing: -0.24px;
 }
 
 .dark .task-interval {
-  color: #8e8e93;
+  color: rgba(255, 255, 255, 0.6);
 }
 
 .task-due {
-  font-size: 13px;
-  color: #aeaeb2;
-  font-weight: 500;
+  font-size: 15px;
+  color: rgba(0, 0, 0, 0.55);
+  font-weight: 400;
+  letter-spacing: -0.24px;
 }
 
 .dark .task-due {
-  color: #636366;
+  color: rgba(255, 255, 255, 0.6);
 }
