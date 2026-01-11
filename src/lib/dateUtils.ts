@@ -345,6 +345,11 @@ export function getTaskStatus(
         if (daysSince < 14) {
             return { status: 'neutral', statusText: `${daysSince} days ago`, daysValue: daysSince, urgencyLevel: 'neutral' };
         }
+        if (daysSince >= 365) {
+            const years = Math.floor(daysSince / 365);
+            const days = daysSince % 365;
+            return { status: 'neutral', statusText: `${years}y ${days}d ago`, daysValue: daysSince, urgencyLevel: 'neutral' };
+        }
         const weeks = Math.floor(daysSince / 7);
         return { status: 'neutral', statusText: `${weeks} weeks ago`, daysValue: daysSince, urgencyLevel: 'neutral' };
     }
