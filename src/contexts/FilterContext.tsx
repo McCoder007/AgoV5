@@ -7,14 +7,17 @@ interface FilterContextType {
   isSortSheetOpen: boolean;
   isSettingsSheetOpen: boolean;
   isNewItemSheetOpen: boolean;
+  isSmartMenuOpen: boolean;
   openFilterSheet: () => void;
   openSortSheet: () => void;
   openSettingsSheet: () => void;
   openNewItemSheet: () => void;
+  openSmartMenu: () => void;
   closeFilterSheet: () => void;
   closeSortSheet: () => void;
   closeSettingsSheet: () => void;
   closeNewItemSheet: () => void;
+  closeSmartMenu: () => void;
 }
 
 const FilterContext = createContext<FilterContextType | undefined>(undefined);
@@ -24,6 +27,7 @@ export function FilterProvider({ children }: { children: ReactNode }) {
   const [isSortSheetOpen, setIsSortSheetOpen] = useState(false);
   const [isSettingsSheetOpen, setIsSettingsSheetOpen] = useState(false);
   const [isNewItemSheetOpen, setIsNewItemSheetOpen] = useState(false);
+  const [isSmartMenuOpen, setIsSmartMenuOpen] = useState(false);
 
   return (
     <FilterContext.Provider
@@ -32,29 +36,41 @@ export function FilterProvider({ children }: { children: ReactNode }) {
         isSortSheetOpen,
         isSettingsSheetOpen,
         isNewItemSheetOpen,
+        isSmartMenuOpen,
         openFilterSheet: () => {
           setIsSortSheetOpen(false);
           setIsSettingsSheetOpen(false);
           setIsNewItemSheetOpen(false);
+          setIsSmartMenuOpen(false);
           setIsFilterSheetOpen(prev => !prev); // Toggle
         },
         openSortSheet: () => {
           setIsFilterSheetOpen(false);
           setIsSettingsSheetOpen(false);
           setIsNewItemSheetOpen(false);
+          setIsSmartMenuOpen(false);
           setIsSortSheetOpen(prev => !prev); // Toggle
         },
         openSettingsSheet: () => {
           setIsFilterSheetOpen(false);
           setIsSortSheetOpen(false);
           setIsNewItemSheetOpen(false);
+          setIsSmartMenuOpen(false);
           setIsSettingsSheetOpen(true);
         },
         openNewItemSheet: () => {
           setIsFilterSheetOpen(false);
           setIsSortSheetOpen(false);
           setIsSettingsSheetOpen(false);
+          setIsSmartMenuOpen(false);
           setIsNewItemSheetOpen(true);
+        },
+        openSmartMenu: () => {
+          setIsFilterSheetOpen(false);
+          setIsSortSheetOpen(false);
+          setIsSettingsSheetOpen(false);
+          setIsNewItemSheetOpen(false);
+          setIsSmartMenuOpen(true);
         },
         closeFilterSheet: () => {
           setIsFilterSheetOpen(false);
@@ -67,6 +83,9 @@ export function FilterProvider({ children }: { children: ReactNode }) {
         },
         closeNewItemSheet: () => {
           setIsNewItemSheetOpen(false);
+        },
+        closeSmartMenu: () => {
+          setIsSmartMenuOpen(false);
         },
       }}
     >

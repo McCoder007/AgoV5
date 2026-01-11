@@ -1,29 +1,39 @@
 'use client';
 
-import { Search, X, SlidersHorizontal, ArrowUpDown } from 'lucide-react';
+import { Search, X } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
+import clsx from 'clsx';
 
 interface SearchHeaderProps {
   searchQuery: string;
   onSearchChange: (query: string) => void;
-  onFilterClick: () => void;
-  filterActiveCount: number;
-  onSortClick: () => void;
-  sortActive: boolean;
-  sortButtonRef?: React.RefObject<HTMLButtonElement | null>;
+  onMenuClick: () => void;
+  hasActiveFilters: boolean;
 }
 
 export function SearchHeader({
   searchQuery,
   onSearchChange,
-  onFilterClick,
-  filterActiveCount,
-  onSortClick,
-  sortActive,
-  sortButtonRef,
+  onMenuClick,
+  hasActiveFilters,
 }: SearchHeaderProps) {
   const [localQuery, setLocalQuery] = useState(searchQuery);
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  // Detect dark mode
+  useEffect(() => {
+    const checkDarkMode = () => {
+      setIsDarkMode(document.documentElement.classList.contains('dark'));
+    };
+    checkDarkMode();
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => observer.disconnect();
+  }, []);
 
   // Sync local query with prop when it changes externally
   useEffect(() => {
@@ -74,32 +84,36 @@ export function SearchHeader({
           </div>
         </div>
 
-        {/* Filter Button */}
+        {/* Smart Menu Button */}
         <button
-          onClick={onFilterClick}
-          className="relative h-11 w-11 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-          aria-label="Filter"
-        >
-          <SlidersHorizontal size={20} />
-          {filterActiveCount > 0 && (
-            <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1.5 rounded-full bg-blue-600 text-white text-[10px] font-bold flex items-center justify-center">
-              {filterActiveCount}
-            </span>
+          onClick={onMenuClick}
+          className={clsx(
+            'relative h-11 w-11 rounded-xl flex items-center justify-center transition-all border-none cursor-pointer',
+            isDarkMode
+              ? 'bg-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.15)] active:bg-[rgba(255,255,255,0.2)]'
+              : 'bg-[rgba(0,0,0,0.05)] hover:bg-[rgba(0,0,0,0.08)] active:bg-[rgba(0,0,0,0.12)]'
           )}
-        </button>
-
-        {/* Sort Button */}
-        <button
-          ref={sortButtonRef}
-          id="sort-button"
-          onClick={onSortClick}
-          className="relative h-11 w-11 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-          aria-label="Sort"
-          aria-haspopup="menu"
+          aria-label="View and filter options"
+          aria-expanded={false}
+          aria-haspopup="dialog"
         >
-          <ArrowUpDown size={20} />
-          {sortActive && (
-            <span className="absolute -top-1 -right-1 w-2 h-2 rounded-full bg-blue-600"></span>
+          <span 
+            className="text-[20px] font-semibold"
+            style={{
+              color: isDarkMode ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 0, 0, 0.7)',
+            }}
+          >
+            ≡
+          </span>
+          {hasActiveFilters && (
+            <span
+              className="absolute top-2 right-2 w-2 h-2 rounded-full"
+              style={{
+                background: '#007AFF',
+                border: `2px solid ${isDarkMode ? '#000000' : '#ffffff'}`,
+                boxShadow: isDarkMode ? 'none' : '0 0 0 1px rgba(0, 0, 0, 0.05)',
+              }}
+            />
           )}
         </button>
       </div>

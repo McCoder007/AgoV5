@@ -3,8 +3,7 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useDataContext } from '@/contexts/DataContext';
 import { ItemCard } from '@/components/ItemCard';
-import { FilterSheet } from '@/components/FilterSheet';
-import { SortDropdown, SortMethod } from '@/components/SortDropdown';
+import { SmartMenuSheet, SortMethod, ViewType } from '@/components/SmartMenuSheet';
 import { SettingsSheet } from '@/components/SettingsSheet';
 import { NewItemSheet } from '@/components/NewItemSheet';
 import { SearchHeader } from '@/components/SearchHeader';
@@ -15,19 +14,31 @@ import { Plus, Settings } from 'lucide-react';
 export default function Home() {
   const { items, itemsLoading, reloadItems, categories, categoriesLoading: catsLoading, reloadCategories, allLogs, logsLoading, reloadLogsForItem, prefs } = useDataContext();
 
-  // Initialize state from sessionStorage if available
+  // Initialize state from localStorage if available
   const [selectedCategory, setSelectedCategory] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
-      return sessionStorage.getItem('ago-selected-category') || null;
+      const stored = localStorage.getItem('ago-active-category');
+      return stored === 'all' || stored === '' ? null : stored;
     }
     return null;
   });
 
   const [sortMethod, setSortMethod] = useState<SortMethod>(() => {
     if (typeof window !== 'undefined') {
-      return (sessionStorage.getItem('ago-sort-method') as SortMethod) || 'recently-done';
+      const stored = localStorage.getItem('ago-sort-by');
+      if (stored && ['recently-done', 'oldest-first', 'alphabetical', 'never-done'].includes(stored)) {
+        return stored as SortMethod;
+      }
     }
     return 'recently-done';
+  });
+
+  const [viewType, setViewType] = useState<ViewType>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('ago-view-type');
+      if (stored === 'calendar') return 'calendar';
+    }
+    return 'list';
   });
 
   const [searchQuery, setSearchQuery] = useState(() => {
@@ -40,7 +51,6 @@ export default function Home() {
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(searchQuery);
   const [scrollY, setScrollY] = useState(0);
   const headerRef = useRef<HTMLDivElement>(null);
-  const sortButtonRef = useRef<HTMLButtonElement>(null);
   const isRestoringScroll = useRef(false);
 
   // Track if we need to restore scroll (has saved position) and if restoration is complete
@@ -53,36 +63,39 @@ export default function Home() {
     return true;
   });
   const {
-    isFilterSheetOpen,
-    isSortSheetOpen,
+    isSmartMenuOpen,
     isSettingsSheetOpen,
     isNewItemSheetOpen,
-    openFilterSheet,
-    openSortSheet,
+    openSmartMenu,
     openSettingsSheet,
     openNewItemSheet,
-    closeFilterSheet,
-    closeSortSheet,
+    closeSmartMenu,
     closeSettingsSheet,
     closeNewItemSheet
   } = useFilter();
 
-  // Persist filter states to sessionStorage
+  // Persist filter states to localStorage
   useEffect(() => {
     if (typeof window !== 'undefined') {
       if (selectedCategory) {
-        sessionStorage.setItem('ago-selected-category', selectedCategory);
+        localStorage.setItem('ago-active-category', selectedCategory);
       } else {
-        sessionStorage.removeItem('ago-selected-category');
+        localStorage.setItem('ago-active-category', 'all');
       }
     }
   }, [selectedCategory]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
-      sessionStorage.setItem('ago-sort-method', sortMethod);
+      localStorage.setItem('ago-sort-by', sortMethod);
     }
   }, [sortMethod]);
+
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('ago-view-type', viewType);
+    }
+  }, [viewType]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -244,6 +257,15 @@ export default function Home() {
     return sorted;
   }, [items, selectedCategory, lastLogs, sortingReady, sortMethod, debouncedSearchQuery, categories, highlightedItemId]);
 
+  // Calculate if filters are active (for blue dot indicator)
+  const hasActiveFilters = selectedCategory !== null || sortMethod !== 'recently-done';
+
+  // Get category name for title
+  const selectedCategoryName = useMemo(() => {
+    if (!selectedCategory) return null;
+    return categories.find(c => c.id === selectedCategory)?.name || null;
+  }, [selectedCategory, categories]);
+
   if (itemsLoading || catsLoading || !sortingReady) {
     return (
       <div className="flex items-center justify-center min-h-screen bg-white dark:bg-background text-gray-500">
@@ -251,10 +273,6 @@ export default function Home() {
       </div>
     );
   }
-
-  // Calculate active filter count
-  const filterActiveCount = selectedCategory ? 1 : 0;
-  const sortActive = sortMethod !== 'recently-done';
 
   return (
     <div
@@ -270,7 +288,20 @@ export default function Home() {
       >
         {/* Row 1: Title + Settings */}
         <div className="px-4 py-3 flex items-center justify-between">
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">Ago</h1>
+          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
+            Ago
+            {selectedCategoryName && (
+              <>
+                <span 
+                  className="mx-1.5 dark:text-[rgba(255,255,255,0.5)]"
+                  style={{ color: 'rgba(0, 0, 0, 0.3)' }}
+                >
+                  ·
+                </span>
+                <span>{selectedCategoryName}</span>
+              </>
+            )}
+          </h1>
           <button
             onClick={openSettingsSheet}
             className="h-11 w-11 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
@@ -280,16 +311,13 @@ export default function Home() {
           </button>
         </div>
 
-        {/* Row 2: Search + Filter + Sort */}
+        {/* Row 2: Search + Menu */}
         <div className="px-4 pb-3 border-b border-gray-100 dark:border-gray-800">
           <SearchHeader
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            onFilterClick={openFilterSheet}
-            filterActiveCount={filterActiveCount}
-            onSortClick={openSortSheet}
-            sortActive={sortActive}
-            sortButtonRef={sortButtonRef}
+            onMenuClick={openSmartMenu}
+            hasActiveFilters={hasActiveFilters}
           />
         </div>
       </div>
@@ -354,20 +382,16 @@ export default function Home() {
         <Plus size={24} strokeWidth={1.5} />
       </button>
 
-      <FilterSheet
-        isOpen={isFilterSheetOpen}
-        onClose={closeFilterSheet}
+      <SmartMenuSheet
+        isOpen={isSmartMenuOpen}
+        onClose={closeSmartMenu}
         categories={categories}
         selectedCategory={selectedCategory}
         onCategoryChange={setSelectedCategory}
-        onCategoryCreated={reloadCategories}
-      />
-      <SortDropdown
-        isOpen={isSortSheetOpen}
-        onClose={closeSortSheet}
         sortMethod={sortMethod}
         onSortChange={setSortMethod}
-        sortButtonRef={sortButtonRef}
+        viewType={viewType}
+        onViewTypeChange={setViewType}
       />
       <SettingsSheet
         isOpen={isSettingsSheetOpen}
