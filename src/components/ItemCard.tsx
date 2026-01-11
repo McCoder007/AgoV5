@@ -5,7 +5,7 @@ import { Item } from '@/lib/types';
 import { useLastLog } from '@/hooks/useData';
 import { useDataContext } from '@/contexts/DataContext';
 import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, UrgencyLevel } from '@/lib/dateUtils';
-import { getSwipeGradient, getCategoryColors } from '@/lib/colorUtils';
+import { getCategoryColors } from '@/lib/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { logsRepo } from '@/lib/storage/logsRepo';
@@ -90,7 +90,6 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
 
     const category = categories.find(c => c.id === item.categoryId);
     const categoryName = category?.name || 'Uncategorized';
-    const swipeGradient = getSwipeGradient(category?.color);
 
     // Calculate days since last done
     let daysSince: number | null = null;
@@ -401,16 +400,15 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                     opacity: Math.abs(offsetX) > 30 || isCompleting ? 1 : 0,
                 }}
             >
-                {/* Background sub-layers for theme-aware gradients */}
+                {/* Background sub-layers for solid colors */}
                 <div
-                    className="absolute inset-0 bg-[linear-gradient(270deg,#EF4444,#FEF2F2)] dark:bg-[linear-gradient(270deg,#DC2626,#7F1D1D)]"
+                    className="absolute inset-0 bg-red-500 dark:bg-red-600"
                     style={{ opacity: offsetX < 0 ? 1 : 0 }}
                 />
                 <div
-                    className="absolute inset-0"
+                    className="absolute inset-0 bg-emerald-500 dark:bg-emerald-600"
                     style={{
                         opacity: offsetX >= 0 ? 1 : 0,
-                        background: swipeGradient
                     }}
                 />
                 <div className={`flex items-center gap-3 relative ${offsetX < 0 ? 'flex-row-reverse' : ''}`}>
