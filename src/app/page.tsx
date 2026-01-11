@@ -339,14 +339,15 @@ export default function Home() {
         )}
       </div>
 
-      {/* Floating Action Button - iOS blue in light mode, black in dark mode */}
+      {/* Floating Action Button - iOS blue in light mode, #0A84FF in dark mode */}
       <button
         onClick={openNewItemSheet}
-        className="fixed z-20 flex items-center justify-center w-14 h-14 rounded-full bg-[#007AFF] dark:bg-black text-white transition-all active:scale-95"
+        className="fixed flex items-center justify-center w-14 h-14 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] text-white fab-dark"
         style={{
           bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
           right: '32px',
           boxShadow: 'var(--fab-shadow)',
+          zIndex: 999,
         }}
         aria-label="Add task"
       >
