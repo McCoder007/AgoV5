@@ -110,7 +110,7 @@ export function SmartMenuSheet({
         e.preventDefault();
         const tabs: MenuTab[] = ['view', 'filter', 'sort'];
         const currentIndex = tabs.indexOf(activeTab);
-        const nextIndex = e.key === 'ArrowLeft' 
+        const nextIndex = e.key === 'ArrowLeft'
           ? (currentIndex - 1 + tabs.length) % tabs.length
           : (currentIndex + 1) % tabs.length;
         setActiveTab(tabs[nextIndex]);
@@ -134,7 +134,7 @@ export function SmartMenuSheet({
     if (!isDragging.current) return;
     touchCurrentY.current = e.touches[0].clientY;
     const deltaY = touchCurrentY.current - touchStartY.current;
-    
+
     if (deltaY > 0 && sheetRef.current) {
       sheetRef.current.style.transform = `translateY(${deltaY}px)`;
     }
@@ -143,10 +143,10 @@ export function SmartMenuSheet({
   const handleTouchEnd = useCallback(() => {
     if (!isDragging.current) return;
     isDragging.current = false;
-    
+
     const deltaY = touchCurrentY.current - touchStartY.current;
     const velocity = Math.abs(deltaY) / 200; // Simple velocity approximation
-    
+
     if (deltaY > 100 || velocity > 0.5) {
       onClose();
     } else if (sheetRef.current) {
@@ -172,7 +172,7 @@ export function SmartMenuSheet({
   const organizedCategories = useMemo(() => {
     const standard: (Category | undefined)[] = new Array(STANDARD_CATEGORY_ORDER.length);
     const userCreated: Category[] = [];
-    
+
     categories.forEach(cat => {
       const index = STANDARD_CATEGORY_ORDER.indexOf(cat.name);
       if (index >= 0) {
@@ -181,7 +181,7 @@ export function SmartMenuSheet({
         userCreated.push(cat);
       }
     });
-    
+
     return [
       ...standard.filter((cat): cat is Category => cat !== undefined),
       ...userCreated.sort((a, b) => a.name.localeCompare(b.name))
@@ -222,7 +222,7 @@ export function SmartMenuSheet({
           padding: '20px 20px calc(32px + env(safe-area-inset-bottom, 0px)) 20px',
           maxHeight: '80vh',
           overflowY: 'auto',
-          boxShadow: isDarkMode 
+          boxShadow: isDarkMode
             ? '0 -10px 40px rgba(0, 0, 0, 0.5)'
             : '0 -10px 40px rgba(0, 0, 0, 0.15)',
           transitionDuration: '0.35s',
@@ -321,14 +321,21 @@ export function SmartMenuSheet({
                 <span className="text-[15px] font-medium">List</span>
               </button>
 
-              {/* Calendar Option (Disabled) */}
+              {/* Calendar Option */}
               <button
-                disabled
+                onClick={() => {
+                  onViewTypeChange('calendar');
+                  setTimeout(() => onClose(), 300);
+                }}
                 className={clsx(
-                  'rounded-xl p-5 text-center flex flex-col items-center gap-2 border-2 transition-all cursor-not-allowed',
-                  isDarkMode
-                    ? 'bg-[rgba(255,255,255,0.03)] border-transparent text-[rgba(255,255,255,0.3)]'
-                    : 'bg-[rgba(0,0,0,0.02)] border-transparent text-[rgba(0,0,0,0.25)]'
+                  'rounded-xl p-5 text-center flex flex-col items-center gap-2 border-2 transition-all cursor-pointer',
+                  viewType === 'calendar'
+                    ? isDarkMode
+                      ? 'bg-[rgba(0,122,255,0.2)] border-[#007AFF] text-[#007AFF]'
+                      : 'bg-[rgba(0,122,255,0.12)] border-[#007AFF] text-[#007AFF]'
+                    : isDarkMode
+                      ? 'bg-[rgba(255,255,255,0.08)] border-transparent text-white hover:bg-[rgba(255,255,255,0.12)]'
+                      : 'bg-[rgba(0,0,0,0.04)] border-transparent text-black hover:bg-[rgba(0,0,0,0.06)]'
                 )}
               >
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
@@ -338,7 +345,6 @@ export function SmartMenuSheet({
                   <line x1="5" y1="10" x2="19" y2="10" stroke="currentColor" strokeWidth="2" />
                 </svg>
                 <span className="text-[15px] font-medium">Calendar</span>
-                <span className="text-[11px]" style={{ opacity: 0.6 }}>Coming soon</span>
               </button>
             </div>
           </div>
@@ -381,7 +387,7 @@ export function SmartMenuSheet({
               {organizedCategories.map((cat) => {
                 const isSelected = selectedCategory === cat.id;
                 const colors = getCategoryColors(cat.name, cat.color, isDarkMode);
-                
+
                 return (
                   <button
                     key={cat.id}
@@ -395,11 +401,11 @@ export function SmartMenuSheet({
                           : 'bg-[rgba(0,0,0,0.04)] border-transparent text-black hover:bg-[rgba(0,0,0,0.06)]'
                     )}
                     style={isSelected ? {
-                      backgroundColor: isDarkMode 
+                      backgroundColor: isDarkMode
                         ? colors.backgroundColor.replace('0.25', '0.2').replace('0.15', '0.2')
                         : colors.backgroundColor.replace('0.5', '0.15').replace('0.15', '0.15'),
                       color: colors.color,
-                      borderColor: isDarkMode 
+                      borderColor: isDarkMode
                         ? `${colors.color}30`
                         : `${colors.color}40`,
                     } : undefined}

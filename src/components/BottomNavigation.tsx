@@ -2,20 +2,20 @@
 
 import { usePathname } from 'next/navigation';
 import Link from 'next/link';
-import { Home, Filter, Plus, Settings, ArrowUpDown } from 'lucide-react';
+import { Home, Filter, Plus, Menu, ArrowUpDown } from 'lucide-react';
 import clsx from 'clsx';
 import { useFilter } from '@/contexts/FilterContext';
 
 export function BottomNavigation() {
   const pathname = usePathname();
-  const { 
-    openFilterSheet, 
-    openSortSheet, 
-    openSettingsSheet, 
+  const {
+    openFilterSheet,
+    openSortSheet,
+    openConsolidatedMenu,
     openNewItemSheet,
-    isFilterSheetOpen, 
-    isSortSheetOpen, 
-    isSettingsSheetOpen,
+    isFilterSheetOpen,
+    isSortSheetOpen,
+    isConsolidatedMenuOpen,
     isNewItemSheetOpen
   } = useFilter();
 
@@ -83,22 +83,21 @@ export function BottomNavigation() {
             <span className="text-xs font-medium">Sort</span>
           </button>
 
-          {/* Settings Button */}
+          {/* Menu Button - Opens consolidated menu */}
           <button
-            onClick={openSettingsSheet}
+            onClick={openConsolidatedMenu}
             className={clsx(
               'flex flex-col items-center justify-center gap-1 px-1 py-2 rounded-xl transition-colors flex-1',
-              isSettingsSheetOpen
+              isConsolidatedMenuOpen
                 ? 'bg-gray-100 dark:bg-gray-800 text-gray-900 dark:text-white'
                 : 'text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-300'
             )}
           >
-            <Settings size={24} />
-            <span className="text-xs font-medium">Settings</span>
+            <Menu size={24} />
+            <span className="text-xs font-medium">Menu</span>
           </button>
         </div>
       </div>
     </nav>
   );
 }
-

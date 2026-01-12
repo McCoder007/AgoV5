@@ -3,16 +3,16 @@
 import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
 import { useDataContext } from '@/contexts/DataContext';
 import { ItemCard } from '@/components/ItemCard';
-import { SmartMenuSheet, SortMethod, ViewType } from '@/components/SmartMenuSheet';
-import { SettingsSheet } from '@/components/SettingsSheet';
+import { CalendarView } from '@/components/CalendarView';
+import { ConsolidatedMenuSheet, SortMethod, ViewType } from '@/components/ConsolidatedMenuSheet';
 import { NewItemSheet } from '@/components/NewItemSheet';
 import { SearchHeader } from '@/components/SearchHeader';
 import { LogEntry } from '@/lib/types';
 import { useFilter } from '@/contexts/FilterContext';
-import { Plus, Settings } from 'lucide-react';
+import { Plus } from 'lucide-react';
 
 export default function Home() {
-  const { items, itemsLoading, reloadItems, categories, categoriesLoading: catsLoading, reloadCategories, allLogs, logsLoading, reloadLogsForItem, prefs } = useDataContext();
+  const { items, itemsLoading, reloadItems, categories, categoriesLoading: catsLoading, reloadCategories, allLogs, logsLoading, reloadLogsForItem, prefs, updatePrefs } = useDataContext();
 
   // Initialize state from localStorage if available
   const [selectedCategory, setSelectedCategory] = useState<string | null>(() => {
@@ -63,14 +63,11 @@ export default function Home() {
     return true;
   });
   const {
-    isSmartMenuOpen,
-    isSettingsSheetOpen,
+    isConsolidatedMenuOpen,
     isNewItemSheetOpen,
-    openSmartMenu,
-    openSettingsSheet,
+    openConsolidatedMenu,
     openNewItemSheet,
-    closeSmartMenu,
-    closeSettingsSheet,
+    closeConsolidatedMenu,
     closeNewItemSheet
   } = useFilter();
 
@@ -286,13 +283,13 @@ export default function Home() {
           }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        {/* Row 1: Title + Settings */}
-        <div className="px-4 py-3 flex items-center justify-between">
+        {/* Row 1: Title only */}
+        <div className="px-4 py-3">
           <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
             Ago
             {selectedCategoryName && (
               <>
-                <span 
+                <span
                   className="mx-1.5 dark:text-[rgba(255,255,255,0.5)]"
                   style={{ color: 'rgba(0, 0, 0, 0.3)' }}
                 >
@@ -302,13 +299,6 @@ export default function Home() {
               </>
             )}
           </h1>
-          <button
-            onClick={openSettingsSheet}
-            className="h-11 w-11 rounded-xl bg-gray-100 dark:bg-gray-800 flex items-center justify-center text-gray-700 dark:text-gray-300 hover:bg-gray-200 dark:hover:bg-gray-700 transition-colors"
-            aria-label="Settings"
-          >
-            <Settings size={20} />
-          </button>
         </div>
 
         {/* Row 2: Search + Menu */}
@@ -316,7 +306,7 @@ export default function Home() {
           <SearchHeader
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
-            onMenuClick={openSmartMenu}
+            onMenuClick={openConsolidatedMenu}
             hasActiveFilters={hasActiveFilters}
           />
         </div>
@@ -327,7 +317,15 @@ export default function Home() {
         paddingTop: '0.5rem',
         paddingBottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))'
       }}>
-        {items.length === 0 ? (
+        {viewType === 'calendar' ? (
+          <CalendarView
+            items={items}
+            categories={categories}
+            allLogs={allLogs}
+            selectedCategory={selectedCategory}
+            searchQuery={debouncedSearchQuery}
+          />
+        ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center px-6">
             <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
               <Plus className="text-gray-400" size={32} />
@@ -382,9 +380,9 @@ export default function Home() {
         <Plus size={24} strokeWidth={1.5} />
       </button>
 
-      <SmartMenuSheet
-        isOpen={isSmartMenuOpen}
-        onClose={closeSmartMenu}
+      <ConsolidatedMenuSheet
+        isOpen={isConsolidatedMenuOpen}
+        onClose={closeConsolidatedMenu}
         categories={categories}
         selectedCategory={selectedCategory}
         onCategoryChange={setSelectedCategory}
@@ -392,10 +390,10 @@ export default function Home() {
         onSortChange={setSortMethod}
         viewType={viewType}
         onViewTypeChange={setViewType}
-      />
-      <SettingsSheet
-        isOpen={isSettingsSheetOpen}
-        onClose={closeSettingsSheet}
+        prefs={prefs}
+        onPrefsUpdate={updatePrefs}
+        items={items}
+        onCategoryCreated={reloadCategories}
       />
       <NewItemSheet
         isOpen={isNewItemSheetOpen}

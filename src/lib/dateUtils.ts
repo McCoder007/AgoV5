@@ -400,3 +400,392 @@ export function getTaskStatus(
 
     return { status, statusText, daysValue: isOverdue ? Math.abs(daysUntil) : daysUntil, urgencyLevel };
 }
+
+// ========================================
+// Calendar View Utilities
+// ========================================
+
+/**
+ * Get the start of the week (Sunday) for a given date
+ */
+export function getWeekStart(date: Date): Date {
+    const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    const day = result.getDay();
+    result.setDate(result.getDate() - day);
+    return result;
+}
+
+/**
+ * Get the end of the week (Saturday) for a given date
+ */
+export function getWeekEnd(date: Date): Date {
+    const result = getWeekStart(date);
+    result.setDate(result.getDate() + 6);
+    return result;
+}
+
+/**
+ * Get the first day of the month for a given date
+ */
+export function getMonthStart(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth(), 1);
+}
+
+/**
+ * Get the last day of the month for a given date
+ */
+export function getMonthEnd(date: Date): Date {
+    return new Date(date.getFullYear(), date.getMonth() + 1, 0);
+}
+
+/**
+ * Add days to a date
+ */
+export function addDays(date: Date, days: number): Date {
+    const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    result.setDate(result.getDate() + days);
+    return result;
+}
+
+/**
+ * Add months to a date
+ */
+export function addMonths(date: Date, months: number): Date {
+    const result = new Date(date.getFullYear(), date.getMonth(), date.getDate());
+    result.setMonth(result.getMonth() + months);
+    return result;
+}
+
+/**
+ * Convert a Date object to YYYY-MM-DD string
+ */
+export function dateToString(date: Date): string {
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, '0');
+    const day = String(date.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+}
+
+/**
+ * Check if two dates are the same day
+ */
+export function isSameDay(date1: Date, date2: Date): boolean {
+    return date1.getFullYear() === date2.getFullYear() &&
+        date1.getMonth() === date2.getMonth() &&
+        date1.getDate() === date2.getDate();
+}
+
+/**
+ * Check if a date is within a range (inclusive)
+ */
+export function isDateInRange(date: Date, start: Date, end: Date): boolean {
+    const dateStr = dateToString(date);
+    const startStr = dateToString(start);
+    const endStr = dateToString(end);
+    return dateStr >= startStr && dateStr <= endStr;
+}
+
+/**
+ * Get array of dates for calendar display (week view)
+ */
+export function getWeekDays(weekStart: Date): Date[] {
+    const days: Date[] = [];
+    for (let i = 0; i < 7; i++) {
+        days.push(addDays(weekStart, i));
+    }
+    return days;
+}
+
+/**
+ * Get array of dates for calendar display (month view)
+ * Returns 35-42 days to fill the grid including prev/next month days
+ */
+export function getCalendarDays(year: number, month: number): Date[] {
+    const firstDay = new Date(year, month, 1);
+    const lastDay = new Date(year, month + 1, 0);
+
+    // Start from the Sunday of the week containing the first day
+    const calendarStart = getWeekStart(firstDay);
+
+    // We need 6 rows (42 days) if the month spans 6 weeks, otherwise 5 rows (35 days)
+    const lastDayWeekday = lastDay.getDay();
+    const firstDayWeekday = firstDay.getDay();
+    const daysInMonth = lastDay.getDate();
+
+    // Calculate total days needed: we need complete weeks
+    const daysBeforeFirst = firstDayWeekday;
+    const daysAfterLast = 6 - lastDayWeekday;
+    const totalDays = daysBeforeFirst + daysInMonth + daysAfterLast;
+
+    // Ensure we have either 35 or 42 days for consistent grid
+    const gridDays = totalDays <= 35 ? 35 : 42;
+
+    const days: Date[] = [];
+    for (let i = 0; i < gridDays; i++) {
+        days.push(addDays(calendarStart, i));
+    }
+    return days;
+}
+
+/**
+ * Format month and year for display
+ */
+export function formatMonthYear(date: Date): string {
+    return date.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+}
+
+/**
+ * Task with calculated due date for calendar grouping
+ */
+export interface TaskWithDue {
+    id: string;
+    title: string;
+    categoryId: string;
+    dueDate: Date;
+    dueDateStr: string;
+    lastDone: string | null;
+    interval: number;
+    intervalUnit: IntervalUnit;
+}
+
+/**
+ * Group tasks by week periods (This Week, Next Week, Beyond)
+ */
+export function groupTasksForWeekView(
+    tasks: TaskWithDue[],
+    currentWeekStart: Date
+): { thisWeek: TaskWithDue[]; nextWeek: TaskWithDue[]; beyond: TaskWithDue[] } {
+    const thisWeekEnd = addDays(currentWeekStart, 6);
+    const nextWeekStart = addDays(currentWeekStart, 7);
+    const nextWeekEnd = addDays(currentWeekStart, 13);
+
+    const thisWeek: TaskWithDue[] = [];
+    const nextWeek: TaskWithDue[] = [];
+    const beyond: TaskWithDue[] = [];
+
+    for (const task of tasks) {
+        if (isDateInRange(task.dueDate, currentWeekStart, thisWeekEnd)) {
+            thisWeek.push(task);
+        } else if (isDateInRange(task.dueDate, nextWeekStart, nextWeekEnd)) {
+            nextWeek.push(task);
+        } else if (task.dueDate > nextWeekEnd) {
+            beyond.push(task);
+        }
+    }
+
+    // Sort each group by due date
+    const sortByDue = (a: TaskWithDue, b: TaskWithDue) => a.dueDateStr.localeCompare(b.dueDateStr);
+    thisWeek.sort(sortByDue);
+    nextWeek.sort(sortByDue);
+    beyond.sort(sortByDue);
+
+    return { thisWeek, nextWeek, beyond };
+}
+
+/**
+ * Group tasks by month periods (This Month, Next Month, Beyond)
+ */
+export function groupTasksForMonthView(
+    tasks: TaskWithDue[],
+    currentMonth: number,
+    currentYear: number
+): { thisMonth: TaskWithDue[]; nextMonth: TaskWithDue[]; beyond: TaskWithDue[] } {
+    const thisMonthStart = new Date(currentYear, currentMonth, 1);
+    const thisMonthEnd = new Date(currentYear, currentMonth + 1, 0);
+    const nextMonthStart = new Date(currentYear, currentMonth + 1, 1);
+    const nextMonthEnd = new Date(currentYear, currentMonth + 2, 0);
+
+    const thisMonth: TaskWithDue[] = [];
+    const nextMonth: TaskWithDue[] = [];
+    const beyond: TaskWithDue[] = [];
+
+    for (const task of tasks) {
+        if (isDateInRange(task.dueDate, thisMonthStart, thisMonthEnd)) {
+            thisMonth.push(task);
+        } else if (isDateInRange(task.dueDate, nextMonthStart, nextMonthEnd)) {
+            nextMonth.push(task);
+        } else if (task.dueDate > nextMonthEnd) {
+            beyond.push(task);
+        }
+    }
+
+    // Sort each group by due date
+    const sortByDue = (a: TaskWithDue, b: TaskWithDue) => a.dueDateStr.localeCompare(b.dueDateStr);
+    thisMonth.sort(sortByDue);
+    nextMonth.sort(sortByDue);
+    beyond.sort(sortByDue);
+
+    return { thisMonth, nextMonth, beyond };
+}
+
+// ========================================
+// Smart Time-Based Grouping
+// ========================================
+
+/**
+ * Task group types for week view with smart grouping
+ */
+export type WeekTaskGroup =
+    | 'thisWeek'
+    | 'nextWeek'
+    | 'inACoupleWeeks'
+    | 'nextMonth'
+    | 'inAFewMonths'
+    | 'laterThisYear'
+    | 'nextYear'
+    | 'wayOut';
+
+/**
+ * Task group types for month view with smart grouping
+ */
+export type MonthTaskGroup =
+    | 'thisMonth'
+    | 'nextMonth'
+    | 'inAFewMonths'
+    | 'laterThisYear'
+    | 'nextYear'
+    | 'wayOut';
+
+/**
+ * Check if two dates are in the same month
+ */
+function isSameMonth(date1: Date, date2: Date): boolean {
+    return date1.getFullYear() === date2.getFullYear()
+        && date1.getMonth() === date2.getMonth();
+}
+
+/**
+ * Check if two dates are in the same year
+ */
+function isSameYear(date1: Date, date2: Date): boolean {
+    return date1.getFullYear() === date2.getFullYear();
+}
+
+/**
+ * Get difference in months between two dates (approximate)
+ */
+function differenceInMonths(date1: Date, date2: Date): number {
+    return (date1.getFullYear() - date2.getFullYear()) * 12
+        + (date1.getMonth() - date2.getMonth());
+}
+
+/**
+ * Group tasks with smart time-based grouping for week view
+ * Groups: This Week, Next Week, In a Couple Weeks, Next Month, 
+ *         In a Few Months, Later This Year, Next Year, Way Out
+ */
+export function groupTasksForWeekViewSmart(
+    tasks: TaskWithDue[],
+    currentWeekStart: Date,
+    today: Date
+): Record<WeekTaskGroup, TaskWithDue[]> {
+    const result: Record<WeekTaskGroup, TaskWithDue[]> = {
+        thisWeek: [],
+        nextWeek: [],
+        inACoupleWeeks: [],
+        nextMonth: [],
+        inAFewMonths: [],
+        laterThisYear: [],
+        nextYear: [],
+        wayOut: [],
+    };
+
+    const thisWeekEnd = addDays(currentWeekStart, 6);
+    const nextWeekStart = addDays(currentWeekStart, 7);
+    const nextWeekEnd = addDays(currentWeekStart, 13);
+    const nextMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
+
+    for (const task of tasks) {
+        // Use currentWeekStart-relative logic for this/next week
+        if (isDateInRange(task.dueDate, currentWeekStart, thisWeekEnd)) {
+            result.thisWeek.push(task);
+        } else if (isDateInRange(task.dueDate, nextWeekStart, nextWeekEnd)) {
+            result.nextWeek.push(task);
+        } else if (task.dueDate > nextWeekEnd) {
+            // Calculate days from today for smart grouping
+            const daysDiff = Math.floor((task.dueDate.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+            const monthsDiff = differenceInMonths(task.dueDate, today);
+            const yearsDiff = task.dueDate.getFullYear() - today.getFullYear();
+
+            if (daysDiff <= 28) {
+                result.inACoupleWeeks.push(task);
+            } else if (isSameMonth(nextMonthDate, task.dueDate)) {
+                result.nextMonth.push(task);
+            } else if (monthsDiff <= 6) {
+                result.inAFewMonths.push(task);
+            } else if (isSameYear(today, task.dueDate)) {
+                result.laterThisYear.push(task);
+            } else if (yearsDiff === 1) {
+                result.nextYear.push(task);
+            } else {
+                result.wayOut.push(task);
+            }
+        }
+    }
+
+    // Sort each group by due date
+    const sortByDue = (a: TaskWithDue, b: TaskWithDue) => a.dueDateStr.localeCompare(b.dueDateStr);
+    for (const key of Object.keys(result) as WeekTaskGroup[]) {
+        result[key].sort(sortByDue);
+    }
+
+    return result;
+}
+
+/**
+ * Group tasks with smart time-based grouping for month view
+ * Groups: This Month, Next Month, In a Few Months, Later This Year, Next Year, Way Out
+ */
+export function groupTasksForMonthViewSmart(
+    tasks: TaskWithDue[],
+    currentMonth: number,
+    currentYear: number,
+    today: Date
+): Record<MonthTaskGroup, TaskWithDue[]> {
+    const result: Record<MonthTaskGroup, TaskWithDue[]> = {
+        thisMonth: [],
+        nextMonth: [],
+        inAFewMonths: [],
+        laterThisYear: [],
+        nextYear: [],
+        wayOut: [],
+    };
+
+    const thisMonthDate = new Date(currentYear, currentMonth, 1);
+    const nextMonthDate = new Date(currentYear, currentMonth + 1, 1);
+
+    for (const task of tasks) {
+        const monthsDiff = differenceInMonths(task.dueDate, today);
+        const yearsDiff = task.dueDate.getFullYear() - today.getFullYear();
+
+        if (isSameMonth(thisMonthDate, task.dueDate)) {
+            result.thisMonth.push(task);
+        } else if (isSameMonth(nextMonthDate, task.dueDate)) {
+            result.nextMonth.push(task);
+        } else if (monthsDiff <= 6) {
+            result.inAFewMonths.push(task);
+        } else if (isSameYear(today, task.dueDate)) {
+            result.laterThisYear.push(task);
+        } else if (yearsDiff === 1) {
+            result.nextYear.push(task);
+        } else {
+            result.wayOut.push(task);
+        }
+    }
+
+    // Sort each group by due date
+    const sortByDue = (a: TaskWithDue, b: TaskWithDue) => a.dueDateStr.localeCompare(b.dueDateStr);
+    for (const key of Object.keys(result) as MonthTaskGroup[]) {
+        result[key].sort(sortByDue);
+    }
+
+    return result;
+}
+
+/**
+ * Get tasks with due dates for a specific day
+ */
+export function getTasksForDay(tasks: TaskWithDue[], day: Date): TaskWithDue[] {
+    const dayStr = dateToString(day);
+    return tasks.filter(task => task.dueDateStr === dayStr);
+}
