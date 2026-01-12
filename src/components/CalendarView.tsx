@@ -42,6 +42,7 @@ const WEEKDAY_LABELS_MINI = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 // Smart grouping section titles
 const WEEK_GROUP_TITLES: Record<WeekTaskGroup, string> = {
+    overdue: 'Overdue',
     thisWeek: 'This Week',
     nextWeek: 'Next Week',
     inACoupleWeeks: 'In a Couple Weeks',
@@ -53,6 +54,7 @@ const WEEK_GROUP_TITLES: Record<WeekTaskGroup, string> = {
 };
 
 const MONTH_GROUP_TITLES: Record<MonthTaskGroup, string> = {
+    overdue: 'Overdue',
     thisMonth: 'This Month',
     nextMonth: 'Next Month',
     inAFewMonths: 'In a Few Months',
@@ -63,12 +65,12 @@ const MONTH_GROUP_TITLES: Record<MonthTaskGroup, string> = {
 
 // Order for rendering groups
 const WEEK_GROUP_ORDER: WeekTaskGroup[] = [
-    'thisWeek', 'nextWeek', 'inACoupleWeeks', 'nextMonth',
+    'overdue', 'thisWeek', 'nextWeek', 'inACoupleWeeks', 'nextMonth',
     'inAFewMonths', 'laterThisYear', 'nextYear', 'wayOut'
 ];
 
 const MONTH_GROUP_ORDER: MonthTaskGroup[] = [
-    'thisMonth', 'nextMonth', 'inAFewMonths',
+    'overdue', 'thisMonth', 'nextMonth', 'inAFewMonths',
     'laterThisYear', 'nextYear', 'wayOut'
 ];
 

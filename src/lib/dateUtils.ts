@@ -626,6 +626,7 @@ export function groupTasksForMonthView(
  * Task group types for week view with smart grouping
  */
 export type WeekTaskGroup =
+    | 'overdue'
     | 'thisWeek'
     | 'nextWeek'
     | 'inACoupleWeeks'
@@ -639,6 +640,7 @@ export type WeekTaskGroup =
  * Task group types for month view with smart grouping
  */
 export type MonthTaskGroup =
+    | 'overdue'
     | 'thisMonth'
     | 'nextMonth'
     | 'inAFewMonths'
@@ -680,6 +682,7 @@ export function groupTasksForWeekViewSmart(
     today: Date
 ): Record<WeekTaskGroup, TaskWithDue[]> {
     const result: Record<WeekTaskGroup, TaskWithDue[]> = {
+        overdue: [],
         thisWeek: [],
         nextWeek: [],
         inACoupleWeeks: [],
@@ -690,14 +693,18 @@ export function groupTasksForWeekViewSmart(
         wayOut: [],
     };
 
+    const todayStr = dateToString(today);
     const thisWeekEnd = addDays(currentWeekStart, 6);
     const nextWeekStart = addDays(currentWeekStart, 7);
     const nextWeekEnd = addDays(currentWeekStart, 13);
     const nextMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
 
     for (const task of tasks) {
-        // Use currentWeekStart-relative logic for this/next week
-        if (isDateInRange(task.dueDate, currentWeekStart, thisWeekEnd)) {
+        // Check if overdue (due date is before today)
+        if (task.dueDateStr < todayStr) {
+            result.overdue.push(task);
+        } else if (isDateInRange(task.dueDate, currentWeekStart, thisWeekEnd)) {
+            // Use currentWeekStart-relative logic for this/next week
             result.thisWeek.push(task);
         } else if (isDateInRange(task.dueDate, nextWeekStart, nextWeekEnd)) {
             result.nextWeek.push(task);
@@ -743,6 +750,7 @@ export function groupTasksForMonthViewSmart(
     today: Date
 ): Record<MonthTaskGroup, TaskWithDue[]> {
     const result: Record<MonthTaskGroup, TaskWithDue[]> = {
+        overdue: [],
         thisMonth: [],
         nextMonth: [],
         inAFewMonths: [],
@@ -751,10 +759,18 @@ export function groupTasksForMonthViewSmart(
         wayOut: [],
     };
 
+    const todayStr = dateToString(today);
+
     const thisMonthDate = new Date(currentYear, currentMonth, 1);
     const nextMonthDate = new Date(currentYear, currentMonth + 1, 1);
 
     for (const task of tasks) {
+        // Check if overdue (due date is before today)
+        if (task.dueDateStr < todayStr) {
+            result.overdue.push(task);
+            continue;
+        }
+
         const monthsDiff = differenceInMonths(task.dueDate, today);
         const yearsDiff = task.dueDate.getFullYear() - today.getFullYear();
 
