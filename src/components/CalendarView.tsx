@@ -6,7 +6,6 @@ import {
     getWeekStart,
     addDays,
     addMonths,
-    dateToString,
     formatMonthYear,
     getWeekDays,
     getCalendarDays,
@@ -17,14 +16,11 @@ import {
     groupTasksForMonthViewSmart,
     getTasksForDay,
     TaskWithDue,
-    formatDisplayDate,
     WeekTaskGroup,
     MonthTaskGroup,
-    diffDaysDateOnly,
 } from '@/lib/dateUtils';
-import { getCategoryColors } from '@/lib/colorUtils';
-import Link from 'next/link';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
+import { ItemCard } from '@/components/ItemCard';
 
 export type CalendarViewMode = 'week' | 'month';
 
@@ -399,22 +395,20 @@ export function CalendarView({
         </div>
     );
 
-    // Render task section with new card layout
+    // Create items map for quick lookup
+    const itemsMap = useMemo(() => {
+        const map = new Map<string, Item>();
+        for (const item of items) {
+            map.set(item.id, item);
+        }
+        return map;
+    }, [items]);
+
+    // Render task section using ItemCard for swipe-to-complete support
     const renderTaskSection = (title: string, tasks: TaskWithDue[]) => {
         if (tasks.length === 0) return null;
 
         const taskCount = tasks.length === 1 ? '1 task' : `${tasks.length} tasks`;
-
-        // Calculate urgency for a task based on days until due
-        const getTaskUrgency = (dueDateStr: string): 'overdue' | 'urgent' | 'warning' | 'normal' => {
-            const todayStr = getTodayDateString();
-            const daysUntil = -diffDaysDateOnly(todayStr, dueDateStr);
-
-            if (daysUntil < 0) return 'overdue';
-            if (daysUntil <= 3) return 'urgent';
-            if (daysUntil <= 7) return 'warning';
-            return 'normal';
-        };
 
         return (
             <div className="task-section">
@@ -428,74 +422,17 @@ export function CalendarView({
                     </span>
                 </div>
 
-                {/* Task cards with new layout */}
+                {/* Task cards using ItemCard for swipe support */}
                 {tasks.map(task => {
-                    const category = categories.find(c => c.id === task.categoryId);
-                    const categoryName = category?.name || 'Uncategorized';
-                    const categoryColors = getCategoryColors(categoryName, category?.color, isDarkMode);
-
-                    // Calculate urgency
-                    const urgency = getTaskUrgency(task.dueDateStr);
-                    const isOverdue = urgency === 'overdue';
-                    const isToday = task.dueDateStr === getTodayDateString();
-
-                    // Format due date display text
-                    let dueText = formatDisplayDate(task.dueDateStr);
-                    if (isToday) dueText = 'Today';
-                    if (isOverdue) dueText = 'Overdue';
+                    const item = itemsMap.get(task.id);
+                    if (!item) return null;
 
                     return (
-                        <Link
+                        <ItemCard
                             key={task.id}
-                            href={`/items/${task.id}`}
-                            className="block mb-3"
-                        >
-                            <div
-                                className="rounded-xl p-4"
-                                style={{
-                                    background: isDarkMode
-                                        ? 'rgba(255,255,255,0.05)'
-                                        : 'rgba(0,0,0,0.03)',
-                                }}
-                                data-urgency={urgency}
-                            >
-                                {/* Row 1: Title and Due Date */}
-                                <div className="flex justify-between items-start mb-1.5" style={{ gap: '12px' }}>
-                                    <div
-                                        className="text-[16px] font-medium truncate flex-1 min-w-0"
-                                        style={{ color: isDarkMode ? '#fff' : '#1a1a1a' }}
-                                    >
-                                        {task.title}
-                                    </div>
-                                    <div className="task-due-date" data-urgency={urgency}>
-                                        <span className="due-label">Due:</span>
-                                        <span className="due-value">{dueText}</span>
-                                    </div>
-                                </div>
-
-                                {/* Row 2: Category Badge and Last Date */}
-                                <div className="flex items-center" style={{ gap: '8px' }}>
-                                    <span
-                                        className="text-[11px] font-semibold uppercase px-2.5 py-1.5 rounded-md"
-                                        style={{
-                                            backgroundColor: categoryColors.backgroundColor,
-                                            color: categoryColors.color,
-                                            letterSpacing: '0.5px',
-                                        }}
-                                    >
-                                        {categoryName}
-                                    </span>
-                                    {task.lastDone && (
-                                        <>
-                                            <span style={{ color: '#666' }}>·</span>
-                                            <span className="text-[13px]" style={{ color: '#666' }}>
-                                                Last: {formatDisplayDate(task.lastDone)}
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
-                            </div>
-                        </Link>
+                            item={item}
+                            density="regular"
+                        />
                     );
                 })}
             </div>
