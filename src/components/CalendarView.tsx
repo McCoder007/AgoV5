@@ -31,6 +31,7 @@ interface CalendarViewProps {
     allLogs: Record<string, LogEntry[]>;
     selectedCategory: string | null;
     searchQuery: string;
+    density?: 'regular' | 'compact';
 }
 
 // Day labels for week view
@@ -77,6 +78,7 @@ export function CalendarView({
     allLogs,
     selectedCategory,
     searchQuery,
+    density = 'regular',
 }: CalendarViewProps) {
     // State
     const [viewMode, setViewMode] = useState<CalendarViewMode>(() => {
@@ -535,7 +537,7 @@ export function CalendarView({
                         <ItemCard
                             key={task.id}
                             item={item}
-                            density="regular"
+                            density={density}
                         />
                     );
                 })}

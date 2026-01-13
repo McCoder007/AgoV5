@@ -306,6 +306,7 @@ export default function Home() {
             allLogs={allLogs}
             selectedCategory={selectedCategory}
             searchQuery={debouncedSearchQuery}
+            density={prefs.density}
           />
         ) : items.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-20 text-center px-6">

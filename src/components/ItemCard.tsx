@@ -355,38 +355,42 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
         </div>
     );
 
-    // Compact View (Standard)
     const renderCompactView = () => (
-        <div className="flex items-center gap-3">
-            {/* Content */}
-            <div className="flex-1 min-w-0">
-                {/* Top Row: Task Name + Category */}
-                <div className="flex items-baseline justify-between gap-2">
-                    <h3 className="text-[15px] font-semibold text-gray-900 dark:text-gray-100 truncate flex-1">
-                        {item.title}
-                    </h3>
-                    <span
-                        className="inline-block text-[9px] font-semibold uppercase tracking-[0.5px] px-1.5 py-0.5 rounded flex-shrink-0"
-                        style={{
-                            backgroundColor: categoryColors.backgroundColor,
-                            color: categoryColors.color
-                        }}
-                    >
-                        {categoryName}
-                    </span>
-                </div>
+        <div className="flex flex-col gap-1">
+            {/* Header Row: Task Title + Status Badge */}
+            <div className="flex items-start justify-between gap-2">
+                <h3 className="text-[16px] font-medium text-gray-900 dark:text-gray-100 leading-tight flex-1">
+                    {item.title}
+                </h3>
+                {/* Upper Right: Status Badge */}
+                <span
+                    className={`text-[11px] font-medium whitespace-nowrap px-2 py-0.5 rounded-md flex-shrink-0 ${statusPillClass}`}
+                >
+                    {statusText}
+                </span>
+            </div>
 
-                {/* Bottom Row: Recurrence + Status */}
-                <div className="flex items-center justify-between mt-1">
-                    <span className="text-[11px] text-gray-400 dark:text-gray-500">
-                        {hasReminder ? `Every ${item.reminder!.interval} ${formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}` : ''}
-                    </span>
-                    <span
-                        className={`text-[11px] whitespace-nowrap px-1.5 py-0.5 rounded ${statusPillClass}`}
-                    >
-                        {statusText}
-                    </span>
-                </div>
+            {/* Metadata Row: Category + Due Date */}
+            <div className="flex items-center gap-1.5 min-w-0 pr-1">
+                {/* Category Label */}
+                <span
+                    className="inline-block text-[10px] font-bold uppercase tracking-[0.6px] flex-shrink-0"
+                    style={{
+                        color: categoryColors.color
+                    }}
+                >
+                    {categoryName}
+                </span>
+
+                {/* Separator + Due Date (only if has reminder) */}
+                {hasReminder && nextDueStr && (
+                    <>
+                        <span className="text-gray-500 dark:text-gray-600 flex-shrink-0">•</span>
+                        <span className="text-[12px] text-gray-600 dark:text-gray-400 truncate">
+                            Due: {formatDisplayDate(nextDueStr)}
+                        </span>
+                    </>
+                )}
             </div>
         </div>
     );
