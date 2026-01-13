@@ -503,7 +503,7 @@ export function CalendarView({
 
         if (filteredTasks.length === 0) return null;
 
-        const taskCount = filteredTasks.length === 1 ? '1 task' : `${filteredTasks.length} tasks`;
+
 
         // Format title for selected date
         let displayTitle = title;
@@ -523,9 +523,6 @@ export function CalendarView({
                     <h3 className="section-title">
                         {displayTitle}
                     </h3>
-                    <span className="section-count">
-                        {taskCount}
-                    </span>
                 </div>
 
                 {/* Task cards using ItemCard for swipe support */}

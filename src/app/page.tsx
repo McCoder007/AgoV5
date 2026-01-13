@@ -402,9 +402,7 @@ export default function Home() {
               <div key={title} style={{ marginTop: index === 0 ? 0 : '32px' }}>
                 <div className="flex items-baseline mb-4 px-1">
                   <h2 className="text-[22px] font-semibold text-gray-900 dark:text-white leading-none">{title}</h2>
-                  <span className="ml-2 text-[15px] font-normal text-[#999999] dark:text-[#666666]">
-                    {groupItems.length} {groupItems.length === 1 ? 'task' : 'tasks'}
-                  </span>
+
                 </div>
                 <div className="space-y-3">
                   {groupItems.map((item: Item) => (
