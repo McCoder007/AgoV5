@@ -12,6 +12,7 @@ import {
     isSameDay,
     parseDateOnly,
     getTodayDateString,
+    dateToString,
     groupTasksForWeekViewSmart,
     groupTasksForMonthViewSmart,
     getTasksForDay,
@@ -90,6 +91,8 @@ export function CalendarView({
         const today = new Date();
         return new Date(today.getFullYear(), today.getMonth(), today.getDate());
     });
+
+    const [selectedDate, setSelectedDate] = useState<string | null>(null);
 
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [slideDirection, setSlideDirection] = useState<'left' | 'right' | null>(null);
@@ -184,6 +187,7 @@ export function CalendarView({
 
     // Navigation handlers
     const navigatePrev = () => {
+        setSelectedDate(null); // Clear selection on navigation
         if (viewMode === 'week') {
             setCurrentDate(prev => addDays(prev, -7));
         } else {
@@ -192,10 +196,27 @@ export function CalendarView({
     };
 
     const navigateNext = () => {
+        setSelectedDate(null); // Clear selection on navigation
         if (viewMode === 'week') {
             setCurrentDate(prev => addDays(prev, 7));
         } else {
             setCurrentDate(prev => addMonths(prev, 1));
+        }
+    };
+
+    // Date selection handler
+    const handleDateClick = (dateStr: string) => {
+        if (selectedDate === dateStr) {
+            setSelectedDate(null);
+        } else {
+            setSelectedDate(dateStr);
+        }
+    };
+
+    const handleKeyDown = (e: React.KeyboardEvent, dateStr: string) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            handleDateClick(dateStr);
         }
     };
 
@@ -289,12 +310,25 @@ export function CalendarView({
             <div className="grid grid-cols-7 gap-2">
                 {weekDays.map((day, index) => {
                     const isToday = isSameDay(day, today);
+                    const dateStr = dateToString(day);
+                    const isSelected = selectedDate === dateStr;
                     const dayTasks = getTasksForDay(tasksWithDue, day);
                     const visibleDots = dayTasks.slice(0, 3);
                     const hasMore = dayTasks.length > 3;
 
                     return (
-                        <div key={index} className="flex flex-col items-center">
+                        <div
+                            key={index}
+                            className={`flex flex-col items-center date-cell ${isSelected ? 'selected' : ''} ${dayTasks.length > 0 ? 'has-tasks' : ''}`}
+                            onClick={() => handleDateClick(dateStr)}
+                            onKeyDown={(e) => handleKeyDown(e, dateStr)}
+                            role="button"
+                            tabIndex={0}
+                            aria-label={day.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                            aria-pressed={isSelected}
+                            data-date={dateStr}
+                            data-has-tasks={dayTasks.length > 0 ? 'true' : undefined}
+                        >
                             {/* Day label */}
                             <div
                                 className="text-[11px] font-semibold mb-1"
@@ -305,30 +339,42 @@ export function CalendarView({
 
                             {/* Day number */}
                             <div
-                                className="w-10 h-10 rounded-full flex items-center justify-center text-[16px] font-medium mb-1"
+                                className="w-10 h-10 rounded-full flex items-center justify-center text-[16px] font-medium mb-1 transition-all"
                                 style={{
-                                    background: isToday
+                                    background: isSelected
                                         ? '#007AFF'
-                                        : isDarkMode
-                                            ? 'rgba(255,255,255,0.05)'
-                                            : 'rgba(0,0,0,0.04)',
-                                    color: isToday
-                                        ? '#000'
-                                        : isDarkMode
-                                            ? '#fff'
-                                            : '#1a1a1a',
+                                        : isToday
+                                            ? (isDarkMode ? 'rgba(0, 122, 255, 0.4)' : 'rgba(0, 122, 255, 0.2)')
+                                            : isDarkMode
+                                                ? 'rgba(255,255,255,0.05)'
+                                                : 'rgba(0,0,0,0.04)',
+                                    color: isSelected
+                                        ? '#fff'
+                                        : isToday
+                                            ? (isDarkMode ? '#fff' : '#007AFF')
+                                            : isDarkMode
+                                                ? '#fff'
+                                                : '#1a1a1a',
+                                    fontWeight: isSelected ? '600' : '500',
+                                    border: isToday && !isSelected ? '2px solid #007AFF' : 'none',
                                 }}
                             >
                                 {day.getDate()}
                             </div>
 
                             {/* Task dots */}
-                            <div className="flex gap-[3px] flex-wrap justify-center min-h-[11px]">
-                                {visibleDots.map((task, i) => renderDot(task, i))}
+                            <div className="flex gap-[3px] flex-wrap justify-center min-h-[11px] relative">
+                                {visibleDots.map((task, i) => (
+                                    <div
+                                        key={`${task.id}-${i}`}
+                                        className="w-[5px] h-[5px] rounded-full"
+                                        style={{ backgroundColor: isSelected ? '#fff' : getCategoryColor(task.categoryId) }}
+                                    />
+                                ))}
                                 {hasMore && (
                                     <div
                                         className="text-[9px] font-medium"
-                                        style={{ color: isDarkMode ? '#666' : '#999' }}
+                                        style={{ color: isSelected ? '#fff' : (isDarkMode ? '#666' : '#999') }}
                                     >
                                         +
                                     </div>
@@ -369,29 +415,44 @@ export function CalendarView({
                 {calendarDays.map((day, index) => {
                     const isToday = isSameDay(day, today);
                     const isCurrentMonth = day.getMonth() === currentDate.getMonth();
+                    const dateStr = dateToString(day);
+                    const isSelected = selectedDate === dateStr;
                     const dayTasks = getTasksForDay(tasksWithDue, day);
                     const visibleDots = dayTasks.slice(0, 4);
                     const hasMore = dayTasks.length > 4;
 
+                    const isClickable = isCurrentMonth;
+
                     return (
                         <div
                             key={index}
-                            className="aspect-square rounded-lg p-1 flex flex-col items-center"
+                            className={`aspect-square rounded-lg p-1 flex flex-col items-center date-cell ${isSelected ? 'selected' : ''} ${!isClickable ? 'not-clickable' : ''}`}
+                            onClick={isClickable ? () => handleDateClick(dateStr) : undefined}
+                            onKeyDown={isClickable ? (e) => handleKeyDown(e, dateStr) : undefined}
+                            role={isClickable ? "button" : undefined}
+                            tabIndex={isClickable ? 0 : -1}
+                            aria-label={day.toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                            aria-pressed={isClickable ? isSelected : undefined}
+                            data-date={dateStr}
+                            data-has-tasks={dayTasks.length > 0 ? 'true' : undefined}
                             style={{
-                                background: isToday
-                                    ? 'rgba(0, 122, 255, 0.2)'
-                                    : isDarkMode
-                                        ? 'rgba(255,255,255,0.05)'
-                                        : 'rgba(0,0,0,0.03)',
-                                border: isToday ? '2px solid #007AFF' : 'none',
+                                background: isSelected
+                                    ? '#007AFF'
+                                    : isToday
+                                        ? (isDarkMode ? 'rgba(0, 122, 255, 0.4)' : 'rgba(0, 122, 255, 0.2)')
+                                        : isDarkMode
+                                            ? 'rgba(255,255,255,0.05)'
+                                            : 'rgba(0,0,0,0.03)',
+                                border: isToday && !isSelected ? '2px solid #007AFF' : 'none',
                                 opacity: isCurrentMonth ? 1 : 0.3,
+                                cursor: isClickable ? 'pointer' : 'default',
                             }}
                         >
                             {/* Day number */}
                             <div
                                 className="text-[14px] font-medium mb-0.5"
                                 style={{
-                                    color: isDarkMode ? '#fff' : '#1a1a1a'
+                                    color: isSelected ? '#fff' : (isDarkMode ? '#fff' : '#1a1a1a')
                                 }}
                             >
                                 {day.getDate()}
@@ -399,11 +460,17 @@ export function CalendarView({
 
                             {/* Task dots */}
                             <div className="flex gap-[2px] flex-wrap justify-center">
-                                {visibleDots.map((task, i) => renderDot(task, i))}
+                                {visibleDots.map((task, i) => (
+                                    <div
+                                        key={`${task.id}-${i}`}
+                                        className="w-[1.5px] h-[1.5px] rounded-full"
+                                        style={{ backgroundColor: isSelected ? '#fff' : getCategoryColor(task.categoryId) }}
+                                    />
+                                ))}
                                 {hasMore && (
                                     <div
                                         className="text-[8px] font-medium"
-                                        style={{ color: isDarkMode ? '#666' : '#999' }}
+                                        style={{ color: isSelected ? '#fff' : (isDarkMode ? '#666' : '#999') }}
                                     >
                                         +{dayTasks.length - 4}
                                     </div>
@@ -427,16 +494,32 @@ export function CalendarView({
 
     // Render task section using ItemCard for swipe-to-complete support
     const renderTaskSection = (title: string, tasks: TaskWithDue[]) => {
-        if (tasks.length === 0) return null;
+        // If a date is selected, only show tasks for that date
+        const filteredTasks = selectedDate
+            ? tasks.filter(t => t.dueDateStr === selectedDate)
+            : tasks;
 
-        const taskCount = tasks.length === 1 ? '1 task' : `${tasks.length} tasks`;
+        if (filteredTasks.length === 0) return null;
+
+        const taskCount = filteredTasks.length === 1 ? '1 task' : `${filteredTasks.length} tasks`;
+
+        // Format title for selected date
+        let displayTitle = title;
+        if (selectedDate) {
+            const date = parseDateOnly(selectedDate);
+            displayTitle = date.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
 
         return (
             <div className="task-section">
                 {/* Section header */}
                 <div className="section-header">
                     <h3 className="section-title">
-                        {title}
+                        {displayTitle}
                     </h3>
                     <span className="section-count">
                         {taskCount}
@@ -444,7 +527,7 @@ export function CalendarView({
                 </div>
 
                 {/* Task cards using ItemCard for swipe support */}
-                {tasks.map(task => {
+                {filteredTasks.map(task => {
                     const item = itemsMap.get(task.id);
                     if (!item) return null;
 
@@ -628,11 +711,40 @@ export function CalendarView({
                         opacity: 1; 
                     }
                 }
-                .animate-slide-in-left {
-                    animation: slideInLeft 0.3s ease-out;
-                }
                 .animate-slide-in-right {
                     animation: slideInRight 0.3s ease-out;
+                }
+
+                .date-cell {
+                    cursor: pointer;
+                    transition: background 0.15s ease, transform 0.1s ease;
+                    user-select: none;
+                    -webkit-tap-highlight-color: transparent;
+                    outline: none;
+                }
+
+                .date-cell:hover:not(.not-clickable) {
+                    background: ${isDarkMode ? 'rgba(255,255,255,0.1)' : 'rgba(0,0,0,0.06)'};
+                    border-radius: 10px;
+                }
+
+                .date-cell:active:not(.not-clickable) {
+                    transform: scale(0.96);
+                }
+
+                .date-cell.selected {
+                    background: #4a9eff !important;
+                    color: #ffffff !important;
+                    font-weight: 600;
+                    border-radius: 10px;
+                }
+
+                .date-cell.selected:hover {
+                    background: #3a8edf !important;
+                }
+
+                .date-cell.not-clickable:hover {
+                    background: transparent;
                 }
             `}</style>
         </div>

@@ -386,6 +386,8 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
         <div
             ref={containerRef}
             className="relative transition-all duration-300 ease-out overflow-hidden"
+            data-due-date={nextDueStr || 'none'}
+            data-category={categoryName.toLowerCase()}
             style={{
                 height: isCollapsed ? 0 : 'auto',
                 opacity: isCollapsed ? 0 : 1,
