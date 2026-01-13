@@ -706,6 +706,10 @@ export function groupTasksForWeekViewSmart(
         } else if (isDateInRange(task.dueDate, currentWeekStart, thisWeekEnd)) {
             // Use currentWeekStart-relative logic for this/next week
             result.thisWeek.push(task);
+        } else if (task.dueDateStr >= todayStr && task.dueDate < currentWeekStart) {
+            // Tasks between today and displayed week start should still show in "This Week"
+            // (handles case when user navigates to a future week)
+            result.thisWeek.push(task);
         } else if (isDateInRange(task.dueDate, nextWeekStart, nextWeekEnd)) {
             result.nextWeek.push(task);
         } else if (task.dueDate > nextWeekEnd) {
