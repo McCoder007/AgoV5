@@ -10,7 +10,7 @@ import { Check, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemService } from '@/lib/storage/itemService';
-import { formatDueDate, getFriendlyRelativeTime, getExactDate, formatIntervalLong } from '@/lib/dateUtils';
+import { formatDueDate, getFriendlyRelativeTime, getExactDate, formatIntervalLong, formatIntervalShort } from '@/lib/dateUtils';
 import { ListViewType } from './SegmentedControl';
 
 interface ItemCardProps {
@@ -354,41 +354,64 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         </div>
     );
 
-    const renderRecentView = () => (
-        <div className="flex flex-col">
-            {/* Header Row: Title + Time Info */}
-            <div className="flex items-start justify-between gap-3 mb-2">
-                <h3 className="text-[20px] font-semibold text-black dark:text-white leading-[1.2] flex-1">
-                    {item.title}
-                </h3>
-                <div className="flex flex-col text-right flex-shrink-0">
-                    <span className="text-[15px] font-semibold text-black dark:text-white whitespace-nowrap">
-                        {daysSince !== null ? getFriendlyRelativeTime(daysSince) : 'Never'}
-                    </span>
-                    {daysSince !== null && (
-                        <span className="text-[13px] font-normal text-[#8e8e93] dark:text-[#666666] mt-[2px] whitespace-nowrap">
-                            {getExactDate(lastLog?.date || '')}
+    const renderRecentView = () => {
+        // Determine status dot color if applicable
+        let statusDot = null;
+        if (hasReminder) {
+            if (urgencyLevel === 'urgent') {
+                statusDot = (
+                    <span
+                        className="w-2 h-2 rounded-full bg-red-500 inline-block ml-2"
+                        style={{ boxShadow: '0 0 6px rgba(239, 68, 68, 0.6)' }}
+                    />
+                );
+            } else if (urgencyLevel === 'warning') {
+                statusDot = (
+                    <span
+                        className="w-2 h-2 rounded-full bg-amber-500 inline-block ml-2"
+                        style={{ boxShadow: '0 0 6px rgba(245, 158, 11, 0.6)' }}
+                    />
+                );
+            }
+        }
+
+        return (
+            <div className="flex flex-col">
+                {/* Header Row: Title + Time Info */}
+                <div className="flex items-start justify-between gap-3 mb-2">
+                    <h3 className="text-[20px] font-semibold text-black dark:text-white leading-[1.2] flex-1">
+                        {item.title}
+                    </h3>
+                    <div className="flex flex-col text-right flex-shrink-0">
+                        <span className="text-[15px] font-semibold text-black dark:text-white whitespace-nowrap">
+                            {daysSince !== null ? getFriendlyRelativeTime(daysSince) : 'Never'}
                         </span>
-                    )}
+                        {daysSince !== null && (
+                            <span className="text-[13px] font-normal text-[#8e8e93] dark:text-[#666666] mt-[2px] whitespace-nowrap">
+                                {getExactDate(lastLog?.date || '')}
+                            </span>
+                        )}
+                    </div>
+                </div>
+
+                {/* Bottom Row: Category + Interval */}
+                <div className="flex items-center justify-between gap-4">
+                    <span
+                        className="text-[13px] font-semibold uppercase tracking-[0.5px]"
+                        style={{ color: categoryColors.color }}
+                    >
+                        {categoryName}
+                    </span>
+                    <span className="text-[15px] font-normal text-[#8e8e93] dark:text-[#666666] flex items-center">
+                        {hasReminder
+                            ? formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit)
+                            : ''}
+                        {statusDot}
+                    </span>
                 </div>
             </div>
-
-            {/* Bottom Row: Category + Interval */}
-            <div className="flex items-center justify-between gap-4">
-                <span
-                    className="text-[13px] font-semibold uppercase tracking-[0.5px]"
-                    style={{ color: categoryColors.color }}
-                >
-                    {categoryName}
-                </span>
-                <span className="text-[15px] font-normal text-[#8e8e93] dark:text-[#666666]">
-                    {hasReminder
-                        ? formatIntervalLong(item.reminder!.interval, item.reminder!.intervalUnit)
-                        : ''}
-                </span>
-            </div>
-        </div>
-    );
+        );
+    };
 
     const renderUpcomingView = () => (
         <div className="flex flex-col">
@@ -413,7 +436,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                     {categoryName}
                 </span>
                 <div className="text-[15px] font-normal text-[#8e8e93] dark:text-[#666666] flex items-center">
-                    <span>{hasReminder ? formatIntervalLong(item.reminder!.interval, item.reminder!.intervalUnit) : 'No schedule'}</span>
+                    <span>{hasReminder ? formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit) : 'No schedule'}</span>
                     {lastLog && (
                         <>
                             <span className="mx-2 text-[#c7c7cc] dark:text-[#444444]">·</span>

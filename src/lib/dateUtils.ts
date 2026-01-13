@@ -110,6 +110,21 @@ export function formatIntervalLong(interval: number, unit: IntervalUnit): string
 }
 
 /**
+ * Formats interval for Recent view cards (e.g., "↻ 5d", "↻ 2w")
+ * Abbreviates units: d, w, mo, y
+ * Adds repeat icon ↻
+ */
+export function formatIntervalShort(interval: number, unit: IntervalUnit): string {
+    const unitMap: Record<string, string> = {
+        days: 'd',
+        weeks: 'w',
+        months: 'mo',
+        years: 'y'
+    };
+    return `↻ ${interval}${unitMap[unit] || unit}`;
+}
+
+/**
  * Get today's date string YYYY-MM-DD
  */
 export function getTodayDateString(): string {
