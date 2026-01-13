@@ -34,7 +34,7 @@ export function diffDaysDateOnly(fromDateStr: string, toDateStr: string): number
  * Formats the "ago" string based on days difference.
  */
 export function formatAgo(diffDays: number): string {
-    if (diffDays < 0) return 'In the future'; // Should not happen often but handle safely
+    if (diffDays < 0) return 'In the future';
     if (diffDays === 0) return 'Today';
     if (diffDays === 1) return 'Yesterday';
     if (diffDays < 365) return `${diffDays} days ago`;
@@ -45,10 +45,50 @@ export function formatAgo(diffDays: number): string {
 }
 
 /**
+ * Formats the "ago" string based on days difference using friendly, approximate language.
+ * Fits the "Ago" brand and reduces anxiety.
+ */
+export function getFriendlyRelativeTime(diffDays: number): string {
+    if (diffDays < 0) return 'In the future';
+    if (diffDays === 0) return 'Today';
+    if (diffDays === 1) return 'Yesterday';
+    if (diffDays < 7) return `${diffDays} days ago`;
+    if (diffDays < 14) return '1 week ago';
+    if (diffDays < 21) return '2 weeks ago';
+    if (diffDays < 30) return '3 weeks ago';
+
+    const months = Math.floor(diffDays / 30);
+    if (months < 12) {
+        return `${months} month${months === 1 ? '' : 's'} ago`;
+    }
+
+    const years = Math.floor(diffDays / 365);
+    return `${years} year${years === 1 ? '' : 's'} ago`;
+}
+
+/**
+ * Formats a date for the secondary date display in Recent view.
+ */
+export function getExactDate(dateStr: string): string {
+    const date = parseDateOnly(dateStr);
+    const today = parseDateOnly(getTodayDateString());
+
+    const options: Intl.DateTimeFormatOptions = {
+        month: 'short',
+        day: 'numeric',
+    };
+
+    if (date.getFullYear() !== today.getFullYear()) {
+        options.year = 'numeric';
+    }
+
+    return date.toLocaleDateString('en-US', options);
+}
+
+/**
  * Formats the interval between two dates as a compact string.
  * Under 365 days: "Nd" (e.g., "3d", "25d", "364d")
- * 365 days or more: "Ny Nd" (e.g., "1y 0d", "1y 25d", "2y 3d")
- * Always shows days component, even if 0 (consistent format).
+ * 365 days or more: "Ny Nd" (e.g., "2y 3d")
  */
 export function formatInterval(deltaDays: number): string {
     if (deltaDays < 365) {
@@ -56,7 +96,17 @@ export function formatInterval(deltaDays: number): string {
     }
     const years = Math.floor(deltaDays / 365);
     const days = deltaDays % 365;
+    if (days === 0) return `${years}y`;
     return `${years}y ${days}d`;
+}
+
+/**
+ * Formats interval for Recent/Upcoming view (e.g., "Every 7 days")
+ * NO tilde (~) character as per spec.
+ */
+export function formatIntervalLong(interval: number, unit: IntervalUnit): string {
+    const unitStr = formatIntervalUnit(interval, unit);
+    return `Every ${interval} ${unitStr}`;
 }
 
 /**
@@ -318,15 +368,15 @@ export function getCardBgClass(urgencyLevel: UrgencyLevel): string {
 export function getStatusPillClass(urgencyLevel: UrgencyLevel): string {
     switch (urgencyLevel) {
         case 'very-comfortable':
-            return 'status-good-very-low';
+            return 'hero-later';
         case 'comfortable':
-            return 'status-good-low';
+            return 'hero-upcoming';
         case 'good-medium':
-            return 'status-good-medium';
+            return 'hero-upcoming';
         case 'warning':
-            return 'status-warning-high';
+            return 'hero-soon';
         case 'urgent':
-            return 'status-urgent';
+            return 'hero-overdue';
         case 'neutral':
         default:
             return 'status-neutral';
@@ -417,6 +467,54 @@ export function getTaskStatus(
     }
 
     return { status, statusText, daysValue: isOverdue ? Math.abs(daysUntil) : daysUntil, urgencyLevel };
+}
+
+/**
+ * Group tasks for Upcoming view based on urgency.
+ */
+export function groupTasksForUpcomingView(tasks: any[]): {
+    overdue: any[];
+    thisWeek: any[];
+    nextMonth: any[];
+    later: any[];
+} {
+    const today = getTodayDateString();
+
+    const overdue: any[] = [];
+    const thisWeek: any[] = [];
+    const nextMonth: any[] = [];
+    const later: any[] = [];
+
+    for (const task of tasks) {
+        if (!task.nextDue) continue;
+
+        const daysDiff = -diffDaysDateOnly(today, task.nextDue);
+
+        if (daysDiff < 0) {
+            overdue.push(task);
+        } else if (daysDiff <= 7) {
+            thisWeek.push(task);
+        } else if (daysDiff <= 30) {
+            nextMonth.push(task);
+        } else {
+            later.push(task);
+        }
+    }
+
+    // Sort logic within each group
+    const sortByUrgency = (a: any, b: any) => {
+        return a.nextDue.localeCompare(b.nextDue);
+    };
+
+    overdue.sort(sortByUrgency); // Most overdue first is actually a different sort if we compare dates
+    // For overdue, earlier date means more overdue.
+    overdue.sort((a, b) => a.nextDue.localeCompare(b.nextDue));
+
+    thisWeek.sort(sortByUrgency);
+    nextMonth.sort(sortByUrgency);
+    later.sort(sortByUrgency);
+
+    return { overdue, thisWeek, nextMonth, later };
 }
 
 // ========================================

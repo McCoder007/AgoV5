@@ -367,6 +367,48 @@ body {
   letter-spacing: -0.08px !important;
 }
 
+/* Spec-Specific Status Badges - Light Mode */
+.hero-overdue {
+  background-color: rgba(255, 59, 48, 0.1) !important;
+  color: #ff3b30 !important;
+}
+
+.hero-soon {
+  background-color: rgba(255, 204, 0, 0.15) !important;
+  color: #d4a000 !important;
+}
+
+.hero-upcoming {
+  background-color: rgba(52, 199, 89, 0.12) !important;
+  color: #28a745 !important;
+}
+
+.hero-later {
+  background-color: rgba(142, 142, 147, 0.12) !important;
+  color: #636366 !important;
+}
+
+/* Spec-Specific Status Badges - Dark Mode */
+.dark .hero-overdue {
+  background-color: rgba(255, 59, 48, 0.15) !important;
+  color: #ff3b30 !important;
+}
+
+.dark .hero-soon {
+  background-color: rgba(255, 204, 0, 0.15) !important;
+  color: #ffcc00 !important;
+}
+
+.dark .hero-upcoming {
+  background-color: rgba(52, 199, 89, 0.15) !important;
+  color: #34c759 !important;
+}
+
+.dark .hero-later {
+  background-color: rgba(99, 99, 102, 0.15) !important;
+  color: #999999 !important;
+}
+
 /* ========================================
    Task Details Layout
    ======================================== */
