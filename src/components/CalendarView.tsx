@@ -98,6 +98,7 @@ export function CalendarView({
     const touchStartX = useRef<number>(0);
     const touchStartY = useRef<number>(0);
     const isSwiping = useRef<boolean>(false);
+    const hasStartedVerticalScroll = useRef<boolean>(false);
 
     // Persist view mode
     useEffect(() => {
@@ -203,23 +204,35 @@ export function CalendarView({
         touchStartX.current = e.touches[0].clientX;
         touchStartY.current = e.touches[0].clientY;
         isSwiping.current = false;
+        hasStartedVerticalScroll.current = false;
     };
 
     const handleTouchMove = (e: React.TouchEvent) => {
-        if (isSwiping.current) return;
+        if (isSwiping.current || hasStartedVerticalScroll.current) return;
 
         const deltaX = e.touches[0].clientX - touchStartX.current;
         const deltaY = e.touches[0].clientY - touchStartY.current;
 
-        // If horizontal movement > vertical and exceeds threshold, start swipe
-        if (Math.abs(deltaX) > Math.abs(deltaY) && Math.abs(deltaX) > 10) {
+        const absX = Math.abs(deltaX);
+        const absY = Math.abs(deltaY);
+
+        // If vertical movement is dominant, lock out swipe navigation for this gesture
+        if (absY > 10 && absY > absX) {
+            hasStartedVerticalScroll.current = true;
+            return;
+        }
+
+        // Only start swiping if horizontal movement is significant and dominant
+        if (absX > 25 && absX > absY * 2) {
             isSwiping.current = true;
         }
     };
 
     const handleTouchEnd = (e: React.TouchEvent) => {
+        if (!isSwiping.current) return;
+
         const deltaX = e.changedTouches[0].clientX - touchStartX.current;
-        const SWIPE_THRESHOLD = 50;
+        const SWIPE_THRESHOLD = 80;
 
         if (Math.abs(deltaX) >= SWIPE_THRESHOLD) {
             if (deltaX > 0) {
@@ -269,6 +282,9 @@ export function CalendarView({
             style={{
                 background: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.03)'
             }}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
         >
             <div className="grid grid-cols-7 gap-2">
                 {weekDays.map((day, index) => {
@@ -327,7 +343,12 @@ export function CalendarView({
 
     // Render month view
     const renderMonthView = () => (
-        <div className={`mb-5 ${getSlideClass()}`}>
+        <div
+            className={`mb-5 ${getSlideClass()}`}
+            onTouchStart={handleTouchStart}
+            onTouchMove={handleTouchMove}
+            onTouchEnd={handleTouchEnd}
+        >
             {/* Weekday labels */}
             <div
                 className="grid grid-cols-7 gap-1 mb-2 px-1"
@@ -477,9 +498,6 @@ export function CalendarView({
     return (
         <div
             className="pb-4"
-            onTouchStart={handleTouchStart}
-            onTouchMove={handleTouchMove}
-            onTouchEnd={handleTouchEnd}
         >
             {/* Calendar Header */}
             <div className="mb-4">
