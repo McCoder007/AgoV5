@@ -310,20 +310,12 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
 
     // Standard View (Regular density)
     const renderStandardView = () => (
-        <div className="flex flex-col gap-1.5">
-            {/* Header Row: Category Tag + Status Badge */}
+        <div className="flex flex-col gap-1">
+            {/* Header Row: Title + Status Badge */}
             <div className="flex items-start justify-between gap-2">
-                {/* Category Tag - 15% opacity bg with vibrant text */}
-                <span
-                    className="inline-block text-[11px] font-bold uppercase px-2 py-0.5 rounded-[5px]"
-                    style={{
-                        backgroundColor: categoryColors.backgroundColor,
-                        color: categoryColors.color,
-                        letterSpacing: '0.6px'
-                    }}
-                >
-                    {categoryName}
-                </span>
+                <h3 className="text-[20px] font-semibold text-gray-900 dark:text-gray-100 leading-tight line-clamp-2 flex-1">
+                    {item.title}
+                </h3>
 
                 {/* Status Badge - refined styling */}
                 <span
@@ -333,13 +325,18 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                 </span>
             </div>
 
-            {/* Task Name */}
-            <h3 className="text-[20px] font-semibold text-gray-900 dark:text-gray-100 leading-tight line-clamp-2">
-                {item.title}
-            </h3>
+            {/* Category Tag - colored text only, like compact */}
+            <span
+                className="inline-block text-[11px] font-bold uppercase tracking-[0.6px]"
+                style={{
+                    color: categoryColors.color,
+                }}
+            >
+                {categoryName}
+            </span>
 
             {/* Task Details Row (interval + due date side-by-side) */}
-            <div className="task-details">
+            <div className="task-details mt-0.5">
                 <span className="task-interval">
                     {hasReminder
                         ? `Every ${item.reminder!.interval} ${formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}`
