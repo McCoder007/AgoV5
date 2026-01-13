@@ -70,7 +70,7 @@ export function SortDropdown({
       let adjustedRight = right;
       const dropdownWidth = 280;
       const minMargin = 16;
-      
+
       if (right + dropdownWidth > window.innerWidth - minMargin) {
         adjustedRight = Math.max(minMargin, window.innerWidth - buttonRect.right - dropdownWidth);
       }
@@ -92,7 +92,7 @@ export function SortDropdown({
         let adjustedRight = right;
         const dropdownWidth = 280;
         const minMargin = 16;
-        
+
         if (right + dropdownWidth > window.innerWidth - minMargin) {
           adjustedRight = Math.max(minMargin, window.innerWidth - buttonRect.right - dropdownWidth);
         }
@@ -124,7 +124,7 @@ export function SortDropdown({
     } else {
       triggerHaptic('light');
     }
-    
+
     // Close after 150ms delay to show selection
     setTimeout(() => {
       onClose();
@@ -143,14 +143,14 @@ export function SortDropdown({
 
       if (e.key === 'Tab') {
         e.preventDefault();
-        const currentIndex = focusedIndex ?? (sortMethod === 'recently-done' ? 0 : 
+        const currentIndex = focusedIndex ?? (sortMethod === 'recently-done' ? 0 :
           sortMethod === 'oldest-first' ? 1 :
-          sortMethod === 'alphabetical' ? 2 : 3);
-        
-        const nextIndex = e.shiftKey 
+            sortMethod === 'alphabetical' ? 2 : 3);
+
+        const nextIndex = e.shiftKey
           ? (currentIndex - 1 + SORT_OPTIONS.length) % SORT_OPTIONS.length
           : (currentIndex + 1) % SORT_OPTIONS.length;
-        
+
         setFocusedIndex(nextIndex);
         optionRefs.current[nextIndex]?.focus();
       }

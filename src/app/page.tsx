@@ -270,30 +270,7 @@ export default function Home() {
     return sorted;
   }, [items, selectedCategory, lastLogs, sortingReady, sortMethod, debouncedSearchQuery, categories, highlightedItemId]);
 
-  // Logic for Recent and Upcoming views
-  const recentItems = useMemo(() => {
-    if (selectedListView !== 'recent' || !sortingReady) return [];
 
-    // Sort all items by last completion date (desc)
-    return [...items].sort((a, b) => {
-      const logA = lastLogs[a.id];
-      const logB = lastLogs[b.id];
-      if (!logA && !logB) return a.title.localeCompare(b.title);
-      if (!logA) return 1;
-      if (!logB) return -1;
-      return logB.date.localeCompare(logA.date);
-    }).filter(item => {
-      // Filter by category and search if active
-      const category = categories.find(c => c.id === item.categoryId);
-      const categoryName = category?.name || '';
-      const query = debouncedSearchQuery.toLowerCase().trim();
-      const matchesSearch = !query ||
-        item.title.toLowerCase().includes(query) ||
-        categoryName.toLowerCase().includes(query);
-      const matchesCategory = !selectedCategory || item.categoryId === selectedCategory;
-      return matchesSearch && matchesCategory;
-    });
-  }, [items, selectedListView, lastLogs, sortingReady, debouncedSearchQuery, selectedCategory, categories]);
 
   const upcomingGroups = useMemo(() => {
     if (selectedListView !== 'upcoming' || !sortingReady) return null;
@@ -398,7 +375,7 @@ export default function Home() {
               : 'No items in this category.'}
           </div>
         ) : selectedListView === 'recent' ? (
-          recentItems.map(item => (
+          sortedItems.map(item => (
             <ItemCard
               key={item.id}
               item={item}
