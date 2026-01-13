@@ -80,7 +80,7 @@ export function SearchHeader({
       <div className="flex-1 relative">
         <div className="relative">
           <Search
-            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-gray-500"
+            className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 dark:text-[#888888]"
             size={20}
           />
           <input
@@ -89,7 +89,7 @@ export function SearchHeader({
             value={localQuery}
             onChange={handleInputChange}
             placeholder="Search"
-            className="w-full h-11 pl-10 pr-10 rounded-2xl border-none bg-[#f5f7fa] dark:bg-[#2a3142] text-gray-900 dark:text-white placeholder-gray-500 dark:placeholder-gray-400 outline-none transition-all duration-200 focus:-translate-y-0.5 focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)]"
+            className="w-full h-11 pl-10 pr-10 rounded-2xl border-none bg-[#f5f7fa] dark:bg-[rgba(255,255,255,0.08)] text-gray-900 dark:text-[#ffffff] placeholder-gray-500 dark:placeholder-[#888888] outline-none transition-all duration-200 focus:-translate-y-0.5 focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)]"
           />
           {hasSearchText && (
             <button
