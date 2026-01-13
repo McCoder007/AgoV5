@@ -283,31 +283,13 @@ export default function Home() {
           }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        {/* Row 1: Title only */}
-        <div className="px-4 py-3">
-          <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white">
-            Ago
-            {selectedCategoryName && (
-              <>
-                <span
-                  className="mx-1.5 dark:text-[rgba(255,255,255,0.5)]"
-                  style={{ color: 'rgba(0, 0, 0, 0.3)' }}
-                >
-                  ·
-                </span>
-                <span>{selectedCategoryName}</span>
-              </>
-            )}
-          </h1>
-        </div>
-
-        {/* Row 2: Search + Menu */}
-        <div className="px-4 pb-3 border-b border-gray-100 dark:border-gray-800">
+        <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
           <SearchHeader
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onMenuClick={openConsolidatedMenu}
             hasActiveFilters={hasActiveFilters}
+            selectedCategoryName={selectedCategoryName}
           />
         </div>
       </div>

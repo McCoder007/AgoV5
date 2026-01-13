@@ -694,21 +694,17 @@ export function groupTasksForWeekViewSmart(
     };
 
     const todayStr = dateToString(today);
-    const thisWeekEnd = addDays(currentWeekStart, 6);
-    const nextWeekStart = addDays(currentWeekStart, 7);
-    const nextWeekEnd = addDays(currentWeekStart, 13);
+    const todayWeekStart = getWeekStart(today);
+    const thisWeekEnd = addDays(todayWeekStart, 6);
+    const nextWeekStart = addDays(todayWeekStart, 7);
+    const nextWeekEnd = addDays(todayWeekStart, 13);
     const nextMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
 
     for (const task of tasks) {
         // Check if overdue (due date is before today)
         if (task.dueDateStr < todayStr) {
             result.overdue.push(task);
-        } else if (isDateInRange(task.dueDate, currentWeekStart, thisWeekEnd)) {
-            // Use currentWeekStart-relative logic for this/next week
-            result.thisWeek.push(task);
-        } else if (task.dueDateStr >= todayStr && task.dueDate < currentWeekStart) {
-            // Tasks between today and displayed week start should still show in "This Week"
-            // (handles case when user navigates to a future week)
+        } else if (isDateInRange(task.dueDate, todayWeekStart, thisWeekEnd)) {
             result.thisWeek.push(task);
         } else if (isDateInRange(task.dueDate, nextWeekStart, nextWeekEnd)) {
             result.nextWeek.push(task);
@@ -764,9 +760,8 @@ export function groupTasksForMonthViewSmart(
     };
 
     const todayStr = dateToString(today);
-
-    const thisMonthDate = new Date(currentYear, currentMonth, 1);
-    const nextMonthDate = new Date(currentYear, currentMonth + 1, 1);
+    const thisMonthDate = new Date(today.getFullYear(), today.getMonth(), 1);
+    const nextMonthDate = new Date(today.getFullYear(), today.getMonth() + 1, 1);
 
     for (const task of tasks) {
         // Check if overdue (due date is before today)

@@ -8,7 +8,10 @@ import {
     daysUntilDue,
     formatNextDue,
     calculateIntervalProgress,
-    getTodayDateString
+    getTodayDateString,
+    groupTasksForWeekViewSmart,
+    groupTasksForMonthViewSmart,
+    TaskWithDue
 } from './dateUtils';
 
 describe('Date Helpers', () => {
@@ -205,6 +208,93 @@ describe('Date Helpers', () => {
 
         it('returns 0 for today', () => {
             expect(calculateIntervalProgress('2023-06-15', 30)).toBe(0);
+        });
+    });
+
+    describe('Calendar Anchoring', () => {
+        const today = parseDateOnly('2026-01-12'); // Monday
+
+        const tasks: TaskWithDue[] = [
+            {
+                id: '1',
+                title: 'Task Today',
+                categoryId: 'cat1',
+                dueDate: parseDateOnly('2026-01-12'),
+                dueDateStr: '2026-01-12',
+                lastDone: null,
+                interval: 7,
+                intervalUnit: 'days'
+            },
+            {
+                id: '2',
+                title: 'Task This Week (Thursday)',
+                categoryId: 'cat1',
+                dueDate: parseDateOnly('2026-01-15'),
+                dueDateStr: '2026-01-15',
+                lastDone: null,
+                interval: 7,
+                intervalUnit: 'days'
+            },
+            {
+                id: '3',
+                title: 'Task Next Week',
+                categoryId: 'cat1',
+                dueDate: parseDateOnly('2026-01-20'),
+                dueDateStr: '2026-01-20',
+                lastDone: null,
+                interval: 7,
+                intervalUnit: 'days'
+            },
+            {
+                id: '4',
+                title: 'Task In a Couple Weeks',
+                categoryId: 'cat1',
+                dueDate: parseDateOnly('2026-01-29'),
+                dueDateStr: '2026-01-29',
+                lastDone: null,
+                interval: 7,
+                intervalUnit: 'days'
+            }
+        ];
+
+        describe('groupTasksForWeekViewSmart anchoring', () => {
+            it('anchors to today when viewing current week', () => {
+                const currentWeekStart = parseDateOnly('2026-01-11'); // Sunday
+                const groups = groupTasksForWeekViewSmart(tasks, currentWeekStart, today);
+
+                expect(groups.thisWeek.map(t => t.id)).toContain('1');
+                expect(groups.thisWeek.map(t => t.id)).toContain('2');
+                expect(groups.nextWeek.map(t => t.id)).toContain('3');
+                expect(groups.inACoupleWeeks.map(t => t.id)).toContain('4');
+            });
+
+            it('remains anchored to today when viewing next week', () => {
+                const currentWeekStart = parseDateOnly('2026-01-18'); // Next Sunday
+                const groups = groupTasksForWeekViewSmart(tasks, currentWeekStart, today);
+
+                expect(groups.thisWeek.map(t => t.id)).toContain('1');
+                expect(groups.thisWeek.map(t => t.id)).toContain('2');
+                expect(groups.nextWeek.map(t => t.id)).toContain('3');
+                expect(groups.inACoupleWeeks.map(t => t.id)).toContain('4');
+            });
+        });
+
+        describe('groupTasksForMonthViewSmart anchoring', () => {
+            it('anchors to today when viewing current month', () => {
+                const groups = groupTasksForMonthViewSmart(tasks, 0, 2026, today); // January
+                expect(groups.thisMonth.map(t => t.id)).toContain('1');
+                expect(groups.thisMonth.map(t => t.id)).toContain('2');
+                expect(groups.thisMonth.map(t => t.id)).toContain('3');
+                expect(groups.thisMonth.map(t => t.id)).toContain('4');
+            });
+
+            it('remains anchored to today when viewing next month', () => {
+                const groups = groupTasksForMonthViewSmart(tasks, 1, 2026, today); // February
+                expect(groups.thisMonth.map(t => t.id)).toContain('1');
+                expect(groups.thisMonth.map(t => t.id)).toContain('2');
+                expect(groups.thisMonth.map(t => t.id)).toContain('3');
+                expect(groups.thisMonth.map(t => t.id)).toContain('4');
+            });
         });
     });
 });
