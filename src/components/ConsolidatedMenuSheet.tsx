@@ -9,6 +9,7 @@ import clsx from 'clsx';
 import { AppearanceSheet } from './AppearanceSheet';
 import { CategoryManagementSheet } from './CategoryManagementSheet';
 import { ClearDataDialog } from './ClearDataDialog';
+import { ToggleSwitch } from './ToggleSwitch';
 
 export type SortMethod = 'recently-done' | 'oldest-first' | 'alphabetical' | 'never-done';
 export type ViewType = 'list' | 'calendar';

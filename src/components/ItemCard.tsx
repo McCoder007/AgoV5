@@ -10,6 +10,7 @@ import { Check, Undo2 } from 'lucide-react';
 import Link from 'next/link';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemService } from '@/lib/storage/itemService';
+import { formatDueDate } from '@/lib/dateUtils';
 
 interface ItemCardProps {
     item: Item;
@@ -37,6 +38,14 @@ const CATEGORY_COLORS_SPEC: Record<string, { bg: string; text: string }> = {
     PEOPLE: { bg: '#e9d5ff', text: '#6b21a8' },
     CAR: { bg: '#fce7f3', text: '#9f1239' }
 };
+
+const categoryColorsE = {
+    health: { dark: '#10b981', light: '#059669' },
+    car: { dark: '#3b82f6', light: '#2563eb' },
+    home: { dark: '#8b5cf6', light: '#7c3aed' },
+    personal: { dark: '#ec4899', light: '#db2777' },
+    talk: { dark: '#f59e0b', light: '#d97706' }
+} as const;
 
 export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps) {
     const { lastLog, loading, reload } = useLastLog(item.id);
@@ -346,7 +355,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
         </div>
     );
 
-    // Compact View
+    // Compact View (Standard)
     const renderCompactView = () => (
         <div className="flex items-center gap-3">
             {/* Content */}
@@ -381,6 +390,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
             </div>
         </div>
     );
+
 
     return (
         <div
@@ -453,15 +463,13 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
             >
                 <div
                     ref={cardRef}
-                    className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing border-black/10 dark:border-white/[0.05] card-bg-neutral ${isCompact
-                        ? 'rounded-xl px-3.5 py-2.5'
-                        : 'rounded-xl px-3.5 py-3'
-                        }`}
+                    className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing card-bg-neutral ${isCompact ? 'rounded-xl px-3.5 py-2.5' : 'rounded-xl px-3.5 py-3'}`}
                     style={{
+                        borderColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.1)',
                         transform: isCompleting
                             ? (offsetX < 0 ? 'translate3d(-110%, 0, 0)' : 'translate3d(110%, 0, 0)')
                             : `translate3d(${offsetX + (isHighlighted && !showHighlight ? -20 : 0)}px, 0, 0)`,
-                        transitionProperty: 'transform, opacity',
+                        transitionProperty: 'transform, opacity, background-color, border-color',
                         transitionDuration: isDragging ? '0ms' : '400ms',
                         transitionTimingFunction: (!isDragging && !isCompleting) ? 'cubic-bezier(0.34, 1.56, 0.64, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)',
                         opacity: (isHighlighted && !showHighlight && !isDragging) ? 0 : (isToday ? 0.7 : 1),
@@ -480,7 +488,7 @@ export function ItemCard({ item, onDone, density, isHighlighted }: ItemCardProps
                         {isCompact ? renderCompactView() : renderStandardView()}
                     </div>
                 </div>
-            </Link>
-        </div>
+            </Link >
+        </div >
     );
 }

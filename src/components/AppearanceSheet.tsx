@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import { Moon, Sun, Monitor, Type, AlignJustify, ChevronLeft } from 'lucide-react';
 import clsx from 'clsx';
 import { applyTheme } from '@/lib/themeUtils';
+import { ToggleSwitch } from './ToggleSwitch';
 
 interface AppearanceSheetProps {
     isOpen: boolean;
@@ -269,6 +270,7 @@ export function AppearanceSheet({ isOpen, onClose, prefs, onPrefsUpdate }: Appea
                         ))}
                     </div>
                 </div>
+
             </div>
         </>
     );

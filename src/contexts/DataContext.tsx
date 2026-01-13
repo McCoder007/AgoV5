@@ -37,7 +37,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
             try {
                 const themeHint = localStorage.getItem('ago-theme') as ThemePreference | null;
                 if (themeHint) {
-                    return { ...DEFAULT_PREFERENCES, theme: themeHint };
+                    return {
+                        ...DEFAULT_PREFERENCES,
+                        theme: themeHint,
+                    };
                 }
             } catch (e) { }
         }
@@ -62,7 +65,10 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Update preferences (shared across all components)
     const updatePrefs = useCallback(async (updates: Partial<UserPreferences>) => {
         await prefsRepo.set(updates);
-        setPrefs(prev => ({ ...prev, ...updates }));
+        setPrefs(prev => {
+            const next = { ...prev, ...updates };
+            return next;
+        });
     }, []);
 
     // Global logs cache - keyed by itemId

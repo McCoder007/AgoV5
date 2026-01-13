@@ -124,6 +124,24 @@ export function calculateNextDue(
 }
 
 /**
+ * Formats a due date according to the specific Option E requirement:
+ * If due date is in current year, omit year. e.g. "Due: Jan 29"
+ * If due date is in different year, include year. e.g. "Due: Oct 16, 2027"
+ */
+export function formatDueDate(dueDate: string): string {
+    const today = new Date();
+    const due = parseDateOnly(dueDate);
+
+    // If due date is in current year, omit year
+    if (due.getFullYear() === today.getFullYear()) {
+        return `Due: ${due.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+    }
+
+    // If due date is in different year, include year
+    return `Due: ${due.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
+}
+
+/**
  * Convert interval to days for progress calculation
  */
 export function intervalToDays(interval: number, unit: 'days' | 'weeks' | 'months' | 'years'): number {
