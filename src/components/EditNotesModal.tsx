@@ -208,7 +208,7 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                             id="note-textarea"
                             value={noteText}
                             onChange={(e) => setNoteText(e.target.value)}
-                            placeholder="Add details about this task..."
+                            placeholder="Add notes about this task..."
                             className={clsx(
                                 "w-full bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.1)]",
                                 "border border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.15)]",

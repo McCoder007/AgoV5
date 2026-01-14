@@ -394,11 +394,11 @@ export default function ItemDetailPage() {
                     )}
                 </section>
 
-                {/* Notes Section */}
+                {/* Details Section */}
                 <section className="pt-8">
                     <div className="flex items-center justify-between mb-4">
                         <h3 className="text-xl font-semibold text-black dark:text-white">
-                            Notes
+                            Details
                         </h3>
                         {(item.notes?.text || (item.notes?.voiceSummaries && item.notes.voiceSummaries.length > 0) || (item.notes?.photos && item.notes.photos.length > 0)) && (
                             <button
@@ -643,7 +643,7 @@ export default function ItemDetailPage() {
                 onCategoryCreated={reloadCategories}
             />
 
-            {/* Add Note Modal */}
+            {/* Add Detail Modal */}
             <AddNoteModal
                 isOpen={isNoteModalOpen}
                 onClose={() => setIsNoteModalOpen(false)}
@@ -651,7 +651,7 @@ export default function ItemDetailPage() {
                 onSave={handleSaveNote}
             />
 
-            {/* Edit Notes Modal */}
+            {/* Edit Details Modal */}
             <EditNotesModal
                 isOpen={isEditNotesModalOpen}
                 onClose={() => setIsEditNotesModalOpen(false)}
