@@ -400,8 +400,8 @@ export default function Home() {
               'Later': upcomingGroups.later
             }).map(([title, groupItems], index) => groupItems.length > 0 && (
               <div key={title} style={{ marginTop: index === 0 ? 0 : '32px' }}>
-                <div className="flex items-baseline mb-4 px-1">
-                  <h2 className="text-[22px] font-semibold text-gray-900 dark:text-white leading-none">{title}</h2>
+                <div className="flex items-baseline mb-4 px-4">
+                  <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-black/50 dark:text-white/50 leading-none">{title}</h2>
 
                 </div>
                 <div className="space-y-3">
