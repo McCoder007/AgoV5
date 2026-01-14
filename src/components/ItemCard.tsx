@@ -4,7 +4,7 @@ import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Item } from '@/lib/types';
 import { useLastLog } from '@/hooks/useData';
 import { useDataContext } from '@/contexts/DataContext';
-import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, UrgencyLevel } from '@/lib/dateUtils';
+import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, ItemColor } from '@/lib/dateUtils';
 import { getCategoryColors } from '@/lib/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
 import Link from 'next/link';
@@ -30,8 +30,8 @@ interface Particle {
     color: string;
 }
 
-// Note: Status colors now handled via CSS classes (status-good-very-low, status-urgent, etc.)
-// Card background tints handled via CSS classes (card-bg-comfortable, card-bg-warning, etc.)
+// Note: Status colors now handled via CSS classes (status-red, status-yellow, status-green, status-neutral)
+// Card background tints handled via CSS classes (card-bg-red, card-bg-yellow, card-bg-green, card-bg-neutral)
 
 // Category colors from spec
 const CATEGORY_COLORS_SPEC: Record<string, { bg: string; text: string }> = {
@@ -121,12 +121,12 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         ? intervalToDays(item.reminder!.interval, item.reminder!.intervalUnit)
         : 0;
 
-    // Get task status with urgency level for visual styling
-    const { status, statusText, urgencyLevel } = getTaskStatus(!!hasReminder, daysSince, nextDueStr, intervalDays);
+    // Get task status with color for visual styling
+    const { status, statusText, color } = getTaskStatus(!!hasReminder, daysSince, nextDueStr, intervalDays);
 
     // Get CSS classes for card background and status pill
-    const cardBgClass = getCardBgClass(urgencyLevel);
-    const statusPillClass = getStatusPillClass(urgencyLevel);
+    const cardBgClass = getCardBgClass(color);
+    const statusPillClass = getStatusPillClass(color);
 
     const triggerCompletion = useCallback(async () => {
         if (isCompleting) return;
@@ -358,14 +358,14 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         // Determine status dot color if applicable
         let statusDot = null;
         if (hasReminder) {
-            if (urgencyLevel === 'urgent') {
+            if (color === 'red') {
                 statusDot = (
                     <span
                         className="w-2 h-2 rounded-full bg-red-500 inline-block ml-2"
                         style={{ boxShadow: '0 0 6px rgba(239, 68, 68, 0.6)' }}
                     />
                 );
-            } else if (urgencyLevel === 'warning') {
+            } else if (color === 'yellow') {
                 statusDot = (
                     <span
                         className="w-2 h-2 rounded-full bg-amber-500 inline-block ml-2"

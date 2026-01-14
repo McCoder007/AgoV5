@@ -43,7 +43,7 @@ const PhotoPickerModal = dynamic(
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { itemService } from '@/lib/storage/itemService';
-import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo } from '@/lib/dateUtils';
+import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo, daysUntilDue, getItemColor } from '@/lib/dateUtils';
 import { LogEntry } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
 import Link from 'next/link';
@@ -98,6 +98,13 @@ export default function ItemDetailPage() {
         if (!hasReminder || !item?.reminder?.nextDue) return null;
         return formatNextDue(item.reminder.nextDue);
     }, [hasReminder, item?.reminder?.nextDue]);
+
+    // Get item color using new 3-color system
+    const itemColor = useMemo(() => {
+        if (!hasReminder || !item?.reminder?.nextDue) return 'neutral';
+        const daysUntil = daysUntilDue(item.reminder.nextDue);
+        return getItemColor(daysUntil, intervalDays);
+    }, [hasReminder, item?.reminder?.nextDue, intervalDays]);
 
     // Format interval for display (e.g., "Every 30 days")
     const formatIntervalDisplay = () => {
@@ -326,11 +333,12 @@ export default function ItemDetailPage() {
                                 {formatIntervalDisplay()}
                             </p>
                             {dueStatus && (
-                                <p className={`text-[15px] font-semibold ${dueStatus.style === 'overdue' ? 'text-red-500' :
-                                    dueStatus.style === 'urgent' ? 'text-orange-500' :
-                                        dueStatus.style === 'soon' ? 'text-orange-400' :
-                                            'text-green-500'
-                                    }`}>
+                                <p className={`text-[15px] font-semibold ${
+                                    itemColor === 'red' ? 'text-red-500' :
+                                    itemColor === 'yellow' ? 'text-amber-500' :
+                                    itemColor === 'green' ? 'text-green-500' :
+                                    'text-gray-500'
+                                }`}>
                                     {dueStatus.style === 'overdue' ? dueStatus.text : `Due ${dueStatus.text}`}
                                 </p>
                             )}

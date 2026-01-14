@@ -55,6 +55,53 @@ While the unit thresholds are consistent, the suffix text differs by context:
 
 This is intentional and acceptable - only the unit selection (days/weeks/months/years) needs to be consistent.
 
+## Color System Standards
+
+The app uses a simple 3-color system for indicating item urgency status. **No gray colors** are used for status indication.
+
+### Color Meanings
+
+1. **Red = Overdue (or due now)**
+   - Use Red when the task is past its due date (daysUntil < 0)
+   - Optionally: treat due today (daysUntil === 0) as Red for stronger urgency
+
+2. **Yellow = "Plan soon" (within planning window)**
+   - Use Yellow when the task is not overdue, but it is close enough that a reasonable person should start planning or scheduling
+   - The size of this window depends on the recurrence interval P (in days):
+     - If P ≤ 14 days (daily/weekly): Yellow when due in ≤ 2 days
+     - If P = 15 to 60 days (biweekly/monthly): Yellow when due in ≤ 7 days
+     - If P = 61 to 180 days (quarterly-ish): Yellow when due in ≤ 14 days
+     - If P = 181 to 540 days (semiannual/annual-ish): Yellow when due in ≤ 30 days
+     - If P = 547 to 1825 days (1.5 to 5 years): Yellow when due in ≤ 90 days
+     - If P > 1825 days (>5 years): Yellow when due in ≤ 180 days (6 months)
+
+   This keeps "oil change in 3 months" sensible, while "roof in 20 years" stays Green until it is actually within a meaningful planning window.
+
+3. **Green = Everything else**
+   - Use Green for any recurring item that is:
+     - not overdue, and
+     - not yet inside its cadence-appropriate yellow window
+
+4. **Neutral = Non-recurring items**
+   - Use Neutral for items without a reminder/recurrence schedule
+   - This is not gray, but a neutral appearance that doesn't indicate urgency
+
+### Implementation
+
+All color determination should use the unified function in `src/lib/dateUtils.ts`:
+- `getItemColor(daysUntil: number, intervalDays: number): ItemColor` - Returns 'red' | 'yellow' | 'green' | 'neutral'
+
+The interval P is calculated using `intervalToDays(reminder.interval, reminder.intervalUnit)`.
+
+### CSS Classes
+
+The following CSS classes are available for styling:
+- Status pills: `.status-red`, `.status-yellow`, `.status-green`, `.status-neutral`
+- Card backgrounds: `.card-bg-red`, `.card-bg-yellow`, `.card-bg-green`, `.card-bg-neutral`
+- Due date urgency: `data-urgency="red"`, `data-urgency="yellow"`, `data-urgency="green"`
+
+All classes have light and dark mode variants.
+
 ---
 
 *Last updated: [Date will be updated when standards are modified]*

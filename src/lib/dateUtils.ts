@@ -379,16 +379,82 @@ export function calculateIntervalProgress(
 }
 
 /**
+ * Item color type for 3-color system
+ * Red = overdue, Yellow = plan soon, Green = everything else
+ */
+export type ItemColor = 'red' | 'yellow' | 'green' | 'neutral';
+
+/**
  * Urgency level type for layered visual urgency system
  * Uses ratio-based thresholds for nuanced urgency display
+ * @deprecated Use ItemColor for new implementations
  */
 export type UrgencyLevel = 'urgent' | 'warning' | 'good-medium' | 'comfortable' | 'very-comfortable' | 'neutral';
 
 /**
  * Legacy task status type for backward compatibility
- * @deprecated Use UrgencyLevel for new implementations
+ * @deprecated Use ItemColor for new implementations
  */
 export type TaskStatusType = 'overdue' | 'upcoming' | 'ok' | 'neutral';
+
+/**
+ * Get item color based on 3-color system with cadence-dependent yellow window
+ * - Red: overdue (or due today, optionally)
+ * - Yellow: within planning window based on recurrence interval P
+ * - Green: everything else
+ * - Neutral: non-recurring items
+ * 
+ * Yellow window thresholds:
+ * - P ≤ 14 days: yellow when due in ≤ 2 days
+ * - P = 15-60 days: yellow when due in ≤ 7 days
+ * - P = 61-180 days: yellow when due in ≤ 14 days
+ * - P = 181-540 days: yellow when due in ≤ 30 days
+ * - P = 547-1825 days (1.5-5 years): yellow when due in ≤ 90 days
+ * - P > 1825 days (>5 years): yellow when due in ≤ 180 days
+ */
+export function getItemColor(
+    daysUntil: number,
+    intervalDays: number
+): ItemColor {
+    // Red: overdue (or due today)
+    if (daysUntil < 0) {
+        return 'red';
+    }
+    
+    // Optional: treat due today as red for stronger urgency
+    if (daysUntil === 0) {
+        return 'red';
+    }
+
+    // Neutral: no interval (non-recurring)
+    if (!intervalDays || intervalDays <= 0) {
+        return 'neutral';
+    }
+
+    // Determine yellow window based on interval P
+    let yellowWindowDays: number;
+    if (intervalDays <= 14) {
+        yellowWindowDays = 2;
+    } else if (intervalDays <= 60) {
+        yellowWindowDays = 7;
+    } else if (intervalDays <= 180) {
+        yellowWindowDays = 14;
+    } else if (intervalDays <= 540) {
+        yellowWindowDays = 30;
+    } else if (intervalDays <= 1825) { // 1.5-5 years
+        yellowWindowDays = 90;
+    } else { // >5 years
+        yellowWindowDays = 180;
+    }
+
+    // Yellow: within planning window
+    if (daysUntil <= yellowWindowDays) {
+        return 'yellow';
+    }
+
+    // Green: everything else
+    return 'green';
+}
 
 /**
  * Calculate urgency level based on ratio of time remaining to total interval
@@ -398,6 +464,7 @@ export type TaskStatusType = 'overdue' | 'upcoming' | 'ok' | 'neutral';
  * - <20% remaining: warning
  * - Overdue: urgent
  * - No interval: neutral
+ * @deprecated Use getItemColor() for new implementations
  */
 export function getUrgencyLevel(
     daysRemaining: number,
@@ -426,9 +493,27 @@ export function getUrgencyLevel(
 }
 
 /**
- * Get card background CSS class based on urgency level
+ * Get card background CSS class based on item color
  */
-export function getCardBgClass(urgencyLevel: UrgencyLevel): string {
+export function getCardBgClass(color: ItemColor): string {
+    switch (color) {
+        case 'red':
+            return 'card-bg-red';
+        case 'yellow':
+            return 'card-bg-yellow';
+        case 'green':
+            return 'card-bg-green';
+        case 'neutral':
+        default:
+            return 'card-bg-neutral';
+    }
+}
+
+/**
+ * Get card background CSS class based on urgency level
+ * @deprecated Use getCardBgClass(ItemColor) for new implementations
+ */
+export function getCardBgClassLegacy(urgencyLevel: UrgencyLevel): string {
     switch (urgencyLevel) {
         case 'very-comfortable':
             return 'card-bg-very-comfortable';
@@ -446,9 +531,27 @@ export function getCardBgClass(urgencyLevel: UrgencyLevel): string {
 }
 
 /**
- * Get status pill CSS class based on urgency level
+ * Get status pill CSS class based on item color
  */
-export function getStatusPillClass(urgencyLevel: UrgencyLevel): string {
+export function getStatusPillClass(color: ItemColor): string {
+    switch (color) {
+        case 'red':
+            return 'status-red';
+        case 'yellow':
+            return 'status-yellow';
+        case 'green':
+            return 'status-green';
+        case 'neutral':
+        default:
+            return 'status-neutral';
+    }
+}
+
+/**
+ * Get status pill CSS class based on urgency level
+ * @deprecated Use getStatusPillClass(ItemColor) for new implementations
+ */
+export function getStatusPillClassLegacy(urgencyLevel: UrgencyLevel): string {
     switch (urgencyLevel) {
         case 'very-comfortable':
             return 'hero-later';
@@ -468,7 +571,7 @@ export function getStatusPillClass(urgencyLevel: UrgencyLevel): string {
 
 /**
  * Calculate task status and display text for card views
- * Now includes urgency level for visual styling
+ * Now uses 3-color system (red/yellow/green)
  */
 export function getTaskStatus(
     isRecurring: boolean,
@@ -480,50 +583,73 @@ export function getTaskStatus(
     statusText: string;
     daysValue: number;
     urgencyLevel: UrgencyLevel;
+    color: ItemColor;
 } {
     // Non-recurring tasks get neutral status
     if (!isRecurring) {
         if (daysSince === null) {
-            return { status: 'neutral', statusText: 'Not yet done', daysValue: -1, urgencyLevel: 'neutral' };
+            return { 
+                status: 'neutral', 
+                statusText: 'Not yet done', 
+                daysValue: -1, 
+                urgencyLevel: 'neutral',
+                color: 'neutral'
+            };
         }
         // Use unified time formatting for consistency
         return { 
             status: 'neutral', 
             statusText: formatTimeAgo(daysSince), 
             daysValue: daysSince, 
-            urgencyLevel: 'neutral' 
+            urgencyLevel: 'neutral',
+            color: 'neutral'
         };
     }
 
     // Recurring tasks
     if (!nextDueStr) {
         // No due date yet (never done)
-        return { status: 'neutral', statusText: 'Not yet done', daysValue: -1, urgencyLevel: 'neutral' };
+        return { 
+            status: 'neutral', 
+            statusText: 'Not yet done', 
+            daysValue: -1, 
+            urgencyLevel: 'neutral',
+            color: 'neutral'
+        };
     }
 
     const today = getTodayDateString();
     const daysUntil = -diffDaysDateOnly(today, nextDueStr);
     const isOverdue = daysUntil < 0;
 
-    // Calculate urgency level using new ratio-based system
+    // Calculate color using new 3-color system
+    const color = getItemColor(daysUntil, intervalDays);
+
+    // Calculate urgency level for backward compatibility
     const urgencyLevel = getUrgencyLevel(daysUntil, intervalDays, isOverdue);
 
     // Format status text using unified time formatting
     const statusText = formatTimeLeft(daysUntil);
 
-    // Map urgency level to legacy status for backward compatibility
+    // Map color to legacy status for backward compatibility
     let status: TaskStatusType;
-    if (urgencyLevel === 'urgent') {
+    if (color === 'red') {
         status = 'overdue';
-    } else if (urgencyLevel === 'warning') {
+    } else if (color === 'yellow') {
         status = 'upcoming';
-    } else if (urgencyLevel === 'neutral') {
+    } else if (color === 'neutral') {
         status = 'neutral';
     } else {
         status = 'ok';
     }
 
-    return { status, statusText, daysValue: isOverdue ? Math.abs(daysUntil) : daysUntil, urgencyLevel };
+    return { 
+        status, 
+        statusText, 
+        daysValue: isOverdue ? Math.abs(daysUntil) : daysUntil, 
+        urgencyLevel,
+        color
+    };
 }
 
 /**

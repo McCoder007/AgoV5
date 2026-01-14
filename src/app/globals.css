@@ -225,23 +225,18 @@ body {
    ======================================== */
 
 /* Light Mode Card Backgrounds - iOS-native shadows and styling */
-.card-bg-very-comfortable {
-  background: linear-gradient(rgba(52, 199, 89, 0.02), rgba(52, 199, 89, 0.02)), #FFFFFF !important;
+.card-bg-red {
+  background: linear-gradient(rgba(255, 59, 48, 0.04), rgba(255, 59, 48, 0.04)), #FFFFFF !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
 
-.card-bg-comfortable {
-  background: linear-gradient(rgba(52, 199, 89, 0.03), rgba(52, 199, 89, 0.03)), #FFFFFF !important;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
-}
-
-.card-bg-warning {
+.card-bg-yellow {
   background: linear-gradient(rgba(255, 204, 0, 0.05), rgba(255, 204, 0, 0.05)), #FFFFFF !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
 
-.card-bg-urgent {
-  background: linear-gradient(rgba(255, 59, 48, 0.04), rgba(255, 59, 48, 0.04)), #FFFFFF !important;
+.card-bg-green {
+  background: linear-gradient(rgba(52, 199, 89, 0.03), rgba(52, 199, 89, 0.03)), #FFFFFF !important;
   box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06) !important;
 }
 
@@ -251,28 +246,22 @@ body {
 }
 
 /* Dark Mode Card Backgrounds - dark navy blue for depth */
-.dark .card-bg-very-comfortable {
-  background: linear-gradient(rgba(52, 199, 89, 0.04), rgba(52, 199, 89, 0.04)), #0F1620 !important;
+.dark .card-bg-red {
+  background: linear-gradient(rgba(255, 69, 58, 0.08), rgba(255, 69, 58, 0.08)), #0F1620 !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.05) !important;
-  border-color: rgba(52, 199, 89, 0.1) !important;
+  border-color: rgba(255, 69, 58, 0.2) !important;
 }
 
-.dark .card-bg-comfortable {
-  background: linear-gradient(rgba(52, 199, 89, 0.06), rgba(52, 199, 89, 0.06)), #0F1620 !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.05) !important;
-  border-color: rgba(52, 199, 89, 0.15) !important;
-}
-
-.dark .card-bg-warning {
+.dark .card-bg-yellow {
   background: linear-gradient(rgba(255, 214, 10, 0.08), rgba(255, 214, 10, 0.08)), #0F1620 !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.05) !important;
   border-color: rgba(255, 214, 10, 0.2) !important;
 }
 
-.dark .card-bg-urgent {
-  background: linear-gradient(rgba(255, 69, 58, 0.08), rgba(255, 69, 58, 0.08)), #0F1620 !important;
+.dark .card-bg-green {
+  background: linear-gradient(rgba(52, 199, 89, 0.06), rgba(52, 199, 89, 0.06)), #0F1620 !important;
   box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 0 0 0.5px rgba(255, 255, 255, 0.05) !important;
-  border-color: rgba(255, 69, 58, 0.2) !important;
+  border-color: rgba(52, 199, 89, 0.15) !important;
 }
 
 .dark .card-bg-neutral {
@@ -283,40 +272,28 @@ body {
 
 /* ========================================
    Visual Urgency System - Status Pills
+   3-Color System: Red (overdue), Yellow (plan soon), Green (everything else)
    ======================================== */
 
 /* Light Mode Status Pills */
-.status-good-very-low {
-  background: rgba(52, 199, 89, 0.08) !important;
-  color: #34c759 !important;
-  font-weight: 500 !important;
-}
-
-.status-good-low {
-  background: rgba(52, 199, 89, 0.12) !important;
-  color: #30a14e !important;
+.status-red {
+  background: rgba(255, 59, 48, 0.12) !important;
+  color: rgba(215, 0, 21, 1) !important;
   font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
 }
 
-.status-good-medium {
-  background: rgba(52, 199, 89, 0.16) !important;
-  color: #248a3d !important;
-  font-weight: 600 !important;
-}
-
-.status-warning-high {
+.status-yellow {
   background: rgba(255, 204, 0, 0.15) !important;
   color: rgba(178, 142, 0, 1) !important;
   font-weight: 600 !important;
   letter-spacing: -0.08px !important;
 }
 
-/* Overdue/Red - GENTLER styling per spec */
-.status-urgent {
-  background: rgba(255, 59, 48, 0.12) !important;
-  color: rgba(215, 0, 21, 1) !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.08px !important;
+.status-green {
+  background: rgba(52, 199, 89, 0.12) !important;
+  color: #34c759 !important;
+  font-weight: 500 !important;
 }
 
 .status-neutral {
@@ -327,37 +304,24 @@ body {
 }
 
 /* Dark Mode Status Pills - brighter, more saturated */
-.dark .status-good-very-low {
-  background: rgba(52, 199, 89, 0.12) !important;
-  color: #32d74b !important;
-  font-weight: 500 !important;
-}
-
-.dark .status-good-low {
-  background: rgba(52, 199, 89, 0.18) !important;
-  color: #30d158 !important;
+.dark .status-red {
+  background: rgba(255, 59, 48, 0.12) !important;
+  color: rgba(255, 79, 68, 1) !important;
   font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
 }
 
-.dark .status-good-medium {
-  background: rgba(52, 199, 89, 0.22) !important;
-  color: #32d74b !important;
-  font-weight: 600 !important;
-}
-
-.dark .status-warning-high {
+.dark .status-yellow {
   background: rgba(255, 204, 0, 0.15) !important;
   color: rgba(255, 214, 10, 1) !important;
   font-weight: 600 !important;
   letter-spacing: -0.08px !important;
 }
 
-/* Dark Mode Overdue/Red - warmer red, less alarming */
-.dark .status-urgent {
-  background: rgba(255, 59, 48, 0.12) !important;
-  color: rgba(255, 79, 68, 1) !important;
-  font-weight: 600 !important;
-  letter-spacing: -0.08px !important;
+.dark .status-green {
+  background: rgba(52, 199, 89, 0.15) !important;
+  color: #34c759 !important;
+  font-weight: 500 !important;
 }
 
 .dark .status-neutral {
@@ -367,46 +331,35 @@ body {
   letter-spacing: -0.08px !important;
 }
 
-/* Spec-Specific Status Badges - Light Mode */
-.hero-overdue {
+/* Legacy hero badges - kept for backward compatibility */
+.hero-red {
   background-color: rgba(255, 59, 48, 0.1) !important;
   color: #ff3b30 !important;
 }
 
-.hero-soon {
+.hero-yellow {
   background-color: rgba(255, 204, 0, 0.15) !important;
   color: #d4a000 !important;
 }
 
-.hero-upcoming {
+.hero-green {
   background-color: rgba(52, 199, 89, 0.12) !important;
   color: #28a745 !important;
 }
 
-.hero-later {
-  background-color: rgba(142, 142, 147, 0.12) !important;
-  color: #636366 !important;
-}
-
-/* Spec-Specific Status Badges - Dark Mode */
-.dark .hero-overdue {
+.dark .hero-red {
   background-color: rgba(255, 59, 48, 0.15) !important;
   color: #ff3b30 !important;
 }
 
-.dark .hero-soon {
+.dark .hero-yellow {
   background-color: rgba(255, 204, 0, 0.15) !important;
   color: #ffcc00 !important;
 }
 
-.dark .hero-upcoming {
+.dark .hero-green {
   background-color: rgba(52, 199, 89, 0.15) !important;
   color: #34c759 !important;
-}
-
-.dark .hero-later {
-  background-color: rgba(99, 99, 102, 0.15) !important;
-  color: #999999 !important;
 }
 
 /* ========================================
@@ -563,79 +516,64 @@ h3.section-title {
   font-variant-numeric: tabular-nums;
 }
 
-/* Urgency: Overdue */
-.task-due-date[data-urgency="overdue"] {
+/* Urgency: Red (overdue) */
+.task-due-date[data-urgency="red"] {
   background: rgba(255, 59, 48, 0.12);
 }
 
-.task-due-date[data-urgency="overdue"] .due-label,
-.task-due-date[data-urgency="overdue"] .due-value {
+.task-due-date[data-urgency="red"] .due-label,
+.task-due-date[data-urgency="red"] .due-value {
   color: #d70015;
   font-weight: 700;
 }
 
-.dark .task-due-date[data-urgency="overdue"] {
+.dark .task-due-date[data-urgency="red"] {
   background: rgba(255, 69, 58, 0.18);
 }
 
-.dark .task-due-date[data-urgency="overdue"] .due-label,
-.dark .task-due-date[data-urgency="overdue"] .due-value {
+.dark .task-due-date[data-urgency="red"] .due-label,
+.dark .task-due-date[data-urgency="red"] .due-value {
   color: #ff6961;
 }
 
-/* Urgency: Urgent (1-3 days) */
-.task-due-date[data-urgency="urgent"] {
-  background: rgba(255, 149, 0, 0.12);
-}
-
-.task-due-date[data-urgency="urgent"] .due-label,
-.task-due-date[data-urgency="urgent"] .due-value {
-  color: #c93400;
-  font-weight: 700;
-}
-
-.dark .task-due-date[data-urgency="urgent"] {
-  background: rgba(255, 159, 10, 0.18);
-}
-
-.dark .task-due-date[data-urgency="urgent"] .due-label,
-.dark .task-due-date[data-urgency="urgent"] .due-value {
-  color: #ffa940;
-}
-
-/* Urgency: Warning (4-7 days) */
-.task-due-date[data-urgency="warning"] {
+/* Urgency: Yellow (plan soon) */
+.task-due-date[data-urgency="yellow"] {
   background: rgba(255, 204, 0, 0.12);
 }
 
-.task-due-date[data-urgency="warning"] .due-label,
-.task-due-date[data-urgency="warning"] .due-value {
+.task-due-date[data-urgency="yellow"] .due-label,
+.task-due-date[data-urgency="yellow"] .due-value {
   color: #996f00;
   font-weight: 600;
 }
 
-.dark .task-due-date[data-urgency="warning"] {
+.dark .task-due-date[data-urgency="yellow"] {
   background: rgba(255, 214, 10, 0.15);
 }
 
-.dark .task-due-date[data-urgency="warning"] .due-label,
-.dark .task-due-date[data-urgency="warning"] .due-value {
+.dark .task-due-date[data-urgency="yellow"] .due-label,
+.dark .task-due-date[data-urgency="yellow"] .due-value {
   color: #ffd426;
 }
 
-/* Urgency: Normal (8+ days) */
-.task-due-date[data-urgency="normal"] {
-  background: rgba(0, 0, 0, 0.04);
+/* Urgency: Green (everything else) */
+.task-due-date[data-urgency="green"] {
+  background: rgba(52, 199, 89, 0.08);
 }
 
-.task-due-date[data-urgency="normal"] .due-label {
+.task-due-date[data-urgency="green"] .due-label {
   color: var(--text-tertiary);
 }
 
-.task-due-date[data-urgency="normal"] .due-value {
-  color: var(--text-secondary);
+.task-due-date[data-urgency="green"] .due-value {
+  color: #34c759;
+  font-weight: 500;
 }
 
-.dark .task-due-date[data-urgency="normal"] {
-  background: rgba(255, 255, 255, 0.06);
+.dark .task-due-date[data-urgency="green"] {
+  background: rgba(52, 199, 89, 0.12);
+}
+
+.dark .task-due-date[data-urgency="green"] .due-value {
+  color: #34c759;
 }
