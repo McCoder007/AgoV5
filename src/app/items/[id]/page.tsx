@@ -47,7 +47,7 @@ import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, ca
 import { LogEntry } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
 import Link from 'next/link';
-import { Pencil, ChevronRight } from 'lucide-react';
+import { Pencil } from 'lucide-react';
 
 export default function ItemDetailPage() {
     const { id } = useParams<{ id: string }>();
@@ -80,24 +80,6 @@ export default function ItemDetailPage() {
     const lastLog = logs[0]; // logs are sorted desc by date
     const today = getTodayDateString();
     const daysAgo = lastLog ? diffDaysDateOnly(today, lastLog.date) : 0;
-
-    // Calculate statistics
-    const stats = useMemo(() => {
-        if (logs.length === 0) return { average: 0, total: 0, shortest: 0 };
-        if (logs.length === 1) return { average: 0, total: 1, shortest: 0 };
-
-        const gaps: number[] = [];
-        for (let i = 0; i < logs.length - 1; i++) {
-            // logs are sorted desc, so logs[i] is newer than logs[i+1]
-            gaps.push(diffDaysDateOnly(logs[i].date, logs[i + 1].date));
-        }
-
-        const totalGap = gaps.reduce((sum, gap) => sum + gap, 0);
-        const average = Math.round(totalGap / gaps.length);
-        const shortest = Math.min(...gaps);
-
-        return { average, total: logs.length, shortest };
-    }, [logs]);
 
     // Circle progress calculations for items with reminders
     const hasReminder = item?.reminder?.enabled && item.reminder.interval > 0;
@@ -283,17 +265,6 @@ export default function ItemDetailPage() {
         const years = Math.floor(days / 365);
         const remainingDays = days % 365;
         return `${years}y ${remainingDays}d ago`;
-    };
-
-    // Format stat value (Average/Shortest)
-    const formatStatValue = (value: number) => {
-        if (value === 0) return '-';
-
-        return (
-            <>
-                {value}<span className="text-xs ml-1 opacity-70">{value === 1 ? 'day' : 'days'}</span>
-            </>
-        );
     };
 
     if (itemsLoading) return (
@@ -574,26 +545,7 @@ export default function ItemDetailPage() {
                 </section>
 
                 {/* Separator */}
-                <div className="h-px my-6 bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.1)]" />
-
-                {/* Stats Section */}
-                <section>
-                    <button
-                        onClick={() => {
-                            setToastMessage('Stats page coming soon');
-                            setTimeout(() => setToastMessage(null), 2000);
-                        }}
-                        className="w-full flex items-center justify-between p-4 rounded-xl transition-all
-                            bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)]
-                            hover:opacity-80 active:scale-[0.99] cursor-pointer"
-                    >
-                        <span className="text-lg font-semibold text-black dark:text-white">Stats</span>
-                        <ChevronRight size={20} className="text-black/30 dark:text-white/40" />
-                    </button>
-                </section>
-
-                {/* Separator */}
-                <div className="h-px my-6 bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.1)]" />
+                <div className="h-px my-4 bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.1)]" />
 
                 {/* History Section */}
                 <section className="pb-24">
