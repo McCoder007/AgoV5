@@ -118,8 +118,12 @@ export function NewItemSheet({
 
   // Handle opening/closing animations
   useEffect(() => {
+    let animationTimer: ReturnType<typeof setTimeout>;
+    let closeTimer: ReturnType<typeof setTimeout>;
+
     if (isOpen) {
       setShouldRender(true);
+      setIsSubmitting(false); // Reset submitting state on open
 
       // Only load from draft when first opening
       if (isFirstRender.current) {
@@ -141,18 +145,21 @@ export function NewItemSheet({
       setReminderInterval(30);
       setReminderUnit('days');
       setNotifyTiming('1-week');
-      const timer = setTimeout(() => {
+      animationTimer = setTimeout(() => {
         setIsAnimating(true);
       }, 10);
-      return () => clearTimeout(timer);
     } else {
       setIsAnimating(false);
       isFirstRender.current = true; // Reset for next time
-      const timer = setTimeout(() => {
+      closeTimer = setTimeout(() => {
         setShouldRender(false);
       }, 300);
-      return () => clearTimeout(timer);
     }
+
+    return () => {
+      clearTimeout(animationTimer);
+      clearTimeout(closeTimer);
+    };
   }, [isOpen]);
 
   // Save draft

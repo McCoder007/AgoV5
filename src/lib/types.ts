@@ -19,12 +19,19 @@ export interface Reminder {
   lastNotified: string | null; // ISO date string or null
 }
 
+export interface Notes {
+  text?: string;
+  voiceSummaries?: Array<string>;
+  photos?: Array<string>;
+}
+
 export interface Item {
   id: string;
   title: string;
   categoryId: string;
   createdAt: string; // YYYY-MM-DD
   reminder?: Reminder | null; // Optional reminder configuration
+  notes?: Notes | null; // Optional notes
 }
 
 export interface LogEntry {

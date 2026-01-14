@@ -31,8 +31,16 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete }: EditLog
     const modalRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
+        let animationTimer: ReturnType<typeof setTimeout>;
+        let closeTimer: ReturnType<typeof setTimeout>;
+
         if (isOpen && log) {
             setShouldRender(true);
+            // Reset all form states on open
+            setSaving(false);
+            setIsDeleting(false);
+            setDateError('');
+            setShowDeleteConfirm(false);
             // Convert YYYY-MM-DD to MM/dd/yyyy
             try {
                 const [y, m, d] = log.date.split('-').map(Number);
@@ -42,20 +50,21 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete }: EditLog
                 setDateInput('');
             }
             setNote(log.note || '');
-            setDateError('');
-            setShowDeleteConfirm(false);
-            const timer = setTimeout(() => {
+            animationTimer = setTimeout(() => {
                 setIsAnimating(true);
             }, 10);
-            return () => clearTimeout(timer);
         } else {
             setIsAnimating(false);
-            const timer = setTimeout(() => {
+            closeTimer = setTimeout(() => {
                 setShouldRender(false);
                 setShowDeleteConfirm(false);
             }, 300);
-            return () => clearTimeout(timer);
         }
+
+        return () => {
+            clearTimeout(animationTimer);
+            clearTimeout(closeTimer);
+        };
     }, [isOpen, log]);
 
     // Handle Escape key

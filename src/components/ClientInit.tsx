@@ -9,11 +9,12 @@ export function ClientInit() {
     useEffect(() => {
         let mediaQuery: MediaQueryList | null = null;
         let handleChange: (() => void) | null = null;
+        let loadHandler: (() => void) | null = null;
         
         const init = async () => {
             // Register Service Worker
             if (typeof window !== 'undefined' && 'serviceWorker' in navigator) {
-                window.addEventListener('load', () => {
+                loadHandler = () => {
                     navigator.serviceWorker.register('/sw.js').then(
                         (registration) => {
                             console.log('SW registered: ', registration);
@@ -22,7 +23,14 @@ export function ClientInit() {
                             console.log('SW registration failed: ', registrationError);
                         }
                     );
-                });
+                };
+                
+                // If document already loaded, register immediately
+                if (document.readyState === 'complete') {
+                    loadHandler();
+                } else {
+                    window.addEventListener('load', loadHandler);
+                }
             }
 
             // Start seeding in background
@@ -53,6 +61,9 @@ export function ClientInit() {
         return () => {
             if (mediaQuery && handleChange) {
                 mediaQuery.removeEventListener('change', handleChange);
+            }
+            if (loadHandler) {
+                window.removeEventListener('load', loadHandler);
             }
         };
     }, []);

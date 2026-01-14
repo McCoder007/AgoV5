@@ -15,50 +15,58 @@ export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps)
         <div className="relative">
             {logs.map((log, index) => {
                 const formattedDate = parseDateOnly(log.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
-                const isFirst = index === 0;
                 const isLast = index === logs.length - 1;
-                
-                // Calculate gap/ago
-                let timeLabel = '';
-                if (isFirst) {
-                    const daysAgo = diffDaysDateOnly(today, log.date);
-                    timeLabel = `${daysAgo}d ago`;
+
+                // Calculate ago text
+                const daysAgo = diffDaysDateOnly(today, log.date);
+                let agoText = '';
+                if (daysAgo === 0) {
+                    agoText = 'today';
+                } else if (daysAgo === 1) {
+                    agoText = '1d ago';
+                } else if (daysAgo < 30) {
+                    agoText = `${daysAgo}d ago`;
+                } else if (daysAgo < 365) {
+                    const months = Math.floor(daysAgo / 30);
+                    agoText = `${months}mo ago`;
                 } else {
-                    const prevLog = logs[index - 1];
-                    const gap = diffDaysDateOnly(prevLog.date, log.date);
-                    timeLabel = `${gap}d gap`;
+                    const years = Math.floor(daysAgo / 365);
+                    agoText = `${years}y ago`;
                 }
 
                 return (
-                    <div key={log.id} className="relative pl-10 pb-7">
-                        {/* Connecting Line */}
-                        {!isLast && (
-                            <div className="absolute left-[11px] top-[28px] bottom-0 w-[2px] bg-border-color dark:bg-border-color" />
-                        )}
+                    <div key={log.id} className="flex gap-4 mb-6 last:mb-0">
+                        {/* Dot Container */}
+                        <div className="relative flex flex-col items-center" style={{ width: 24 }}>
+                            {/* Dot */}
+                            <div
+                                className="w-2.5 h-2.5 rounded-full bg-[#0A84FF] mt-1.5 shrink-0"
+                            />
+                            {/* Connecting Line */}
+                            {!isLast && (
+                                <div className="w-0.5 flex-1 mt-1 bg-[rgba(0,0,0,0.1)] dark:bg-[rgba(255,255,255,0.1)]" />
+                            )}
+                        </div>
 
-                        {/* Timeline Dot */}
-                        <div 
-                            className="absolute left-0 top-2 w-6 h-6 rounded-full bg-primary-blue border-4 border-white dark:border-black shadow-dot dark:shadow-dot z-10"
-                        />
-
-                        {/* Entry Card */}
-                        <div 
-                            className="p-4 rounded-xl bg-[#fafafa] dark:bg-[#1c1c1e] border-none dark:border dark:border-border-color cursor-pointer active:scale-98 active:dark:bg-[#252527] transition-all"
+                        {/* Content Card */}
+                        <div
+                            className="flex-1 p-3.5 rounded-xl bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] cursor-pointer active:opacity-80 transition-opacity"
                             onClick={() => onLogClick?.(log)}
                         >
-                            <p className="text-[17px] font-semibold text-text-primary dark:text-white mb-1.5">
-                                {formattedDate}
-                            </p>
-                            
+                            <div className="flex items-center justify-between">
+                                <span className="text-base font-semibold text-black dark:text-white">
+                                    {formattedDate}
+                                </span>
+                                <span className="text-sm text-black/50 dark:text-white/50">
+                                    {agoText}
+                                </span>
+                            </div>
+
                             {log.note && (
-                                <p className="text-sm text-text-secondary dark:text-text-secondary italic mb-2">
+                                <p className="text-sm text-text-secondary dark:text-text-secondary italic mt-2">
                                     {log.note}
                                 </p>
                             )}
-
-                            <div className="inline-block px-2.5 py-1 rounded-lg text-xs font-semibold text-primary-blue bg-white dark:bg-bg-blue-tint">
-                                {timeLabel}
-                            </div>
                         </div>
                     </div>
                 );

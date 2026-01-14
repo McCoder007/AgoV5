@@ -77,11 +77,15 @@ export function EditItemSheet({
   }, []);
 
   useEffect(() => {
+    let animationTimer: ReturnType<typeof setTimeout>;
+    let closeTimer: ReturnType<typeof setTimeout>;
+
     if (isOpen) {
       setTitle(initialTitle);
       setCategoryId(initialCategoryId);
       setShowDeleteConfirm(false);
       setIsMenuOpen(false);
+      setIsSubmitting(false); // Reset submitting state on open
 
       // Initialize reminder state from props
       if (initialReminder?.enabled) {
@@ -97,17 +101,20 @@ export function EditItemSheet({
       }
 
       setShouldRender(true);
-      const timer = setTimeout(() => {
+      animationTimer = setTimeout(() => {
         setIsAnimating(true);
       }, 10);
-      return () => clearTimeout(timer);
     } else {
       setIsAnimating(false);
-      const timer = setTimeout(() => {
+      closeTimer = setTimeout(() => {
         setShouldRender(false);
       }, 300);
-      return () => clearTimeout(timer);
     }
+
+    return () => {
+      clearTimeout(animationTimer);
+      clearTimeout(closeTimer);
+    };
   }, [isOpen, initialTitle, initialCategoryId, initialReminder]);
 
   // Focus management
