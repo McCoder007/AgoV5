@@ -43,7 +43,7 @@ const PhotoPickerModal = dynamic(
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { itemService } from '@/lib/storage/itemService';
-import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit } from '@/lib/dateUtils';
+import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo } from '@/lib/dateUtils';
 import { LogEntry } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
 import Link from 'next/link';
@@ -257,14 +257,9 @@ export default function ItemDetailPage() {
         }
     };
 
-    // Format days ago display
+    // Format days ago display using unified time formatting
     const formatDaysAgo = (days: number): string => {
-        if (days === 0) return 'Today';
-        if (days === 1) return '1d ago';
-        if (days < 365) return `${days}d ago`;
-        const years = Math.floor(days / 365);
-        const remainingDays = days % 365;
-        return `${years}y ${remainingDays}d ago`;
+        return formatTimeAgo(days);
     };
 
     if (itemsLoading) return (

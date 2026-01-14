@@ -1,5 +1,5 @@
 import { LogEntry } from '@/lib/types';
-import { diffDaysDateOnly, formatInterval, parseDateOnly, getTodayDateString } from '@/lib/dateUtils';
+import { diffDaysDateOnly, formatInterval, parseDateOnly, getTodayDateString, formatTimeAgo } from '@/lib/dateUtils';
 import { logsRepo } from '@/lib/storage/logsRepo';
 
 interface HistoryListProps {
@@ -17,22 +17,9 @@ export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps)
                 const formattedDate = parseDateOnly(log.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
                 const isLast = index === logs.length - 1;
 
-                // Calculate ago text
+                // Calculate ago text using unified time formatting
                 const daysAgo = diffDaysDateOnly(today, log.date);
-                let agoText = '';
-                if (daysAgo === 0) {
-                    agoText = 'today';
-                } else if (daysAgo === 1) {
-                    agoText = '1d ago';
-                } else if (daysAgo < 30) {
-                    agoText = `${daysAgo}d ago`;
-                } else if (daysAgo < 365) {
-                    const months = Math.floor(daysAgo / 30);
-                    agoText = `${months}mo ago`;
-                } else {
-                    const years = Math.floor(daysAgo / 365);
-                    agoText = `${years}y ago`;
-                }
+                const agoText = formatTimeAgo(daysAgo).toLowerCase();
 
                 return (
                     <div key={log.id} className="flex gap-4 mb-6 last:mb-0">

@@ -45,25 +45,93 @@ export function formatAgo(diffDays: number): string {
 }
 
 /**
+ * Unified time formatting function that converts days to the appropriate unit
+ * following consistent thresholds:
+ * - 0-13 days: days
+ * - 14-59 days: weeks
+ * - 60-364 days: months
+ * - 365+ days: years (no remaining days)
+ * 
+ * @param days - Number of days (can be negative for overdue)
+ * @param context - 'ago' for past events, 'left' for future events
+ * @returns Formatted string like "5 days ago" or "3 weeks left"
+ */
+function formatTimeUnit(days: number, context: 'ago' | 'left'): string {
+    const absDays = Math.abs(days);
+    const suffix = context === 'ago' ? ' ago' : ' left';
+    
+    // Handle special cases
+    if (absDays === 0) {
+        return context === 'ago' ? 'Today' : 'Due today';
+    }
+    if (absDays === 1) {
+        return context === 'ago' ? 'Yesterday' : '1 day left';
+    }
+    
+    // 0-13 days: show as days
+    if (absDays < 14) {
+        return `${absDays} day${absDays !== 1 ? 's' : ''}${suffix}`;
+    }
+    
+    // 14-59 days: show as weeks
+    if (absDays < 60) {
+        const weeks = Math.floor(absDays / 7);
+        return `${weeks} week${weeks !== 1 ? 's' : ''}${suffix}`;
+    }
+    
+    // 60-364 days: show as months
+    if (absDays < 365) {
+        const months = Math.floor(absDays / 30);
+        return `${months} month${months !== 1 ? 's' : ''}${suffix}`;
+    }
+    
+    // 365+ days: show as years (no remaining days)
+    const years = Math.floor(absDays / 365);
+    return `${years} year${years !== 1 ? 's' : ''}${suffix}`;
+}
+
+/**
+ * Formats time for "ago" context (past events)
+ * Uses unified thresholds for consistent unit selection.
+ */
+export function formatTimeAgo(days: number): string {
+    if (days < 0) return 'In the future';
+    return formatTimeUnit(days, 'ago');
+}
+
+/**
+ * Formats time for "left" context (future events) or "overdue" (past due dates)
+ * Uses unified thresholds for consistent unit selection.
+ */
+export function formatTimeLeft(days: number): string {
+    if (days < 0) {
+        // Overdue: use same thresholds but with "overdue" suffix
+        const absDays = Math.abs(days);
+        
+        if (absDays < 14) {
+            return `${absDays}d overdue`;
+        }
+        if (absDays < 60) {
+            const weeks = Math.floor(absDays / 7);
+            return `${weeks} week${weeks !== 1 ? 's' : ''} overdue`;
+        }
+        if (absDays < 365) {
+            const months = Math.floor(absDays / 30);
+            return `${months} month${months !== 1 ? 's' : ''} overdue`;
+        }
+        const years = Math.floor(absDays / 365);
+        return `${years} year${years !== 1 ? 's' : ''} overdue`;
+    }
+    return formatTimeUnit(days, 'left');
+}
+
+/**
  * Formats the "ago" string based on days difference using friendly, approximate language.
  * Fits the "Ago" brand and reduces anxiety.
+ * Now uses unified time formatting thresholds.
  */
 export function getFriendlyRelativeTime(diffDays: number): string {
-    if (diffDays < 0) return 'In the future';
-    if (diffDays === 0) return 'Today';
-    if (diffDays === 1) return 'Yesterday';
-    if (diffDays < 7) return `${diffDays} days ago`;
-    if (diffDays < 14) return '1 week ago';
-    if (diffDays < 21) return '2 weeks ago';
-    if (diffDays < 30) return '3 weeks ago';
-
-    const months = Math.floor(diffDays / 30);
-    if (months < 12) {
-        return `${months} month${months === 1 ? '' : 's'} ago`;
-    }
-
-    const years = Math.floor(diffDays / 365);
-    return `${years} year${years === 1 ? '' : 's'} ago`;
+    return formatTimeAgo(diffDays);
 }
 
 /**
@@ -418,23 +486,13 @@ export function getTaskStatus(
         if (daysSince === null) {
             return { status: 'neutral', statusText: 'Not yet done', daysValue: -1, urgencyLevel: 'neutral' };
         }
-        if (daysSince === 0) {
-            return { status: 'neutral', statusText: 'Today', daysValue: 0, urgencyLevel: 'neutral' };
-        }
-        if (daysSince === 1) {
-            return { status: 'neutral', statusText: '1 day ago', daysValue: 1, urgencyLevel: 'neutral' };
-        }
-        // Format as "X days ago" or "X weeks ago" for better readability
-        if (daysSince < 14) {
-            return { status: 'neutral', statusText: `${daysSince} days ago`, daysValue: daysSince, urgencyLevel: 'neutral' };
-        }
-        if (daysSince >= 365) {
-            const years = Math.floor(daysSince / 365);
-            const days = daysSince % 365;
-            return { status: 'neutral', statusText: `${years}y ${days}d ago`, daysValue: daysSince, urgencyLevel: 'neutral' };
-        }
-        const weeks = Math.floor(daysSince / 7);
-        return { status: 'neutral', statusText: `${weeks} weeks ago`, daysValue: daysSince, urgencyLevel: 'neutral' };
+        // Use unified time formatting for consistency
+        return { 
+            status: 'neutral', 
+            statusText: formatTimeAgo(daysSince), 
+            daysValue: daysSince, 
+            urgencyLevel: 'neutral' 
+        };
     }
 
     // Recurring tasks
@@ -450,24 +508,8 @@ export function getTaskStatus(
     // Calculate urgency level using new ratio-based system
     const urgencyLevel = getUrgencyLevel(daysUntil, intervalDays, isOverdue);
 
-    // Format status text based on days value
-    const formatStatusText = (days: number): string => {
-        if (days < 0) {
-            const overdueDays = Math.abs(days);
-            return `${overdueDays}d overdue`;
-        }
-        if (days === 0) return 'Due today';
-        if (days === 1) return '1 day left';
-        if (days < 30) return `${days} days left`;
-        if (days < 365) {
-            const weeks = Math.floor(days / 7);
-            return `${weeks} week${weeks === 1 ? '' : 's'} left`;
-        }
-        const years = Math.floor(days / 365);
-        return `${years}y left`;
-    };
-
-    const statusText = formatStatusText(daysUntil);
+    // Format status text using unified time formatting
+    const statusText = formatTimeLeft(daysUntil);
 
     // Map urgency level to legacy status for backward compatibility
     let status: TaskStatusType;
