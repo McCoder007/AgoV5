@@ -43,11 +43,11 @@ const PhotoPickerModal = dynamic(
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { itemService } from '@/lib/storage/itemService';
-import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo, daysUntilDue, getItemColor } from '@/lib/dateUtils';
+import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo, daysUntilDue, getItemColor, getTaskStatus, getStatusPillClass } from '@/lib/dateUtils';
 import { LogEntry } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
 import Link from 'next/link';
-import { Pencil } from 'lucide-react';
+import { Pencil, ChevronRight } from 'lucide-react';
 
 export default function ItemDetailPage() {
     const { id } = useParams<{ id: string }>();
@@ -106,11 +106,26 @@ export default function ItemDetailPage() {
         return getItemColor(daysUntil, intervalDays);
     }, [hasReminder, item?.reminder?.nextDue, intervalDays]);
 
+    // Get task status for status pill
+    const taskStatus = useMemo(() => {
+        if (!hasReminder) return null;
+        const nextDueStr = item?.reminder?.nextDue || null;
+        const daysSince = lastLog ? diffDaysDateOnly(today, lastLog.date) : null;
+        return getTaskStatus(!!hasReminder, daysSince, nextDueStr, intervalDays);
+    }, [hasReminder, lastLog, today, item?.reminder?.nextDue, intervalDays]);
+
     // Format interval for display (e.g., "Every 30 days")
     const formatIntervalDisplay = () => {
         if (!hasReminder || !item?.reminder) return '';
         const { interval, intervalUnit } = item.reminder;
         return `Every ${interval} ${formatIntervalUnit(interval, intervalUnit)}`;
+    };
+
+    // Format date for footer display (e.g., "Oct 16, 2024")
+    const formatFooterDate = (dateStr: string | null | undefined): string => {
+        if (!dateStr) return '';
+        const date = parseDateOnly(dateStr);
+        return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     };
 
     const handleLogClick = (log: LogEntry) => {
@@ -314,35 +329,68 @@ export default function ItemDetailPage() {
                         </div>
                     </div>
 
-
-                    {/* Reminder Interval Card (only shown when reminder exists) */}
+                    {/* Interval Section Header and Card (only shown when reminder exists) */}
                     {hasReminder && (
-                        <div className="mt-5 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color">
-                            <div className="flex items-center justify-between mb-0.5">
-                                <h3 className="text-[13px] font-semibold uppercase tracking-[0.5px] text-text-tertiary dark:text-text-secondary">
-                                    Interval
+                        <>
+                            {/* Section Header */}
+                            <div className="mb-3">
+                                <h3 className="text-[11px] font-semibold uppercase tracking-[0.5px] text-[#0a84ff]">
+                                    INTERVAL
                                 </h3>
-                                <button
-                                    onClick={() => setIsEditSheetOpen(true)}
-                                    className="text-[15px] font-semibold text-primary-blue hover:opacity-80 transition-opacity"
-                                >
-                                    Edit
-                                </button>
                             </div>
-                            <p className="text-[19px] font-bold text-text-primary dark:text-white mb-0.5">
-                                {formatIntervalDisplay()}
-                            </p>
-                            {dueStatus && (
-                                <p className={`text-[15px] font-semibold ${
-                                    itemColor === 'red' ? 'text-red-500' :
-                                    itemColor === 'yellow' ? 'text-amber-500' :
-                                    itemColor === 'green' ? 'text-green-500' :
-                                    'text-gray-500'
-                                }`}>
-                                    {dueStatus.style === 'overdue' ? dueStatus.text : `Due ${dueStatus.text}`}
-                                </p>
-                            )}
-                        </div>
+
+                            {/* Top Card - Clickable Interval Display */}
+                            <button
+                                onClick={() => setIsEditSheetOpen(true)}
+                                className="w-full mt-0 mb-3 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-80"
+                                aria-label="Edit interval"
+                            >
+                                <div className="flex items-start justify-between gap-3">
+                                    <div className="flex-1 min-w-0">
+                                        <p className="text-[24px] font-bold leading-[1.2] text-black dark:text-white mb-2">
+                                            {formatIntervalDisplay()}
+                                        </p>
+                                        {taskStatus && (
+                                            <span
+                                                className={`inline-block px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap ${getStatusPillClass(taskStatus.color)}`}
+                                            >
+                                                {taskStatus.statusText}
+                                            </span>
+                                        )}
+                                    </div>
+                                    <ChevronRight 
+                                        size={20} 
+                                        className="text-[#636366] flex-shrink-0 mt-1"
+                                        style={{ fontWeight: 600 }}
+                                    />
+                                </div>
+                            </button>
+
+                            {/* Bottom Card - Date Information */}
+                            <div className="p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color">
+                                <div className="flex justify-between gap-4">
+                                    {/* Last Date Column */}
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-[11px] uppercase tracking-[0.3px] font-medium text-[#999] dark:text-[#666]">
+                                            LAST
+                                        </span>
+                                        <span className="text-[14px] font-normal text-black dark:text-white">
+                                            {lastLog ? formatFooterDate(lastLog.date) : '—'}
+                                        </span>
+                                    </div>
+
+                                    {/* Due Date Column */}
+                                    <div className="flex flex-col gap-0.5">
+                                        <span className="text-[11px] uppercase tracking-[0.3px] font-medium text-[#999] dark:text-[#666]">
+                                            DUE
+                                        </span>
+                                        <span className="text-[14px] font-normal text-black dark:text-white">
+                                            {item?.reminder?.nextDue ? formatFooterDate(item.reminder.nextDue) : '—'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                        </>
                     )}
                 </div>
             </header>
