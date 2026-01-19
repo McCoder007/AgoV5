@@ -26,26 +26,18 @@ const EditNotesModal = dynamic(
     { ssr: false }
 );
 
-const VoiceRecordingModal = dynamic(
-    () => import('@/components/VoiceRecordingModal').then(m => ({ default: m.VoiceRecordingModal })),
+const FilePreviewModal = dynamic(
+    () => import('@/components/FilePreviewModal').then(m => ({ default: m.FilePreviewModal })),
     { ssr: false }
 );
 
-const VoiceSummaryModal = dynamic(
-    () => import('@/components/VoiceSummaryModal').then(m => ({ default: m.VoiceSummaryModal })),
-    { ssr: false }
-);
-
-const PhotoPickerModal = dynamic(
-    () => import('@/components/PhotoPickerModal').then(m => ({ default: m.PhotoPickerModal })),
-    { ssr: false }
-);
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { itemService } from '@/lib/storage/itemService';
 import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo, daysUntilDue, getItemColor, getTaskStatus, getStatusPillClass } from '@/lib/dateUtils';
-import { LogEntry } from '@/lib/types';
+import { LogEntry, TaskFile } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
+import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import Link from 'next/link';
 import { Pencil, ChevronRight } from 'lucide-react';
 
@@ -61,18 +53,15 @@ export default function ItemDetailPage() {
     const [toastMessage, setToastMessage] = useState<string | null>(null);
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
     const [isEditNotesModalOpen, setIsEditNotesModalOpen] = useState(false);
-    const [isRecordingModalOpen, setIsRecordingModalOpen] = useState(false);
-    const [isVoiceSummaryModalOpen, setIsVoiceSummaryModalOpen] = useState(false);
-    const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false);
+    const [previewingFile, setPreviewingFile] = useState<TaskFile | null>(null);
 
-    // Ref for auto-stop recording timeout
-    const autoStopTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    // Refs for file inputs
+    const photoInputRef = useRef<HTMLInputElement>(null);
+    const fileInputRef = useRef<HTMLInputElement>(null);
 
-    // Placeholder text for voice recording demo
-    const PLACEHOLDER_VOICE_SUMMARY = "Water pressure in kitchen has been lower than usual. May need to check main line after replacing filter. Consider calling plumber if issue persists.";
-
-    // Max photos per task
+    // Max photos and files per task
     const MAX_PHOTOS = 6;
+    const MAX_FILES = 3;
 
 
     const item = items.find(i => i.id === id);
@@ -165,60 +154,6 @@ export default function ItemDetailPage() {
         reloadItems();
     };
 
-    // Clean up auto-stop timeout on unmount
-    useEffect(() => {
-        return () => {
-            if (autoStopTimeoutRef.current) {
-                clearTimeout(autoStopTimeoutRef.current);
-            }
-        };
-    }, []);
-
-    // Voice recording handlers
-    const handleSpeakClick = () => {
-        setIsRecordingModalOpen(true);
-        // Auto-stop after 2 seconds for placeholder functionality
-        autoStopTimeoutRef.current = setTimeout(() => {
-            setIsRecordingModalOpen(false);
-            setIsVoiceSummaryModalOpen(true);
-        }, 2000);
-    };
-
-    const handleStopRecording = () => {
-        // Clear auto-stop timeout when manually stopping
-        if (autoStopTimeoutRef.current) {
-            clearTimeout(autoStopTimeoutRef.current);
-            autoStopTimeoutRef.current = null;
-        }
-        setIsRecordingModalOpen(false);
-        setIsVoiceSummaryModalOpen(true);
-    };
-
-    const handleSaveVoiceSummary = async (text: string) => {
-        if (!item) return;
-        const currentSummaries = item.notes?.voiceSummaries || [];
-        await itemsRepo.update(id, {
-            notes: {
-                ...item.notes,
-                voiceSummaries: [...currentSummaries, text.trim()]
-            }
-        });
-        reloadItems();
-    };
-
-    const handleRemoveVoiceSummary = async (index: number) => {
-        if (!item) return;
-        const currentSummaries = item.notes?.voiceSummaries || [];
-        const updatedSummaries = currentSummaries.filter((_, i) => i !== index);
-        await itemsRepo.update(id, {
-            notes: {
-                ...item.notes,
-                voiceSummaries: updatedSummaries.length > 0 ? updatedSummaries : undefined
-            }
-        });
-        reloadItems();
-    };
-
     // Photo handlers
     const handlePhotoClick = () => {
         const currentPhotos = item?.notes?.photos || [];
@@ -227,33 +162,60 @@ export default function ItemDetailPage() {
             setTimeout(() => setToastMessage(null), 2000);
             return;
         }
-        setIsPhotoPickerOpen(true);
+        photoInputRef.current?.click();
     };
 
-    const handleSelectPhoto = async (source: 'camera' | 'library') => {
-        if (!item) return;
-        const currentPhotos = item.notes?.photos || [];
+    const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !item) return;
 
-        // Check limit again
-        if (currentPhotos.length >= MAX_PHOTOS) {
-            setToastMessage(`Maximum ${MAX_PHOTOS} photos allowed`);
+        // Validate file type
+        if (!file.type.startsWith('image/')) {
+            setToastMessage('Please select an image file');
             setTimeout(() => setToastMessage(null), 2000);
-            setIsPhotoPickerOpen(false);
+            e.target.value = ''; // Reset input
             return;
         }
 
-        // Generate placeholder image
-        const photoNumber = currentPhotos.length + 1;
-        const placeholderPhoto = `data:image/svg+xml,<svg width="72" height="72" xmlns="http://www.w3.org/2000/svg"><rect width="72" height="72" fill="%23333"/><text x="36" y="36" text-anchor="middle" dominant-baseline="middle" fill="%23999" font-size="12">Photo ${photoNumber}</text></svg>`;
+        // Validate file size (10MB limit)
+        if (file.size > 10 * 1024 * 1024) {
+            setToastMessage('Photo must be under 10MB');
+            setTimeout(() => setToastMessage(null), 2000);
+            e.target.value = ''; // Reset input
+            return;
+        }
 
-        await itemsRepo.update(id, {
-            notes: {
-                ...item.notes,
-                photos: [...currentPhotos, placeholderPhoto]
-            }
-        });
-        reloadItems();
-        setIsPhotoPickerOpen(false);
+        // Check limit
+        const currentPhotos = item.notes?.photos || [];
+        if (currentPhotos.length >= MAX_PHOTOS) {
+            setToastMessage(`Maximum ${MAX_PHOTOS} photos allowed`);
+            setTimeout(() => setToastMessage(null), 2000);
+            e.target.value = ''; // Reset input
+            return;
+        }
+
+        try {
+            // Convert to base64
+            const base64 = await fileToBase64(file);
+            
+            // Compress image (800px max width, 70% quality)
+            const compressed = await compressImage(base64, 800, 0.7);
+            
+            // Save to IndexedDB
+            await itemsRepo.update(id, {
+                notes: {
+                    ...item.notes,
+                    photos: [...currentPhotos, compressed]
+                }
+            });
+            reloadItems();
+        } catch (error) {
+            console.error('Error processing photo:', error);
+            setToastMessage('Failed to add photo. Please try again.');
+            setTimeout(() => setToastMessage(null), 2000);
+        } finally {
+            e.target.value = ''; // Reset input
+        }
     };
 
     const handleRemovePhoto = async (index: number) => {
@@ -267,6 +229,155 @@ export default function ItemDetailPage() {
             }
         });
         reloadItems();
+    };
+
+    // File handlers
+    const handleFileClick = () => {
+        const currentFiles = item?.notes?.files || [];
+        if (currentFiles.length >= MAX_FILES) {
+            setToastMessage(`Maximum ${MAX_FILES} files allowed`);
+            setTimeout(() => setToastMessage(null), 2000);
+            return;
+        }
+        fileInputRef.current?.click();
+    };
+
+    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const file = e.target.files?.[0];
+        if (!file || !item) return;
+
+        // Validate file size (10MB limit)
+        if (file.size > 10 * 1024 * 1024) {
+            setToastMessage('File must be under 10MB');
+            setTimeout(() => setToastMessage(null), 2000);
+            e.target.value = '';
+            return;
+        }
+
+        // Validate file type
+        const allowedTypes = [
+            'application/pdf',
+            'application/msword',
+            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+            'application/vnd.ms-excel',
+            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+            'image/jpeg',
+            'image/jpg',
+            'image/png',
+            'text/plain'
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+            setToastMessage('Unsupported file type. Please use PDF, Word, Excel, images, or text files.');
+            setTimeout(() => setToastMessage(null), 2000);
+            e.target.value = '';
+            return;
+        }
+
+        // Check limit
+        const currentFiles = item.notes?.files || [];
+        if (currentFiles.length >= MAX_FILES) {
+            setToastMessage(`Maximum ${MAX_FILES} files allowed`);
+            setTimeout(() => setToastMessage(null), 2000);
+            e.target.value = '';
+            return;
+        }
+
+        try {
+            // Convert to base64
+            const base64 = await fileToBase64(file);
+            
+            // Create file object
+            const taskFile: TaskFile = {
+                id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                name: file.name,
+                size: file.size,
+                type: file.type,
+                data: base64,
+                uploadedAt: Date.now()
+            };
+            
+            // Save to IndexedDB
+            await itemsRepo.update(id, {
+                notes: {
+                    ...item.notes,
+                    files: [...currentFiles, taskFile]
+                }
+            });
+            reloadItems();
+        } catch (error) {
+            console.error('Error processing file:', error);
+            setToastMessage('Failed to add file. Please try again.');
+            setTimeout(() => setToastMessage(null), 2000);
+        } finally {
+            e.target.value = '';
+        }
+    };
+
+    const handleRemoveFile = async (fileId: string) => {
+        if (!item) return;
+        const files = (item.notes?.files || []).filter(f => f.id !== fileId);
+        await itemsRepo.update(id, {
+            notes: {
+                ...item.notes,
+                files: files.length > 0 ? files : undefined
+            }
+        });
+        reloadItems();
+    };
+
+    const handleFilePreview = (file: TaskFile) => {
+        setPreviewingFile(file);
+    };
+
+    // Format file size
+    const formatFileSize = (bytes: number): string => {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    };
+
+    // Get file icon based on type
+    const getFileIcon = (type: string) => {
+        if (type === 'application/pdf') {
+            return (
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="#DC2626" stroke="none">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                </svg>
+            );
+        }
+        if (type.includes('word') || type.includes('document')) {
+            return (
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="#2B579A" stroke="none">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                </svg>
+            );
+        }
+        if (type.includes('excel') || type.includes('spreadsheet')) {
+            return (
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="#217346" stroke="none">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                </svg>
+            );
+        }
+        if (type.startsWith('image/')) {
+            return (
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                </svg>
+            );
+        }
+        return (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+            </svg>
+        );
     };
 
     // Format creation date
@@ -331,59 +442,60 @@ export default function ItemDetailPage() {
 
                     {/* Interval Section Header and Card (only shown when reminder exists) */}
                     {hasReminder && (
-                        <>
-                            {/* Top Card - Clickable Interval Display */}
-                            <button
-                                onClick={() => setIsEditSheetOpen(true)}
-                                className="w-full mt-5 mb-3 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-80"
-                                aria-label="Edit interval"
-                            >
-                                <div className="flex items-start justify-between gap-3">
-                                    <div className="flex-1 min-w-0">
-                                        <p className="text-[24px] font-bold leading-[1.2] text-black dark:text-white mb-2">
-                                            {formatIntervalDisplay()}
-                                        </p>
-                                        {taskStatus && (
-                                            <span
-                                                className={`inline-block px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap ${getStatusPillClass(taskStatus.color)}`}
-                                            >
-                                                {taskStatus.statusText}
-                                            </span>
-                                        )}
-                                    </div>
-                                    <ChevronRight 
-                                        size={20} 
-                                        className="text-[#636366] flex-shrink-0 mt-1"
-                                        style={{ fontWeight: 600 }}
-                                    />
+                        <button
+                            onClick={() => setIsEditSheetOpen(true)}
+                            className="w-full mt-5 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70"
+                            aria-label="Edit interval"
+                        >
+                            {/* Top Row: Interval Text + Chevron */}
+                            <div className="flex items-center justify-between gap-3">
+                                <p className="text-[24px] font-bold leading-[1.2] text-black dark:text-white mb-3">
+                                    {formatIntervalDisplay()}
+                                </p>
+                                <ChevronRight 
+                                    size={20} 
+                                    className="text-[#636366] flex-shrink-0 opacity-50"
+                                    style={{ fontWeight: 600 }}
+                                />
+                            </div>
+
+                            {/* Status Badge */}
+                            {taskStatus && (
+                                <div className="mb-4">
+                                    <span
+                                        className={`inline-block px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap ${getStatusPillClass(taskStatus.color)}`}
+                                    >
+                                        {taskStatus.statusText}
+                                    </span>
                                 </div>
-                            </button>
+                            )}
 
-                            {/* Bottom Card - Date Information */}
-                            <div className="p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color">
-                                <div className="flex justify-between gap-4">
-                                    {/* Last Date Column */}
-                                    <div className="flex flex-col gap-0.5">
-                                        <span className="text-[11px] uppercase tracking-[0.3px] font-medium text-[#999] dark:text-[#666]">
-                                            LAST
-                                        </span>
-                                        <span className="text-[14px] font-normal text-black dark:text-white">
-                                            {lastLog ? formatFooterDate(lastLog.date) : '—'}
-                                        </span>
-                                    </div>
+                            {/* Divider */}
+                            <div className="h-px my-0 bg-[rgba(0,0,0,0.1)] dark:bg-[rgba(255,255,255,0.1)]" />
 
-                                    {/* Due Date Column */}
-                                    <div className="flex flex-col gap-0.5">
-                                        <span className="text-[11px] uppercase tracking-[0.3px] font-medium text-[#999] dark:text-[#666]">
-                                            DUE
-                                        </span>
-                                        <span className="text-[14px] font-normal text-black dark:text-white">
-                                            {item?.reminder?.nextDue ? formatFooterDate(item.reminder.nextDue) : '—'}
-                                        </span>
-                                    </div>
+                            {/* Date Row */}
+                            <div className="flex justify-between gap-4 mt-[14px]">
+                                {/* Last Date Column */}
+                                <div className="flex flex-col gap-0.5">
+                                    <span className="text-[11px] uppercase tracking-[0.3px] font-medium text-[#999] dark:text-[#666]">
+                                        LAST
+                                    </span>
+                                    <span className="text-[14px] font-normal text-black dark:text-white">
+                                        {lastLog ? formatFooterDate(lastLog.date) : '—'}
+                                    </span>
+                                </div>
+
+                                {/* Due Date Column */}
+                                <div className="flex flex-col gap-0.5">
+                                    <span className="text-[11px] uppercase tracking-[0.3px] font-medium text-[#999] dark:text-[#666]">
+                                        DUE
+                                    </span>
+                                    <span className="text-[14px] font-normal text-black dark:text-white">
+                                        {item?.reminder?.nextDue ? formatFooterDate(item.reminder.nextDue) : '—'}
+                                    </span>
                                 </div>
                             </div>
-                        </>
+                        </button>
                     )}
                 </div>
             </header>
@@ -427,7 +539,7 @@ export default function ItemDetailPage() {
                                 fontSize: '15px',
                             }}
                         >
-                            {formatTimeAgo(daysAgo).toLowerCase()}
+                            {daysAgo === 0 ? 'Today' : formatTimeAgo(daysAgo).toLowerCase()}
                         </div>
                     </div>
                 )}
@@ -437,7 +549,7 @@ export default function ItemDetailPage() {
                     {daysAgo === 0 && lastLog ? (
                         <div className="w-full py-[14px] bg-transparent text-text-secondary dark:text-text-secondary rounded-xl text-base font-medium flex items-center justify-center gap-2">
                             <span className="text-2xl text-[#10b981]">✓</span>
-                            Completed today
+                            Completed Today
                         </div>
                     ) : (
                         <button
@@ -458,7 +570,7 @@ export default function ItemDetailPage() {
                         <h3 className="text-xl font-semibold text-black dark:text-white">
                             Details
                         </h3>
-                        {(item.notes?.text || (item.notes?.voiceSummaries && item.notes.voiceSummaries.length > 0) || (item.notes?.photos && item.notes.photos.length > 0)) && (
+                        {(item.notes?.text || (item.notes?.photos && item.notes.photos.length > 0) || (item.notes?.files && item.notes.files.length > 0)) && (
                             <button
                                 onClick={() => setIsEditNotesModalOpen(true)}
                                 className="text-[15px] font-medium text-[#0A84FF]"
@@ -468,7 +580,7 @@ export default function ItemDetailPage() {
                         )}
                     </div>
 
-                    {(item.notes?.text || (item.notes?.voiceSummaries && item.notes.voiceSummaries.length > 0) || (item.notes?.photos && item.notes.photos.length > 0)) ? (
+                    {(item.notes?.text || (item.notes?.photos && item.notes.photos.length > 0) || (item.notes?.files && item.notes.files.length > 0)) ? (
                         /* Notes Content - shown when notes exist */
                         <div className="space-y-3">
                             {/* Text Note Card */}
@@ -493,48 +605,6 @@ export default function ItemDetailPage() {
                                     </p>
                                 </div>
                             )}
-
-                            {/* Voice Summaries */}
-                            {item.notes?.voiceSummaries?.map((summary, index) => (
-                                <div
-                                    key={index}
-                                    className="bg-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.08)]"
-                                    style={{
-                                        borderRadius: '8px',
-                                        padding: '12px'
-                                    }}
-                                >
-                                    <div className="flex gap-[10px] items-start">
-                                        {/* Mic Icon */}
-                                        <svg
-                                            width="18"
-                                            height="18"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="rgba(255, 255, 255, 0.6)"
-                                            strokeWidth="2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            className="flex-shrink-0"
-                                            style={{ marginTop: '2px' }}
-                                        >
-                                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                                            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                                            <line x1="12" y1="19" x2="12" y2="23" />
-                                            <line x1="8" y1="23" x2="16" y2="23" />
-                                        </svg>
-                                        <p
-                                            className="flex-1 text-[rgba(255,255,255,0.85)]"
-                                            style={{
-                                                fontSize: '14px',
-                                                lineHeight: '1.4'
-                                            }}
-                                        >
-                                            {summary}
-                                        </p>
-                                    </div>
-                                </div>
-                            ))}
 
                             {/* Photos Display */}
                             {item.notes?.photos && item.notes.photos.length > 0 && (
@@ -571,6 +641,58 @@ export default function ItemDetailPage() {
                                     </div>
                                 </div>
                             )}
+
+                            {/* Files Display */}
+                            {item.notes?.files && item.notes.files.length > 0 && (
+                                <div style={{ marginTop: '12px' }}>
+                                    <div className="space-y-2">
+                                        {item.notes.files.map((file) => (
+                                            <div
+                                                key={file.id}
+                                                onClick={() => handleFilePreview(file)}
+                                                className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.1)] cursor-pointer hover:opacity-80 transition-opacity"
+                                            >
+                                                <div className="flex-shrink-0">
+                                                    {getFileIcon(file.type)}
+                                                </div>
+                                                <div className="flex-1 min-w-0">
+                                                    <div
+                                                        className="text-[rgba(0,0,0,0.85)] dark:text-[rgba(255,255,255,0.85)] truncate"
+                                                        style={{
+                                                            fontSize: '15px',
+                                                            fontWeight: 500
+                                                        }}
+                                                    >
+                                                        {file.name}
+                                                    </div>
+                                                    <div
+                                                        className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.5)]"
+                                                        style={{
+                                                            fontSize: '13px',
+                                                            marginTop: '2px'
+                                                        }}
+                                                    >
+                                                        {formatFileSize(file.size)}
+                                                    </div>
+                                                </div>
+                                                <svg
+                                                    width="20"
+                                                    height="20"
+                                                    viewBox="0 0 24 24"
+                                                    fill="none"
+                                                    stroke="currentColor"
+                                                    strokeWidth="2"
+                                                    strokeLinecap="round"
+                                                    strokeLinejoin="round"
+                                                    className="text-[rgba(0,0,0,0.4)] dark:text-[rgba(255,255,255,0.4)] flex-shrink-0"
+                                                >
+                                                    <polyline points="9 18 15 12 9 6" />
+                                                </svg>
+                                            </div>
+                                        ))}
+                                    </div>
+                                </div>
+                            )}
                         </div>
                     ) : (
                         /* Action Buttons - shown when no notes */
@@ -590,28 +712,6 @@ export default function ItemDetailPage() {
                                 </svg>
                                 <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">Note</span>
                             </button>
-                            {/* Speak Button */}
-                            <button
-                                onClick={handleSpeakClick}
-                                className="flex-1 flex flex-col items-center p-3 rounded-xl transition-all relative
-                                bg-[rgba(0,0,0,0.02)] border border-[rgba(0,0,0,0.08)]
-                                dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)]
-                                hover:opacity-80 active:scale-[0.98]">
-                                <div className="relative">
-                                    <svg width="24" height="24" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                                        className="stroke-[rgba(0,0,0,0.5)] dark:stroke-[rgba(255,255,255,0.6)]">
-                                        <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                                        <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                                        <line x1="12" y1="19" x2="12" y2="23" />
-                                        <line x1="8" y1="23" x2="16" y2="23" />
-                                    </svg>
-                                    {/* Gold Sparkle */}
-                                    <svg width="12" height="12" viewBox="0 0 24 24" fill="#FFD60A" className="absolute -top-1 -right-1">
-                                        <polygon points="12,2 15,9 22,9 17,14 19,22 12,17 5,22 7,14 2,9 9,9" />
-                                    </svg>
-                                </div>
-                                <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">Speak</span>
-                            </button>
                             {/* Photo Button */}
                             <button
                                 onClick={handlePhotoClick}
@@ -626,6 +726,20 @@ export default function ItemDetailPage() {
                                     <polyline points="21 15 16 10 5 21" />
                                 </svg>
                                 <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">Photo</span>
+                            </button>
+                            {/* File Button */}
+                            <button
+                                onClick={handleFileClick}
+                                className="flex-1 flex flex-col items-center p-3 rounded-xl transition-all
+                                bg-[rgba(0,0,0,0.02)] border border-[rgba(0,0,0,0.08)]
+                                dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)]
+                                hover:opacity-80 active:scale-[0.98]">
+                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
+                                    className="stroke-[rgba(0,0,0,0.5)] dark:stroke-[rgba(255,255,255,0.6)]">
+                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                                    <polyline points="14 2 14 8 20 8" />
+                                </svg>
+                                <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">File</span>
                             </button>
                         </div>
                     )}
@@ -700,41 +814,38 @@ export default function ItemDetailPage() {
                     setToastMessage(message);
                     setTimeout(() => setToastMessage(null), 2000);
                 }}
-                voiceSummaries={item.notes?.voiceSummaries || []}
-                onAddVoiceSummary={handleSpeakClick}
-                onRemoveVoiceSummary={handleRemoveVoiceSummary}
                 photos={item.notes?.photos || []}
                 onAddPhoto={handlePhotoClick}
                 onRemovePhoto={handleRemovePhoto}
+                files={item.notes?.files || []}
+                onAddFile={handleFileClick}
+                onRemoveFile={handleRemoveFile}
             />
 
-            {/* Voice Recording Modal */}
-            <VoiceRecordingModal
-                isOpen={isRecordingModalOpen}
-                onClose={() => {
-                    // Clear auto-stop timeout when closing modal
-                    if (autoStopTimeoutRef.current) {
-                        clearTimeout(autoStopTimeoutRef.current);
-                        autoStopTimeoutRef.current = null;
-                    }
-                    setIsRecordingModalOpen(false);
-                }}
-                onStopRecording={handleStopRecording}
+            {/* Hidden file input for photos */}
+            <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                onChange={handlePhotoSelect}
+                ref={photoInputRef}
+                style={{ display: 'none' }}
             />
 
-            {/* Voice Summary Modal */}
-            <VoiceSummaryModal
-                isOpen={isVoiceSummaryModalOpen}
-                onClose={() => setIsVoiceSummaryModalOpen(false)}
-                initialText={PLACEHOLDER_VOICE_SUMMARY}
-                onSave={handleSaveVoiceSummary}
+            {/* Hidden file input for files */}
+            <input
+                type="file"
+                accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt"
+                onChange={handleFileSelect}
+                ref={fileInputRef}
+                style={{ display: 'none' }}
             />
 
-            {/* Photo Picker Modal */}
-            <PhotoPickerModal
-                isOpen={isPhotoPickerOpen}
-                onClose={() => setIsPhotoPickerOpen(false)}
-                onSelectPhoto={handleSelectPhoto}
+            {/* File Preview Modal */}
+            <FilePreviewModal
+                isOpen={!!previewingFile}
+                onClose={() => setPreviewingFile(null)}
+                file={previewingFile}
             />
         </div>
     );
