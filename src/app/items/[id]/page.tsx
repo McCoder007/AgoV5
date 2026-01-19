@@ -332,17 +332,10 @@ export default function ItemDetailPage() {
                     {/* Interval Section Header and Card (only shown when reminder exists) */}
                     {hasReminder && (
                         <>
-                            {/* Section Header */}
-                            <div className="mb-3">
-                                <h3 className="text-[11px] font-semibold uppercase tracking-[0.5px] text-[#0a84ff]">
-                                    INTERVAL
-                                </h3>
-                            </div>
-
                             {/* Top Card - Clickable Interval Display */}
                             <button
                                 onClick={() => setIsEditSheetOpen(true)}
-                                className="w-full mt-0 mb-3 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-80"
+                                className="w-full mt-5 mb-3 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-80"
                                 aria-label="Edit interval"
                             >
                                 <div className="flex items-start justify-between gap-3">
