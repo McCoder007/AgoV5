@@ -19,10 +19,19 @@ export interface Reminder {
   lastNotified: string | null; // ISO date string or null
 }
 
+export interface TaskFile {
+  id: string;
+  name: string;
+  size: number;
+  type: string;
+  data: string;       // base64
+  uploadedAt: number;
+}
+
 export interface Notes {
   text?: string;
-  voiceSummaries?: Array<string>;
   photos?: Array<string>;
+  files?: Array<TaskFile>;
 }
 
 export interface Item {
