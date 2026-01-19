@@ -389,6 +389,49 @@ export default function ItemDetailPage() {
             </header>
 
             <main className="flex-1 px-5">
+                {/* Last Completed Card - Only for items without interval/reminder */}
+                {!hasReminder && lastLog && (
+                    <div
+                        className="mt-5 mb-4 rounded-xl dark:bg-[rgba(255,255,255,0.05)] bg-[rgba(0,0,0,0.03)]"
+                        style={{ padding: '16px' }}
+                    >
+                        {/* Label */}
+                        <div
+                            className="uppercase dark:text-[rgba(255,255,255,0.5)] text-[rgba(0,0,0,0.5)]"
+                            style={{
+                                fontSize: '13px',
+                                fontWeight: 500,
+                                letterSpacing: '0.5px',
+                                marginBottom: '6px',
+                            }}
+                        >
+                            LAST COMPLETED
+                        </div>
+                        
+                        {/* Date */}
+                        <div
+                            className="dark:text-white text-black"
+                            style={{
+                                fontSize: '20px',
+                                fontWeight: 600,
+                                marginBottom: '4px',
+                            }}
+                        >
+                            {formatFooterDate(lastLog.date)}
+                        </div>
+                        
+                        {/* Relative time */}
+                        <div
+                            className="dark:text-[rgba(255,255,255,0.6)] text-[rgba(0,0,0,0.6)]"
+                            style={{
+                                fontSize: '15px',
+                            }}
+                        >
+                            {formatTimeAgo(daysAgo).toLowerCase()}
+                        </div>
+                    </div>
+                )}
+
                 {/* Action Button */}
                 <section className="pt-6 pb-0">
                     {daysAgo === 0 && lastLog ? (
