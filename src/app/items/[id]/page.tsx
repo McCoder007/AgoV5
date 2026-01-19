@@ -31,6 +31,11 @@ const FilePreviewModal = dynamic(
     { ssr: false }
 );
 
+const PhotoPickerModal = dynamic(
+    () => import('@/components/PhotoPickerModal').then(m => ({ default: m.PhotoPickerModal })),
+    { ssr: false }
+);
+
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { itemService } from '@/lib/storage/itemService';
@@ -54,9 +59,11 @@ export default function ItemDetailPage() {
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
     const [isEditNotesModalOpen, setIsEditNotesModalOpen] = useState(false);
     const [previewingFile, setPreviewingFile] = useState<TaskFile | null>(null);
+    const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false);
 
     // Refs for file inputs
     const photoInputRef = useRef<HTMLInputElement>(null);
+    const photoLibraryInputRef = useRef<HTMLInputElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
     // Max photos and files per task
@@ -162,7 +169,16 @@ export default function ItemDetailPage() {
             setTimeout(() => setToastMessage(null), 2000);
             return;
         }
-        photoInputRef.current?.click();
+        setIsPhotoPickerOpen(true);
+    };
+
+    const handlePhotoPickerSelect = (source: 'camera' | 'library') => {
+        setIsPhotoPickerOpen(false);
+        if (source === 'camera') {
+            photoInputRef.current?.click();
+        } else {
+            photoLibraryInputRef.current?.click();
+        }
     };
 
     const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -822,13 +838,22 @@ export default function ItemDetailPage() {
                 onRemoveFile={handleRemoveFile}
             />
 
-            {/* Hidden file input for photos */}
+            {/* Hidden file input for photos - camera */}
             <input
                 type="file"
                 accept="image/*"
                 capture="environment"
                 onChange={handlePhotoSelect}
                 ref={photoInputRef}
+                style={{ display: 'none' }}
+            />
+
+            {/* Hidden file input for photos - library */}
+            <input
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoSelect}
+                ref={photoLibraryInputRef}
                 style={{ display: 'none' }}
             />
 
@@ -846,6 +871,13 @@ export default function ItemDetailPage() {
                 isOpen={!!previewingFile}
                 onClose={() => setPreviewingFile(null)}
                 file={previewingFile}
+            />
+
+            {/* Photo Picker Modal */}
+            <PhotoPickerModal
+                isOpen={isPhotoPickerOpen}
+                onClose={() => setIsPhotoPickerOpen(false)}
+                onSelectPhoto={handlePhotoPickerSelect}
             />
         </div>
     );
