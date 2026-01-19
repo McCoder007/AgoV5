@@ -188,3 +188,90 @@ export async function clearDatabase(): Promise<void> {
         };
     });
 }
+
+/**
+ * Backup data structure
+ */
+export interface BackupData {
+    version: number;
+    exportedAt: string;
+    categories: Category[];
+    items: Item[];
+    logs: LogEntry[];
+    prefs: UserPreferences | undefined;
+}
+
+/**
+ * Export all data from IndexedDB to a backup structure
+ */
+export async function exportAllData(): Promise<BackupData> {
+    const db = await getDB();
+    
+    const [categories, items, logs, prefs] = await Promise.all([
+        db.getAll('categories'),
+        db.getAll('items'),
+        db.getAll('logs'),
+        db.get('prefs', 'settings'),
+    ]);
+
+    return {
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        categories,
+        items,
+        logs,
+        prefs,
+    };
+}
+
+/**
+ * Import data from backup structure into IndexedDB
+ * This will replace all existing data
+ */
+export async function importAllData(data: BackupData): Promise<void> {
+    // Validate backup structure
+    if (!data.version || typeof data.version !== 'number') {
+        throw new Error('Invalid backup file: missing or invalid version');
+    }
+    if (!Array.isArray(data.categories)) {
+        throw new Error('Invalid backup file: missing or invalid categories');
+    }
+    if (!Array.isArray(data.items)) {
+        throw new Error('Invalid backup file: missing or invalid items');
+    }
+    if (!Array.isArray(data.logs)) {
+        throw new Error('Invalid backup file: missing or invalid logs');
+    }
+
+    const db = await getDB();
+    const tx = db.transaction(['categories', 'items', 'logs', 'prefs'], 'readwrite');
+
+    // Clear all stores
+    await Promise.all([
+        tx.objectStore('categories').clear(),
+        tx.objectStore('items').clear(),
+        tx.objectStore('logs').clear(),
+    ]);
+
+    // Restore categories
+    for (const category of data.categories) {
+        await tx.objectStore('categories').put(category);
+    }
+
+    // Restore items
+    for (const item of data.items) {
+        await tx.objectStore('items').put(item);
+    }
+
+    // Restore logs
+    for (const log of data.logs) {
+        await tx.objectStore('logs').put(log);
+    }
+
+    // Restore preferences if present
+    if (data.prefs) {
+        await tx.objectStore('prefs').put(data.prefs, 'settings');
+    }
+
+    await tx.done;
+}

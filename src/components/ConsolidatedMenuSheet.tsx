@@ -9,6 +9,7 @@ import clsx from 'clsx';
 import { AppearanceSheet } from './AppearanceSheet';
 import { CategoryManagementSheet } from './CategoryManagementSheet';
 import { ClearDataDialog } from './ClearDataDialog';
+import { BackupRestoreSheet } from './BackupRestoreSheet';
 import { ToggleSwitch } from './ToggleSwitch';
 
 export type SortMethod = 'recently-done' | 'oldest-first' | 'alphabetical' | 'never-done';
@@ -73,6 +74,7 @@ export function ConsolidatedMenuSheet({
     // Sub-sheet states
     const [isAppearanceOpen, setIsAppearanceOpen] = useState(false);
     const [isCategoryManagementOpen, setIsCategoryManagementOpen] = useState(false);
+    const [isBackupRestoreOpen, setIsBackupRestoreOpen] = useState(false);
     const [isClearDialogOpen, setIsClearDialogOpen] = useState(false);
 
     const sheetRef = useRef<HTMLDivElement>(null);
@@ -536,6 +538,18 @@ export function ConsolidatedMenuSheet({
                         </button>
 
                         <button
+                            onClick={() => setIsBackupRestoreOpen(true)}
+                            className="py-4 px-5 flex justify-between items-center transition-all cursor-pointer text-left"
+                            style={{
+                                borderTop: `1px solid ${isDarkMode ? '#38383a' : '#e5e5ea'}`,
+                                color: isDarkMode ? '#ffffff' : '#000000',
+                            }}
+                        >
+                            <span className="text-base font-normal">Backup & Restore</span>
+                            <ChevronRight size={20} style={{ color: '#8e8e93' }} />
+                        </button>
+
+                        <button
                             onClick={() => setIsClearDialogOpen(true)}
                             className="py-4 px-5 flex justify-between items-center transition-all cursor-pointer text-left"
                             style={{
@@ -564,6 +578,11 @@ export function ConsolidatedMenuSheet({
                 categories={categories}
                 onCategoryChange={onCategoryCreated}
                 items={items}
+            />
+
+            <BackupRestoreSheet
+                isOpen={isBackupRestoreOpen}
+                onClose={() => setIsBackupRestoreOpen(false)}
             />
 
             <ClearDataDialog
