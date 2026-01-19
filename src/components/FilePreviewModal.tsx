@@ -138,7 +138,7 @@ export function FilePreviewModal({ isOpen, onClose, file }: FilePreviewModalProp
             const blob = base64ToBlob(file.data, file.type);
             const fileObj = new File([blob], file.name, { type: file.type });
             
-            if (navigator.share && navigator.canShare({ files: [fileObj] })) {
+            if ('share' in navigator && navigator.share && navigator.canShare({ files: [fileObj] })) {
                 await navigator.share({
                     files: [fileObj],
                     title: file.name,
@@ -245,7 +245,7 @@ export function FilePreviewModal({ isOpen, onClose, file }: FilePreviewModalProp
                     
                     <div className="flex items-center gap-2">
                         {/* Share Button */}
-                        {navigator.share && (
+                        {'share' in navigator && (
                             <button
                                 onClick={handleShare}
                                 className="flex items-center justify-center min-w-[44px] min-h-[44px] bg-[rgba(0,0,0,0.05)] dark:bg-[rgba(255,255,255,0.1)] hover:opacity-80 transition-opacity rounded-full"
