@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import clsx from 'clsx';
+import { TaskFile } from '@/lib/types';
 
 interface EditNotesModalProps {
     isOpen: boolean;
@@ -9,15 +10,15 @@ interface EditNotesModalProps {
     initialText?: string;
     onSave: (text: string) => Promise<void>;
     onShowToast: (message: string) => void;
-    voiceSummaries?: string[];
-    onAddVoiceSummary: () => void;
-    onRemoveVoiceSummary: (index: number) => Promise<void>;
     photos?: string[];
     onAddPhoto: () => void;
     onRemovePhoto: (index: number) => Promise<void>;
+    files?: TaskFile[];
+    onAddFile: () => void;
+    onRemoveFile: (fileId: string) => Promise<void>;
 }
 
-export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onShowToast, voiceSummaries = [], onAddVoiceSummary, onRemoveVoiceSummary, photos = [], onAddPhoto, onRemovePhoto }: EditNotesModalProps) {
+export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onShowToast, photos = [], onAddPhoto, onRemovePhoto, files = [], onAddFile, onRemoveFile }: EditNotesModalProps) {
     const [noteText, setNoteText] = useState(initialText);
     const [saving, setSaving] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
@@ -82,14 +83,64 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
         onClose();
     };
 
-    const handleVoiceSummaryClick = () => {
-        onClose(); // Close this modal first
-        onAddVoiceSummary(); // Then open the recording modal
-    };
-
     const handlePhotoClick = () => {
         onClose(); // Close this modal first
         onAddPhoto(); // Then open the photo picker
+    };
+
+    const handleFileClick = () => {
+        onClose(); // Close this modal first
+        onAddFile(); // Then open the file picker
+    };
+
+    // Format file size
+    const formatFileSize = (bytes: number): string => {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    };
+
+    // Get file icon based on type
+    const getFileIcon = (type: string) => {
+        if (type === 'application/pdf') {
+            return (
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="#DC2626" stroke="none">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                </svg>
+            );
+        }
+        if (type.includes('word') || type.includes('document')) {
+            return (
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="#2B579A" stroke="none">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                </svg>
+            );
+        }
+        if (type.includes('excel') || type.includes('spreadsheet')) {
+            return (
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="#217346" stroke="none">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                </svg>
+            );
+        }
+        if (type.startsWith('image/')) {
+            return (
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                    <circle cx="8.5" cy="8.5" r="1.5" />
+                    <polyline points="21 15 16 10 5 21" />
+                </svg>
+            );
+        }
+        return (
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                <polyline points="14 2 14 8 20 8" />
+            </svg>
+        );
     };
 
     return (
@@ -156,7 +207,7 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                             fontWeight: 700
                         }}
                     >
-                        Edit Notes
+                        Edit Details
                     </h2>
                     <button
                         onClick={onClose}
@@ -227,156 +278,6 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                         />
                     </div>
 
-                    {/* Voice Summaries Section */}
-                    <div style={{ marginBottom: '20px' }}>
-                        {/* Label with AI Badge */}
-                        <div className="flex items-center gap-2" style={{ marginBottom: '8px' }}>
-                            <span
-                                className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
-                                style={{
-                                    fontSize: '13px',
-                                    fontWeight: 500,
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.5px'
-                                }}
-                            >
-                                Voice Summaries
-                            </span>
-                            <span
-                                style={{
-                                    fontSize: '10px',
-                                    fontWeight: 600,
-                                    color: '#000000',
-                                    backgroundColor: '#FFD60A',
-                                    padding: '3px 7px',
-                                    borderRadius: '4px',
-                                    textTransform: 'uppercase',
-                                    letterSpacing: '0.3px'
-                                }}
-                            >
-                                AI
-                            </span>
-                        </div>
-
-                        {/* Existing Voice Summaries */}
-                        {voiceSummaries.length > 0 && (
-                            <div className="space-y-2" style={{ marginBottom: '12px' }}>
-                                {voiceSummaries.map((summary, index) => (
-                                    <div
-                                        key={index}
-                                        className="flex items-start gap-[10px] bg-[rgba(255,255,255,0.08)] dark:bg-[rgba(255,255,255,0.08)]"
-                                        style={{
-                                            borderRadius: '8px',
-                                            padding: '12px'
-                                        }}
-                                    >
-                                        {/* Mic Icon */}
-                                        <svg
-                                            width="18"
-                                            height="18"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="rgba(255, 255, 255, 0.6)"
-                                            strokeWidth="2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            className="flex-shrink-0"
-                                            style={{ marginTop: '2px' }}
-                                        >
-                                            <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                                            <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                                            <line x1="12" y1="19" x2="12" y2="23" />
-                                            <line x1="8" y1="23" x2="16" y2="23" />
-                                        </svg>
-                                        {/* Summary Text */}
-                                        <p
-                                            className="flex-1 text-[rgba(255,255,255,0.85)]"
-                                            style={{
-                                                fontSize: '14px',
-                                                lineHeight: '1.4'
-                                            }}
-                                        >
-                                            {summary}
-                                        </p>
-                                        {/* Remove Button */}
-                                        <button
-                                            onClick={() => onRemoveVoiceSummary(index)}
-                                            className="flex items-center justify-center flex-shrink-0 bg-[rgba(255,255,255,0.1)] hover:opacity-80 transition-opacity"
-                                            style={{
-                                                width: '24px',
-                                                height: '24px',
-                                                borderRadius: '50%'
-                                            }}
-                                            aria-label="Remove voice summary"
-                                        >
-                                            <svg
-                                                width="12"
-                                                height="12"
-                                                viewBox="0 0 24 24"
-                                                fill="none"
-                                                stroke="currentColor"
-                                                strokeWidth="2"
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                                className="text-[rgba(255,255,255,0.6)]"
-                                            >
-                                                <line x1="18" y1="6" x2="6" y2="18" />
-                                                <line x1="6" y1="6" x2="18" y2="18" />
-                                            </svg>
-                                        </button>
-                                    </div>
-                                ))}
-                            </div>
-                        )}
-
-                        {/* Add Voice Summary Button */}
-                        <button
-                            onClick={handleVoiceSummaryClick}
-                            className="w-full flex items-center justify-center gap-2 transition-opacity hover:opacity-80 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-dashed border-[rgba(0,0,0,0.15)] dark:border-[rgba(255,255,255,0.2)]"
-                            style={{
-                                padding: '12px',
-                                borderRadius: '8px'
-                            }}
-                        >
-                            {/* Mic Icon */}
-                            <svg
-                                width="16"
-                                height="16"
-                                viewBox="0 0 24 24"
-                                fill="none"
-                                stroke="#0A84FF"
-                                strokeWidth="2"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                            >
-                                <path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z" />
-                                <path d="M19 10v2a7 7 0 0 1-14 0v-2" />
-                                <line x1="12" y1="19" x2="12" y2="23" />
-                                <line x1="8" y1="23" x2="16" y2="23" />
-                            </svg>
-                            <span
-                                style={{
-                                    fontSize: '14px',
-                                    fontWeight: 500,
-                                    color: '#0A84FF'
-                                }}
-                            >
-                                + Add Voice Summary
-                            </span>
-                        </button>
-
-                        {/* Helper Text */}
-                        <p
-                            className="text-[rgba(0,0,0,0.4)] dark:text-[rgba(255,255,255,0.5)]"
-                            style={{
-                                fontSize: '13px',
-                                marginTop: '8px'
-                            }}
-                        >
-                            AI will summarize what you say into text
-                        </p>
-                    </div>
-
                     {/* Photos Section */}
                     <div style={{ marginBottom: '20px' }}>
                         <label
@@ -420,23 +321,24 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                                             objectFit: 'cover'
                                         }}
                                     />
-                                    {/* Remove Button Overlay */}
+                                    {/* Remove Button Overlay - 44x44px touch target */}
                                     <button
                                         onClick={() => onRemovePhoto(index)}
                                         className="absolute flex items-center justify-center hover:opacity-80 transition-opacity"
                                         style={{
-                                            top: '4px',
-                                            right: '4px',
-                                            width: '24px',
-                                            height: '24px',
-                                            borderRadius: '50%',
-                                            backgroundColor: 'rgba(0, 0, 0, 0.7)'
+                                            top: '0',
+                                            right: '0',
+                                            width: '44px',
+                                            height: '44px',
+                                            borderRadius: '0 8px 0 8px',
+                                            backgroundColor: 'rgba(0, 0, 0, 0.7)',
+                                            padding: '10px'
                                         }}
                                         aria-label="Remove photo"
                                     >
                                         <svg
-                                            width="12"
-                                            height="12"
+                                            width="16"
+                                            height="16"
                                             viewBox="0 0 24 24"
                                             fill="none"
                                             stroke="white"
@@ -475,6 +377,111 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                                         <line x1="12" y1="5" x2="12" y2="19" />
                                         <line x1="5" y1="12" x2="19" y2="12" />
                                     </svg>
+                                </button>
+                            )}
+                        </div>
+                    </div>
+
+                    {/* Files Section */}
+                    <div style={{ marginBottom: '20px' }}>
+                        <label
+                            className="block text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
+                            style={{
+                                fontSize: '13px',
+                                fontWeight: 500,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.5px',
+                                marginBottom: '8px'
+                            }}
+                        >
+                            Files
+                        </label>
+
+                        {/* Files List */}
+                        <div className="space-y-2">
+                            {files.map((file) => (
+                                <div
+                                    key={file.id}
+                                    className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.1)]"
+                                >
+                                    <div className="flex-shrink-0">
+                                        {getFileIcon(file.type)}
+                                    </div>
+                                    <div className="flex-1 min-w-0">
+                                        <div
+                                            className="text-[rgba(0,0,0,0.85)] dark:text-[rgba(255,255,255,0.85)] truncate"
+                                            style={{
+                                                fontSize: '15px',
+                                                fontWeight: 500
+                                            }}
+                                        >
+                                            {file.name}
+                                        </div>
+                                        <div
+                                            className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.5)]"
+                                            style={{
+                                                fontSize: '13px',
+                                                marginTop: '2px'
+                                            }}
+                                        >
+                                            {formatFileSize(file.size)}
+                                        </div>
+                                    </div>
+                                    <button
+                                        onClick={() => onRemoveFile(file.id)}
+                                        className="flex items-center justify-center min-w-[44px] min-h-[44px] bg-[rgba(255,0,0,0.1)] hover:opacity-80 transition-opacity rounded-full flex-shrink-0"
+                                        aria-label="Remove file"
+                                    >
+                                        <svg
+                                            width="16"
+                                            height="16"
+                                            viewBox="0 0 24 24"
+                                            fill="none"
+                                            stroke="currentColor"
+                                            strokeWidth="2"
+                                            strokeLinecap="round"
+                                            strokeLinejoin="round"
+                                            className="text-red-500"
+                                        >
+                                            <line x1="18" y1="6" x2="6" y2="18" />
+                                            <line x1="6" y1="6" x2="18" y2="18" />
+                                        </svg>
+                                    </button>
+                                </div>
+                            ))}
+
+                            {/* Add File Button - only show if under limit */}
+                            {files.length < 3 && (
+                                <button
+                                    onClick={onAddFile}
+                                    className="w-full flex items-center justify-center gap-2 transition-opacity hover:opacity-80 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-dashed border-[rgba(0,0,0,0.15)] dark:border-[rgba(255,255,255,0.2)]"
+                                    style={{
+                                        padding: '12px',
+                                        borderRadius: '8px'
+                                    }}
+                                >
+                                    <svg
+                                        width="16"
+                                        height="16"
+                                        viewBox="0 0 24 24"
+                                        fill="none"
+                                        stroke="#0A84FF"
+                                        strokeWidth="2"
+                                        strokeLinecap="round"
+                                        strokeLinejoin="round"
+                                    >
+                                        <line x1="12" y1="5" x2="12" y2="19" />
+                                        <line x1="5" y1="12" x2="19" y2="12" />
+                                    </svg>
+                                    <span
+                                        style={{
+                                            fontSize: '14px',
+                                            fontWeight: 500,
+                                            color: '#0A84FF'
+                                        }}
+                                    >
+                                        + Add File
+                                    </span>
                                 </button>
                             )}
                         </div>
