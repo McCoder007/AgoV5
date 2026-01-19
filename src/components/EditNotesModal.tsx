@@ -480,7 +480,7 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                                             color: '#0A84FF'
                                         }}
                                     >
-                                        + Add File
+                                        Add File
                                     </span>
                                 </button>
                             )}
