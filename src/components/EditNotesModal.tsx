@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import clsx from 'clsx';
+import { Mic } from 'lucide-react';
 import { TaskFile } from '@/lib/types';
 
 interface EditNotesModalProps {
@@ -85,6 +86,10 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
     const handleAddPhotosAndFiles = () => {
         onClose(); // Close this modal first
         onAddPhotosAndFiles(); // Then open the combined file picker
+    };
+
+    const handleVoiceNote = () => {
+        onShowToast('Coming soon');
     };
 
     // Format file size
@@ -234,19 +239,44 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                 <div className="flex-1 overflow-y-auto">
                     {/* Note Section */}
                     <div style={{ marginBottom: '20px' }}>
-                        <label
-                            htmlFor="note-textarea"
-                            className="block text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
-                            style={{
-                                fontSize: '13px',
-                                fontWeight: 500,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px',
-                                marginBottom: '8px'
-                            }}
-                        >
-                            Note
-                        </label>
+                        <div className="flex items-center justify-between" style={{ marginBottom: '8px' }}>
+                            <label
+                                htmlFor="note-textarea"
+                                className="block text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
+                                style={{
+                                    fontSize: '13px',
+                                    fontWeight: 500,
+                                    textTransform: 'uppercase',
+                                    letterSpacing: '0.5px'
+                                }}
+                            >
+                                Note
+                            </label>
+                            <button
+                                onClick={handleVoiceNote}
+                                className="flex items-center justify-center transition-all active:scale-95"
+                                style={{
+                                    width: '36px',
+                                    height: '36px',
+                                    borderRadius: '50%',
+                                    backgroundColor: '#007AFF',
+                                    border: 'none',
+                                    cursor: 'pointer'
+                                }}
+                                onMouseDown={(e) => {
+                                    e.currentTarget.style.backgroundColor = '#0051D5';
+                                }}
+                                onMouseUp={(e) => {
+                                    e.currentTarget.style.backgroundColor = '#007AFF';
+                                }}
+                                onMouseLeave={(e) => {
+                                    e.currentTarget.style.backgroundColor = '#007AFF';
+                                }}
+                                aria-label="Record voice note"
+                            >
+                                <Mic size={16} color="#fff" />
+                            </button>
+                        </div>
 
                         <textarea
                             ref={textareaRef}
