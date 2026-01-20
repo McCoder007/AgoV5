@@ -598,184 +598,209 @@ export default function ItemDetailPage() {
                     </div>
                 )}
 
-                {/* Notes Card */}
-                {item.notes?.text && (
-                    <section className="pt-6">
-                        <button
-                            onClick={() => setIsEditNotesModalOpen(true)}
-                            className="w-full text-left"
-                            style={{
-                                background: 'var(--bg-secondary)',
-                                borderRadius: '12px',
-                                padding: '16px',
-                                boxShadow: '0 1px 3px var(--shadow)',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            {/* Header */}
-                            <div className="flex items-center justify-between mb-3">
-                                <h3
-                                    style={{
-                                        fontSize: '20px',
-                                        fontWeight: 600,
-                                        color: 'var(--text-primary)'
-                                    }}
-                                >
-                                    Notes
-                                </h3>
-                                <ChevronRight
-                                    size={18}
-                                    style={{
-                                        color: 'var(--text-tertiary)'
-                                    }}
-                                />
-                            </div>
-                            {/* Content */}
-                            <p
+                {/* Combined Notes & Attachments Card */}
+                {(() => {
+                    const hasPhotos = item.notes?.photos && item.notes.photos.length > 0;
+                    const hasFiles = item.notes?.files && item.notes.files.length > 0;
+                    const hasAttachments = hasPhotos || hasFiles;
+                    const hasText = !!item.notes?.text;
+
+                    if (!hasText && !hasAttachments) return null;
+
+                    return (
+                        <section className="pt-6">
+                            <button
+                                onClick={() => setIsEditNotesModalOpen(true)}
+                                className="w-full text-left"
                                 style={{
-                                    fontSize: '16px',
-                                    lineHeight: '1.5',
-                                    color: 'var(--text-primary)',
-                                    whiteSpace: 'pre-wrap',
-                                    wordWrap: 'break-word'
+                                    background: 'var(--bg-secondary)',
+                                    borderRadius: '12px',
+                                    padding: '16px',
+                                    boxShadow: '0 1px 3px var(--shadow)',
+                                    cursor: 'pointer'
                                 }}
                             >
-                                {item.notes.text}
-                            </p>
-                        </button>
-                    </section>
-                )}
-
-                {/* Attachments Card */}
-                {((item.notes?.photos && item.notes.photos.length > 0) || (item.notes?.files && item.notes.files.length > 0)) && (
-                    <section className={item.notes?.text ? "pt-4" : "pt-6"}>
-                        <button
-                            onClick={() => setIsEditNotesModalOpen(true)}
-                            className="w-full text-left"
-                            style={{
-                                background: 'var(--bg-secondary)',
-                                borderRadius: '12px',
-                                padding: '16px',
-                                boxShadow: '0 1px 3px var(--shadow)',
-                                cursor: 'pointer'
-                            }}
-                        >
-                            {/* Header */}
-                            <div className="flex items-center justify-between mb-3">
-                                <h3
-                                    style={{
-                                        fontSize: '20px',
-                                        fontWeight: 600,
-                                        color: 'var(--text-primary)'
-                                    }}
-                                >
-                                    Attachments
-                                </h3>
-                                <ChevronRight
-                                    size={18}
-                                    style={{
-                                        color: 'var(--text-tertiary)'
-                                    }}
-                                />
-                            </div>
-
-                            {/* Photo Grid */}
-                            {item.notes?.photos && item.notes.photos.length > 0 && (
-                                <div
-                                    style={{
-                                        display: 'grid',
-                                        gridTemplateColumns: 'repeat(3, 1fr)',
-                                        gap: '8px',
-                                        marginBottom: item.notes?.files && item.notes.files.length > 0 ? '12px' : '0'
-                                    }}
-                                >
-                                    {item.notes.photos.map((photo, index) => (
-                                        <div
-                                            key={index}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handlePhotoPreview(photo, index);
-                                            }}
-                                            style={{
-                                                aspectRatio: '1',
-                                                borderRadius: '8px',
-                                                background: 'var(--bg-tertiary)',
-                                                overflow: 'hidden',
-                                                cursor: 'pointer'
-                                            }}
-                                        >
-                                            <img
-                                                src={photo}
-                                                alt={`Photo ${index + 1}`}
+                                {/* Notes Section */}
+                                {hasText ? (
+                                    <>
+                                        {/* Header */}
+                                        <div className="flex items-center justify-between mb-3">
+                                            <h3
                                                 style={{
-                                                    width: '100%',
-                                                    height: '100%',
-                                                    objectFit: 'cover'
+                                                    fontSize: '20px',
+                                                    fontWeight: 600,
+                                                    color: 'var(--text-primary)'
                                                 }}
-                                            />
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-
-                            {/* Files List */}
-                            {item.notes?.files && item.notes.files.length > 0 && (
-                                <div className="space-y-2">
-                                    {item.notes.files.map((file) => (
-                                        <div
-                                            key={file.id}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleFilePreview(file);
-                                            }}
-                                            className="flex items-center gap-3"
-                                            style={{
-                                                padding: '12px',
-                                                background: 'var(--bg-tertiary)',
-                                                borderRadius: '8px',
-                                                cursor: 'pointer'
-                                            }}
-                                        >
-                                            <div className="flex-shrink-0">
-                                                {getFileIcon(file.type)}
-                                            </div>
-                                            <div className="flex-1 min-w-0">
-                                                <div
-                                                    style={{
-                                                        fontSize: '15px',
-                                                        fontWeight: 500,
-                                                        color: 'var(--text-primary)',
-                                                        overflow: 'hidden',
-                                                        textOverflow: 'ellipsis',
-                                                        whiteSpace: 'nowrap'
-                                                    }}
-                                                >
-                                                    {file.name}
-                                                </div>
-                                                <div
-                                                    style={{
-                                                        fontSize: '13px',
-                                                        color: 'var(--text-secondary)',
-                                                        marginTop: '2px'
-                                                    }}
-                                                >
-                                                    {formatFileSize(file.size)}
-                                                </div>
-                                            </div>
+                                            >
+                                                Notes
+                                            </h3>
                                             <ChevronRight
                                                 size={18}
                                                 style={{
-                                                    color: 'var(--text-tertiary)',
-                                                    flexShrink: 0
+                                                    color: 'var(--text-tertiary)'
                                                 }}
                                             />
                                         </div>
-                                    ))}
-                                </div>
-                            )}
-                        </button>
-                    </section>
-                )}
+                                        {/* Content */}
+                                        <p
+                                            style={{
+                                                fontSize: '16px',
+                                                lineHeight: '1.5',
+                                                color: 'var(--text-primary)',
+                                                whiteSpace: 'pre-wrap',
+                                                wordWrap: 'break-word'
+                                            }}
+                                        >
+                                            {item.notes.text}
+                                        </p>
+                                    </>
+                                ) : hasAttachments ? (
+                                    /* Add Note placeholder when no text but attachments exist */
+                                    <div
+                                        className="flex items-center gap-3 mb-4 p-3 rounded-xl transition-all hover:opacity-80
+                                            bg-[rgba(0,0,0,0.02)] border border-[rgba(0,0,0,0.08)]
+                                            dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)]"
+                                    >
+                                        <Pencil
+                                            size={20}
+                                            className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
+                                            style={{ flexShrink: 0 }}
+                                        />
+                                        <span
+                                            className="text-[15px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]"
+                                        >
+                                            Add a note...
+                                        </span>
+                                    </div>
+                                ) : null}
+
+                                {/* Divider between notes and attachments */}
+                                {hasText && hasAttachments && (
+                                    <div className="h-px my-4 bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.1)]" />
+                                )}
+
+                                {/* Attachments Section */}
+                                {hasAttachments && (
+                                    <>
+                                        {/* Header */}
+                                        <div className="flex items-center justify-between mb-3">
+                                            <h3
+                                                style={{
+                                                    fontSize: '20px',
+                                                    fontWeight: 600,
+                                                    color: 'var(--text-primary)'
+                                                }}
+                                            >
+                                                Attachments
+                                            </h3>
+                                            <ChevronRight
+                                                size={18}
+                                                style={{
+                                                    color: 'var(--text-tertiary)'
+                                                }}
+                                            />
+                                        </div>
+
+                                        {/* Photo Grid */}
+                                        {hasPhotos && (
+                                            <div
+                                                style={{
+                                                    display: 'grid',
+                                                    gridTemplateColumns: 'repeat(3, 1fr)',
+                                                    gap: '8px',
+                                                    marginBottom: hasFiles ? '12px' : '0'
+                                                }}
+                                            >
+                                                {item.notes.photos.map((photo, index) => (
+                                                    <div
+                                                        key={index}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handlePhotoPreview(photo, index);
+                                                        }}
+                                                        style={{
+                                                            aspectRatio: '1',
+                                                            borderRadius: '8px',
+                                                            background: 'var(--bg-tertiary)',
+                                                            overflow: 'hidden',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        <img
+                                                            src={photo}
+                                                            alt={`Photo ${index + 1}`}
+                                                            style={{
+                                                                width: '100%',
+                                                                height: '100%',
+                                                                objectFit: 'cover'
+                                                            }}
+                                                        />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+
+                                        {/* Files List */}
+                                        {hasFiles && (
+                                            <div className="space-y-2">
+                                                {item.notes.files.map((file) => (
+                                                    <div
+                                                        key={file.id}
+                                                        onClick={(e) => {
+                                                            e.stopPropagation();
+                                                            handleFilePreview(file);
+                                                        }}
+                                                        className="flex items-center gap-3"
+                                                        style={{
+                                                            padding: '12px',
+                                                            background: 'var(--bg-tertiary)',
+                                                            borderRadius: '8px',
+                                                            cursor: 'pointer'
+                                                        }}
+                                                    >
+                                                        <div className="flex-shrink-0">
+                                                            {getFileIcon(file.type)}
+                                                        </div>
+                                                        <div className="flex-1 min-w-0">
+                                                            <div
+                                                                style={{
+                                                                    fontSize: '15px',
+                                                                    fontWeight: 500,
+                                                                    color: 'var(--text-primary)',
+                                                                    overflow: 'hidden',
+                                                                    textOverflow: 'ellipsis',
+                                                                    whiteSpace: 'nowrap'
+                                                                }}
+                                                            >
+                                                                {file.name}
+                                                            </div>
+                                                            <div
+                                                                style={{
+                                                                    fontSize: '13px',
+                                                                    color: 'var(--text-secondary)',
+                                                                    marginTop: '2px'
+                                                                }}
+                                                            >
+                                                                {formatFileSize(file.size)}
+                                                            </div>
+                                                        </div>
+                                                        <ChevronRight
+                                                            size={18}
+                                                            style={{
+                                                                color: 'var(--text-tertiary)',
+                                                                flexShrink: 0
+                                                            }}
+                                                        />
+                                                    </div>
+                                                ))}
+                                            </div>
+                                        )}
+                                    </>
+                                )}
+                            </button>
+                        </section>
+                    );
+                })()}
 
                 {/* Empty State - Show action buttons when no notes or attachments */}
                 {!item.notes?.text && (!item.notes?.photos || item.notes.photos.length === 0) && (!item.notes?.files || item.notes.files.length === 0) && (
