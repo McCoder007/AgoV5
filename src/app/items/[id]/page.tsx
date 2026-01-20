@@ -40,7 +40,7 @@ import { LogEntry, TaskFile } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import Link from 'next/link';
-import { Pencil, ChevronRight } from 'lucide-react';
+import { Pencil, ChevronRight, RotateCcw, Check } from 'lucide-react';
 
 export default function ItemDetailPage() {
     const { id } = useParams<{ id: string }>();
@@ -131,7 +131,12 @@ export default function ItemDetailPage() {
 
     const handleDone = async () => {
         if (!item) return;
-        await itemService.completeItem(item.id);
+        // If completed today, undo by deleting the last log
+        if (daysAgo === 0 && lastLog) {
+            await itemService.deleteLog(item.id, lastLog.id);
+        } else {
+            await itemService.completeItem(item.id);
+        }
         reloadItems();
         reloadLogsForItem(id);
     };
@@ -502,7 +507,7 @@ export default function ItemDetailPage() {
                 </div>
             </header>
 
-            <main className="flex-1 px-5">
+            <main className="flex-1 px-5 relative">
                 {/* Last Completed Card - Only for items without interval/reminder */}
                 {!hasReminder && lastLog && (
                     <div
@@ -546,160 +551,189 @@ export default function ItemDetailPage() {
                     </div>
                 )}
 
-                {/* Action Button */}
-                <section className="pt-6 pb-0">
-                    {daysAgo === 0 && lastLog ? (
-                        <div className="w-full py-[14px] bg-transparent text-text-secondary dark:text-text-secondary rounded-xl text-base font-medium flex items-center justify-center gap-2">
-                            <span className="text-2xl text-[#10b981]">✓</span>
-                            Completed Today
-                        </div>
-                    ) : (
+                {/* Notes Card */}
+                {item.notes?.text && (
+                    <section className="pt-6">
                         <button
-                            onClick={handleDone}
-                            className="w-full p-[14px] rounded-xl text-base font-semibold transition-all cursor-pointer
-                                bg-[rgba(52,199,89,0.1)] border border-[rgba(52,199,89,0.25)] text-[#28A745]
-                                dark:bg-[rgba(52,199,89,0.15)] dark:border-[rgba(52,199,89,0.3)] dark:text-[#34C759]
-                                hover:opacity-90 active:scale-[0.98]"
+                            onClick={() => setIsEditNotesModalOpen(true)}
+                            className="w-full text-left"
+                            style={{
+                                background: 'var(--bg-secondary)',
+                                borderRadius: '12px',
+                                padding: '16px',
+                                boxShadow: '0 1px 3px var(--shadow)',
+                                cursor: 'pointer'
+                            }}
                         >
-                            Mark Complete
-                        </button>
-                    )}
-                </section>
-
-                {/* Details Section */}
-                <section className="pt-8">
-                    <div className="flex items-center justify-between mb-4">
-                        <h3 className="text-xl font-semibold text-black dark:text-white">
-                            Details
-                        </h3>
-                        {(item.notes?.text || (item.notes?.photos && item.notes.photos.length > 0) || (item.notes?.files && item.notes.files.length > 0)) && (
-                            <button
-                                onClick={() => setIsEditNotesModalOpen(true)}
-                                className="text-[15px] font-medium text-[#0A84FF]"
-                            >
-                                Edit
-                            </button>
-                        )}
-                    </div>
-
-                    {(item.notes?.text || (item.notes?.photos && item.notes.photos.length > 0) || (item.notes?.files && item.notes.files.length > 0)) ? (
-                        /* Notes Content - shown when notes exist */
-                        <div className="space-y-3">
-                            {/* Text Note Card */}
-                            {item.notes?.text && (
-                                <div
-                                    className="bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)]"
+                            {/* Header */}
+                            <div className="flex items-center justify-between mb-3">
+                                <h3
                                     style={{
-                                        borderRadius: '12px',
-                                        padding: '16px'
+                                        fontSize: '20px',
+                                        fontWeight: 600,
+                                        color: 'var(--text-primary)'
                                     }}
                                 >
-                                    <p
-                                        className="text-[rgba(0,0,0,0.85)] dark:text-[rgba(255,255,255,0.85)]"
-                                        style={{
-                                            fontSize: '15px',
-                                            lineHeight: '1.5',
-                                            wordWrap: 'break-word',
-                                            whiteSpace: 'pre-wrap'
-                                        }}
-                                    >
-                                        {item.notes.text}
-                                    </p>
-                                </div>
-                            )}
+                                    Notes
+                                </h3>
+                                <ChevronRight
+                                    size={18}
+                                    style={{
+                                        color: 'var(--text-tertiary)'
+                                    }}
+                                />
+                            </div>
+                            {/* Content */}
+                            <p
+                                style={{
+                                    fontSize: '16px',
+                                    lineHeight: '1.5',
+                                    color: 'var(--text-primary)',
+                                    whiteSpace: 'pre-wrap',
+                                    wordWrap: 'break-word'
+                                }}
+                            >
+                                {item.notes.text}
+                            </p>
+                        </button>
+                    </section>
+                )}
 
-                            {/* Photos Display */}
+                {/* Attachments Card */}
+                {((item.notes?.photos && item.notes.photos.length > 0) || (item.notes?.files && item.notes.files.length > 0)) && (
+                    <section className={item.notes?.text ? "pt-4" : "pt-6"}>
+                        <button
+                            onClick={() => setIsEditNotesModalOpen(true)}
+                            className="w-full text-left"
+                            style={{
+                                background: 'var(--bg-secondary)',
+                                borderRadius: '12px',
+                                padding: '16px',
+                                boxShadow: '0 1px 3px var(--shadow)',
+                                cursor: 'pointer'
+                            }}
+                        >
+                            {/* Header */}
+                            <div className="flex items-center justify-between mb-3">
+                                <h3
+                                    style={{
+                                        fontSize: '20px',
+                                        fontWeight: 600,
+                                        color: 'var(--text-primary)'
+                                    }}
+                                >
+                                    Attachments
+                                </h3>
+                                <ChevronRight
+                                    size={18}
+                                    style={{
+                                        color: 'var(--text-tertiary)'
+                                    }}
+                                />
+                            </div>
+
+                            {/* Photo Grid */}
                             {item.notes?.photos && item.notes.photos.length > 0 && (
-                                <div style={{ marginTop: '12px' }}>
-                                    <div
-                                        style={{
-                                            display: 'grid',
-                                            gridTemplateColumns: 'repeat(3, 1fr)',
-                                            gap: '8px'
-                                        }}
-                                    >
-                                        {item.notes.photos.map((photo, index) => (
-                                            <div
-                                                key={index}
-                                                onClick={() => handlePhotoPreview(photo, index)}
-                                                className="bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(255,255,255,0.1)] cursor-pointer hover:opacity-90 active:scale-[0.98] transition-all"
+                                <div
+                                    style={{
+                                        display: 'grid',
+                                        gridTemplateColumns: 'repeat(3, 1fr)',
+                                        gap: '8px',
+                                        marginBottom: item.notes?.files && item.notes.files.length > 0 ? '12px' : '0'
+                                    }}
+                                >
+                                    {item.notes.photos.map((photo, index) => (
+                                        <div
+                                            key={index}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handlePhotoPreview(photo, index);
+                                            }}
+                                            style={{
+                                                aspectRatio: '1',
+                                                borderRadius: '8px',
+                                                background: 'var(--bg-tertiary)',
+                                                overflow: 'hidden',
+                                                cursor: 'pointer'
+                                            }}
+                                        >
+                                            <img
+                                                src={photo}
+                                                alt={`Photo ${index + 1}`}
                                                 style={{
-                                                    width: '72px',
-                                                    height: '72px',
-                                                    borderRadius: '8px',
-                                                    overflow: 'hidden'
+                                                    width: '100%',
+                                                    height: '100%',
+                                                    objectFit: 'cover'
                                                 }}
-                                            >
-                                                <img
-                                                    src={photo}
-                                                    alt={`Photo ${index + 1}`}
-                                                    style={{
-                                                        width: '100%',
-                                                        height: '100%',
-                                                        objectFit: 'cover'
-                                                    }}
-                                                />
-                                            </div>
-                                        ))}
-                                    </div>
+                                            />
+                                        </div>
+                                    ))}
                                 </div>
                             )}
 
-                            {/* Files Display */}
+                            {/* Files List */}
                             {item.notes?.files && item.notes.files.length > 0 && (
-                                <div style={{ marginTop: '12px' }}>
-                                    <div className="space-y-2">
-                                        {item.notes.files.map((file) => (
-                                            <div
-                                                key={file.id}
-                                                onClick={() => handleFilePreview(file)}
-                                                className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.1)] cursor-pointer hover:opacity-80 transition-opacity"
-                                            >
-                                                <div className="flex-shrink-0">
-                                                    {getFileIcon(file.type)}
-                                                </div>
-                                                <div className="flex-1 min-w-0">
-                                                    <div
-                                                        className="text-[rgba(0,0,0,0.85)] dark:text-[rgba(255,255,255,0.85)] truncate"
-                                                        style={{
-                                                            fontSize: '15px',
-                                                            fontWeight: 500
-                                                        }}
-                                                    >
-                                                        {file.name}
-                                                    </div>
-                                                    <div
-                                                        className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.5)]"
-                                                        style={{
-                                                            fontSize: '13px',
-                                                            marginTop: '2px'
-                                                        }}
-                                                    >
-                                                        {formatFileSize(file.size)}
-                                                    </div>
-                                                </div>
-                                                <svg
-                                                    width="20"
-                                                    height="20"
-                                                    viewBox="0 0 24 24"
-                                                    fill="none"
-                                                    stroke="currentColor"
-                                                    strokeWidth="2"
-                                                    strokeLinecap="round"
-                                                    strokeLinejoin="round"
-                                                    className="text-[rgba(0,0,0,0.4)] dark:text-[rgba(255,255,255,0.4)] flex-shrink-0"
-                                                >
-                                                    <polyline points="9 18 15 12 9 6" />
-                                                </svg>
+                                <div className="space-y-2">
+                                    {item.notes.files.map((file) => (
+                                        <div
+                                            key={file.id}
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleFilePreview(file);
+                                            }}
+                                            className="flex items-center gap-3"
+                                            style={{
+                                                padding: '12px',
+                                                background: 'var(--bg-tertiary)',
+                                                borderRadius: '8px',
+                                                cursor: 'pointer'
+                                            }}
+                                        >
+                                            <div className="flex-shrink-0">
+                                                {getFileIcon(file.type)}
                                             </div>
-                                        ))}
-                                    </div>
+                                            <div className="flex-1 min-w-0">
+                                                <div
+                                                    style={{
+                                                        fontSize: '15px',
+                                                        fontWeight: 500,
+                                                        color: 'var(--text-primary)',
+                                                        overflow: 'hidden',
+                                                        textOverflow: 'ellipsis',
+                                                        whiteSpace: 'nowrap'
+                                                    }}
+                                                >
+                                                    {file.name}
+                                                </div>
+                                                <div
+                                                    style={{
+                                                        fontSize: '13px',
+                                                        color: 'var(--text-secondary)',
+                                                        marginTop: '2px'
+                                                    }}
+                                                >
+                                                    {formatFileSize(file.size)}
+                                                </div>
+                                            </div>
+                                            <ChevronRight
+                                                size={18}
+                                                style={{
+                                                    color: 'var(--text-tertiary)',
+                                                    flexShrink: 0
+                                                }}
+                                            />
+                                        </div>
+                                    ))}
                                 </div>
                             )}
-                        </div>
-                    ) : (
-                        /* Action Buttons - shown when no notes */
-                        <div className="rounded-xl p-4 flex gap-3 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)]">
+                        </button>
+                    </section>
+                )}
+
+                {/* Empty State - Show action buttons when no notes or attachments */}
+                {!item.notes?.text && (!item.notes?.photos || item.notes.photos.length === 0) && (!item.notes?.files || item.notes.files.length === 0) && (
+                    <section className="pt-6">
+                        <div className="rounded-xl p-4 flex gap-3" style={{ background: 'var(--bg-secondary)' }}>
                             {/* Note Button */}
                             <button
                                 onClick={() => setIsNoteModalOpen(true)}
@@ -729,8 +763,8 @@ export default function ItemDetailPage() {
                                 <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">Photos & Files</span>
                             </button>
                         </div>
-                    )}
-                </section>
+                    </section>
+                )}
 
                 {/* Separator */}
                 <div className="h-px my-4 bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.1)]" />
@@ -750,6 +784,55 @@ export default function ItemDetailPage() {
                         <HistoryList logs={logs} onLogUpdate={() => reloadLogsForItem(id)} onLogClick={handleLogClick} />
                     )}
                 </section>
+
+                {/* Floating Action Button (FAB) */}
+                <button
+                    onClick={handleDone}
+                    className="fixed z-10 flex items-center justify-center transition-all cursor-pointer"
+                    style={{
+                        bottom: '24px',
+                        right: '24px',
+                        width: '56px',
+                        height: '56px',
+                        borderRadius: '50%',
+                        background: daysAgo === 0 && lastLog ? 'var(--bg-tertiary)' : 'var(--accent-green)',
+                        boxShadow: daysAgo === 0 && lastLog 
+                            ? '0 4px 12px var(--shadow)' 
+                            : '0 4px 12px rgba(48, 209, 88, 0.4)',
+                        zIndex: 10
+                    }}
+                    onMouseEnter={(e) => {
+                        if (daysAgo !== 0 || !lastLog) {
+                            e.currentTarget.style.transform = 'scale(1.05)';
+                            e.currentTarget.style.boxShadow = '0 6px 16px rgba(48, 209, 88, 0.5)';
+                        }
+                    }}
+                    onMouseLeave={(e) => {
+                        if (daysAgo !== 0 || !lastLog) {
+                            e.currentTarget.style.transform = 'scale(1)';
+                            e.currentTarget.style.boxShadow = '0 4px 12px rgba(48, 209, 88, 0.4)';
+                        }
+                    }}
+                    onMouseDown={(e) => {
+                        e.currentTarget.style.transform = 'scale(0.95)';
+                    }}
+                    onMouseUp={(e) => {
+                        if (daysAgo !== 0 || !lastLog) {
+                            e.currentTarget.style.transform = 'scale(1.05)';
+                        } else {
+                            e.currentTarget.style.transform = 'scale(1)';
+                        }
+                    }}
+                >
+                    {daysAgo === 0 && lastLog ? (
+                        <RotateCcw 
+                            size={28} 
+                            className="text-black dark:text-white"
+                        />
+                    ) : (
+                        <Check size={28} color="white" />
+                    )}
+                </button>
             </main>
 
             {/* Toast */}
