@@ -11,14 +11,13 @@ interface EditNotesModalProps {
     onSave: (text: string) => Promise<void>;
     onShowToast: (message: string) => void;
     photos?: string[];
-    onAddPhoto: () => void;
+    onAddPhotosAndFiles: () => void;
     onRemovePhoto: (index: number) => Promise<void>;
     files?: TaskFile[];
-    onAddFile: () => void;
     onRemoveFile: (fileId: string) => Promise<void>;
 }
 
-export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onShowToast, photos = [], onAddPhoto, onRemovePhoto, files = [], onAddFile, onRemoveFile }: EditNotesModalProps) {
+export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onShowToast, photos = [], onAddPhotosAndFiles, onRemovePhoto, files = [], onRemoveFile }: EditNotesModalProps) {
     const [noteText, setNoteText] = useState(initialText);
     const [saving, setSaving] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
@@ -83,14 +82,9 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
         onClose();
     };
 
-    const handlePhotoClick = () => {
+    const handleAddPhotosAndFiles = () => {
         onClose(); // Close this modal first
-        onAddPhoto(); // Then open the photo picker
-    };
-
-    const handleFileClick = () => {
-        onClose(); // Close this modal first
-        onAddFile(); // Then open the file picker
+        onAddPhotosAndFiles(); // Then open the combined file picker
     };
 
     // Format file size
@@ -356,7 +350,7 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                             {/* Add Photo Button - only show if under limit */}
                             {photos.length < 6 && (
                                 <button
-                                    onClick={handlePhotoClick}
+                                    onClick={handleAddPhotosAndFiles}
                                     className="flex items-center justify-center transition-opacity hover:opacity-80 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border-2 border-dashed border-[rgba(0,0,0,0.15)] dark:border-[rgba(255,255,255,0.2)]"
                                     style={{
                                         aspectRatio: '1 / 1',
@@ -453,7 +447,7 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                             {/* Add File Button - only show if under limit */}
                             {files.length < 3 && (
                                 <button
-                                    onClick={onAddFile}
+                                    onClick={handleAddPhotosAndFiles}
                                     className="w-full flex items-center justify-center gap-2 transition-opacity hover:opacity-80 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-dashed border-[rgba(0,0,0,0.15)] dark:border-[rgba(255,255,255,0.2)]"
                                     style={{
                                         padding: '12px',

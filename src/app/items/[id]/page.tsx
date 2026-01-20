@@ -31,10 +31,6 @@ const FilePreviewModal = dynamic(
     { ssr: false }
 );
 
-const PhotoPickerModal = dynamic(
-    () => import('@/components/PhotoPickerModal').then(m => ({ default: m.PhotoPickerModal })),
-    { ssr: false }
-);
 
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
@@ -59,12 +55,9 @@ export default function ItemDetailPage() {
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
     const [isEditNotesModalOpen, setIsEditNotesModalOpen] = useState(false);
     const [previewingFile, setPreviewingFile] = useState<TaskFile | null>(null);
-    const [isPhotoPickerOpen, setIsPhotoPickerOpen] = useState(false);
 
-    // Refs for file inputs
-    const photoInputRef = useRef<HTMLInputElement>(null);
-    const photoLibraryInputRef = useRef<HTMLInputElement>(null);
-    const fileInputRef = useRef<HTMLInputElement>(null);
+    // Ref for combined photos and files input
+    const photosAndFilesInputRef = useRef<HTMLInputElement>(null);
 
     // Max photos and files per task
     const MAX_PHOTOS = 6;
@@ -161,77 +154,124 @@ export default function ItemDetailPage() {
         reloadItems();
     };
 
-    // Photo handlers
-    const handlePhotoClick = () => {
-        const currentPhotos = item?.notes?.photos || [];
-        if (currentPhotos.length >= MAX_PHOTOS) {
-            setToastMessage(`Maximum ${MAX_PHOTOS} photos allowed`);
-            setTimeout(() => setToastMessage(null), 2000);
-            return;
-        }
-        setIsPhotoPickerOpen(true);
+    // Image file types that should be categorized as photos
+    const IMAGE_TYPES = [
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/heif',
+        'image/heic',
+        'image/webp',
+        'image/gif'
+    ];
+
+    const isImageFile = (file: File) => IMAGE_TYPES.includes(file.type);
+
+    // Combined photos and files handler
+    const handlePhotosAndFilesClick = () => {
+        photosAndFilesInputRef.current?.click();
     };
 
-    const handlePhotoPickerSelect = (source: 'camera' | 'library') => {
-        setIsPhotoPickerOpen(false);
-        if (source === 'camera') {
-            photoInputRef.current?.click();
-        } else {
-            photoLibraryInputRef.current?.click();
-        }
-    };
-
-    const handlePhotoSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file || !item) return;
-
-        // Validate file type
-        if (!file.type.startsWith('image/')) {
-            setToastMessage('Please select an image file');
-            setTimeout(() => setToastMessage(null), 2000);
-            e.target.value = ''; // Reset input
+    const handlePhotosAndFilesSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length || !item) {
+            e.target.value = '';
             return;
         }
 
-        // Validate file size (10MB limit)
-        if (file.size > 10 * 1024 * 1024) {
-            setToastMessage('Photo must be under 10MB');
-            setTimeout(() => setToastMessage(null), 2000);
-            e.target.value = ''; // Reset input
-            return;
-        }
-
-        // Check limit
         const currentPhotos = item.notes?.photos || [];
-        if (currentPhotos.length >= MAX_PHOTOS) {
-            setToastMessage(`Maximum ${MAX_PHOTOS} photos allowed`);
-            setTimeout(() => setToastMessage(null), 2000);
-            e.target.value = ''; // Reset input
-            return;
+        const currentFiles = item.notes?.files || [];
+        const photosToAdd: string[] = [];
+        const filesToAdd: TaskFile[] = [];
+
+        // Process each file
+        for (const file of files) {
+            // Validate file size (10MB limit)
+            if (file.size > 10 * 1024 * 1024) {
+                setToastMessage(`${file.name} must be under 10MB`);
+                setTimeout(() => setToastMessage(null), 2000);
+                continue;
+            }
+
+            if (isImageFile(file)) {
+                // Handle as photo
+                if (currentPhotos.length + photosToAdd.length >= MAX_PHOTOS) {
+                    setToastMessage(`Maximum ${MAX_PHOTOS} photos allowed`);
+                    setTimeout(() => setToastMessage(null), 2000);
+                    continue;
+                }
+
+                try {
+                    // Convert to base64
+                    const base64 = await fileToBase64(file);
+                    
+                    // Compress image (800px max width, 70% quality)
+                    const compressed = await compressImage(base64, 800, 0.7);
+                    photosToAdd.push(compressed);
+                } catch (error) {
+                    console.error('Error processing photo:', error);
+                    setToastMessage(`Failed to add ${file.name}. Please try again.`);
+                    setTimeout(() => setToastMessage(null), 2000);
+                }
+            } else {
+                // Handle as file
+                // Validate file type
+                const allowedTypes = [
+                    'application/pdf',
+                    'application/msword',
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'application/vnd.ms-excel',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'text/plain'
+                ];
+
+                if (!allowedTypes.includes(file.type)) {
+                    setToastMessage(`${file.name} is an unsupported file type.`);
+                    setTimeout(() => setToastMessage(null), 2000);
+                    continue;
+                }
+
+                if (currentFiles.length + filesToAdd.length >= MAX_FILES) {
+                    setToastMessage(`Maximum ${MAX_FILES} files allowed`);
+                    setTimeout(() => setToastMessage(null), 2000);
+                    continue;
+                }
+
+                try {
+                    // Convert to base64
+                    const base64 = await fileToBase64(file);
+                    
+                    // Create file object
+                    const taskFile: TaskFile = {
+                        id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                        name: file.name,
+                        size: file.size,
+                        type: file.type,
+                        data: base64,
+                        uploadedAt: Date.now()
+                    };
+                    filesToAdd.push(taskFile);
+                } catch (error) {
+                    console.error('Error processing file:', error);
+                    setToastMessage(`Failed to add ${file.name}. Please try again.`);
+                    setTimeout(() => setToastMessage(null), 2000);
+                }
+            }
         }
 
-        try {
-            // Convert to base64
-            const base64 = await fileToBase64(file);
-            
-            // Compress image (800px max width, 70% quality)
-            const compressed = await compressImage(base64, 800, 0.7);
-            
-            // Save to IndexedDB
+        // Update item with new photos and files
+        if (photosToAdd.length > 0 || filesToAdd.length > 0) {
             await itemsRepo.update(id, {
                 notes: {
                     ...item.notes,
-                    photos: [...currentPhotos, compressed]
+                    photos: photosToAdd.length > 0 ? [...currentPhotos, ...photosToAdd] : item.notes?.photos,
+                    files: filesToAdd.length > 0 ? [...currentFiles, ...filesToAdd] : item.notes?.files
                 }
             });
             reloadItems();
-        } catch (error) {
-            console.error('Error processing photo:', error);
-            setToastMessage('Failed to add photo. Please try again.');
-            setTimeout(() => setToastMessage(null), 2000);
-        } finally {
-            e.target.value = ''; // Reset input
         }
+
+        e.target.value = ''; // Reset input
     };
 
     const handleRemovePhoto = async (index: number) => {
@@ -247,88 +287,6 @@ export default function ItemDetailPage() {
         reloadItems();
     };
 
-    // File handlers
-    const handleFileClick = () => {
-        const currentFiles = item?.notes?.files || [];
-        if (currentFiles.length >= MAX_FILES) {
-            setToastMessage(`Maximum ${MAX_FILES} files allowed`);
-            setTimeout(() => setToastMessage(null), 2000);
-            return;
-        }
-        fileInputRef.current?.click();
-    };
-
-    const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
-        const file = e.target.files?.[0];
-        if (!file || !item) return;
-
-        // Validate file size (10MB limit)
-        if (file.size > 10 * 1024 * 1024) {
-            setToastMessage('File must be under 10MB');
-            setTimeout(() => setToastMessage(null), 2000);
-            e.target.value = '';
-            return;
-        }
-
-        // Validate file type
-        const allowedTypes = [
-            'application/pdf',
-            'application/msword',
-            'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-            'application/vnd.ms-excel',
-            'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-            'image/jpeg',
-            'image/jpg',
-            'image/png',
-            'text/plain'
-        ];
-
-        if (!allowedTypes.includes(file.type)) {
-            setToastMessage('Unsupported file type. Please use PDF, Word, Excel, images, or text files.');
-            setTimeout(() => setToastMessage(null), 2000);
-            e.target.value = '';
-            return;
-        }
-
-        // Check limit
-        const currentFiles = item.notes?.files || [];
-        if (currentFiles.length >= MAX_FILES) {
-            setToastMessage(`Maximum ${MAX_FILES} files allowed`);
-            setTimeout(() => setToastMessage(null), 2000);
-            e.target.value = '';
-            return;
-        }
-
-        try {
-            // Convert to base64
-            const base64 = await fileToBase64(file);
-            
-            // Create file object
-            const taskFile: TaskFile = {
-                id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
-                name: file.name,
-                size: file.size,
-                type: file.type,
-                data: base64,
-                uploadedAt: Date.now()
-            };
-            
-            // Save to IndexedDB
-            await itemsRepo.update(id, {
-                notes: {
-                    ...item.notes,
-                    files: [...currentFiles, taskFile]
-                }
-            });
-            reloadItems();
-        } catch (error) {
-            console.error('Error processing file:', error);
-            setToastMessage('Failed to add file. Please try again.');
-            setTimeout(() => setToastMessage(null), 2000);
-        } finally {
-            e.target.value = '';
-        }
-    };
 
     const handleRemoveFile = async (fileId: string) => {
         if (!item) return;
@@ -344,6 +302,34 @@ export default function ItemDetailPage() {
 
     const handleFilePreview = (file: TaskFile) => {
         setPreviewingFile(file);
+    };
+
+    const handlePhotoPreview = (photo: string, index: number) => {
+        // Extract mime type from base64 data URL if present
+        let mimeType = 'image/jpeg';
+        if (photo.startsWith('data:')) {
+            const mimeMatch = photo.match(/data:([^;]+)/);
+            if (mimeMatch) {
+                mimeType = mimeMatch[1];
+            }
+        }
+
+        // Estimate file size from base64 string length
+        // Base64 encoding: 4 characters represent 3 bytes
+        const base64Data = photo.includes(',') ? photo.split(',')[1] : photo;
+        const estimatedSize = Math.floor((base64Data.length * 3) / 4);
+
+        // Create TaskFile object from photo
+        const taskFile: TaskFile = {
+            id: `photo_${index}_${Date.now()}`,
+            name: `Photo ${index + 1}.jpg`,
+            size: estimatedSize,
+            type: mimeType,
+            data: photo,
+            uploadedAt: Date.now()
+        };
+
+        setPreviewingFile(taskFile);
     };
 
     // Format file size
@@ -635,7 +621,8 @@ export default function ItemDetailPage() {
                                         {item.notes.photos.map((photo, index) => (
                                             <div
                                                 key={index}
-                                                className="bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(255,255,255,0.1)]"
+                                                onClick={() => handlePhotoPreview(photo, index)}
+                                                className="bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(255,255,255,0.1)] cursor-pointer hover:opacity-90 active:scale-[0.98] transition-all"
                                                 style={{
                                                     width: '72px',
                                                     height: '72px',
@@ -712,7 +699,7 @@ export default function ItemDetailPage() {
                         </div>
                     ) : (
                         /* Action Buttons - shown when no notes */
-                        <div className="rounded-xl p-4 flex gap-2 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)]">
+                        <div className="rounded-xl p-4 flex gap-3 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)]">
                             {/* Note Button */}
                             <button
                                 onClick={() => setIsNoteModalOpen(true)}
@@ -728,34 +715,18 @@ export default function ItemDetailPage() {
                                 </svg>
                                 <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">Note</span>
                             </button>
-                            {/* Photo Button */}
+                            {/* Photos & Files Button */}
                             <button
-                                onClick={handlePhotoClick}
+                                onClick={handlePhotosAndFilesClick}
                                 className="flex-1 flex flex-col items-center p-3 rounded-xl transition-all
                                 bg-[rgba(0,0,0,0.02)] border border-[rgba(0,0,0,0.08)]
                                 dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)]
                                 hover:opacity-80 active:scale-[0.98]">
                                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
                                     className="stroke-[rgba(0,0,0,0.5)] dark:stroke-[rgba(255,255,255,0.6)]">
-                                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                                    <circle cx="8.5" cy="8.5" r="1.5" />
-                                    <polyline points="21 15 16 10 5 21" />
+                                    <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
                                 </svg>
-                                <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">Photo</span>
-                            </button>
-                            {/* File Button */}
-                            <button
-                                onClick={handleFileClick}
-                                className="flex-1 flex flex-col items-center p-3 rounded-xl transition-all
-                                bg-[rgba(0,0,0,0.02)] border border-[rgba(0,0,0,0.08)]
-                                dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)]
-                                hover:opacity-80 active:scale-[0.98]">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                                    className="stroke-[rgba(0,0,0,0.5)] dark:stroke-[rgba(255,255,255,0.6)]">
-                                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                                    <polyline points="14 2 14 8 20 8" />
-                                </svg>
-                                <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">File</span>
+                                <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">Photos & Files</span>
                             </button>
                         </div>
                     )}
@@ -831,38 +802,19 @@ export default function ItemDetailPage() {
                     setTimeout(() => setToastMessage(null), 2000);
                 }}
                 photos={item.notes?.photos || []}
-                onAddPhoto={handlePhotoClick}
+                onAddPhotosAndFiles={handlePhotosAndFilesClick}
                 onRemovePhoto={handleRemovePhoto}
                 files={item.notes?.files || []}
-                onAddFile={handleFileClick}
                 onRemoveFile={handleRemoveFile}
             />
 
-            {/* Hidden file input for photos - camera */}
+            {/* Hidden file input for photos and files */}
             <input
                 type="file"
-                accept="image/*"
-                capture="environment"
-                onChange={handlePhotoSelect}
-                ref={photoInputRef}
-                style={{ display: 'none' }}
-            />
-
-            {/* Hidden file input for photos - library */}
-            <input
-                type="file"
-                accept="image/*"
-                onChange={handlePhotoSelect}
-                ref={photoLibraryInputRef}
-                style={{ display: 'none' }}
-            />
-
-            {/* Hidden file input for files */}
-            <input
-                type="file"
-                accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.txt"
-                onChange={handleFileSelect}
-                ref={fileInputRef}
+                accept="image/*,application/pdf,.pdf,.doc,.docx,.txt"
+                multiple
+                onChange={handlePhotosAndFilesSelect}
+                ref={photosAndFilesInputRef}
                 style={{ display: 'none' }}
             />
 
@@ -873,12 +825,6 @@ export default function ItemDetailPage() {
                 file={previewingFile}
             />
 
-            {/* Photo Picker Modal */}
-            <PhotoPickerModal
-                isOpen={isPhotoPickerOpen}
-                onClose={() => setIsPhotoPickerOpen(false)}
-                onSelectPhoto={handlePhotoPickerSelect}
-            />
         </div>
     );
 }
