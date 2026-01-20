@@ -600,10 +600,13 @@ export default function ItemDetailPage() {
 
                 {/* Combined Notes & Attachments Card */}
                 {(() => {
-                    const hasPhotos = item.notes?.photos && item.notes.photos.length > 0;
-                    const hasFiles = item.notes?.files && item.notes.files.length > 0;
+                    const photos = item.notes?.photos;
+                    const files = item.notes?.files;
+                    const noteText = item.notes?.text;
+                    const hasPhotos = photos && photos.length > 0;
+                    const hasFiles = files && files.length > 0;
                     const hasAttachments = hasPhotos || hasFiles;
-                    const hasText = !!item.notes?.text;
+                    const hasText = !!noteText;
 
                     if (!hasText && !hasAttachments) return null;
 
@@ -651,7 +654,7 @@ export default function ItemDetailPage() {
                                                 wordWrap: 'break-word'
                                             }}
                                         >
-                                            {item.notes.text}
+                                            {noteText}
                                         </p>
                                     </>
                                 ) : hasAttachments ? (
@@ -711,7 +714,7 @@ export default function ItemDetailPage() {
                                                     marginBottom: hasFiles ? '12px' : '0'
                                                 }}
                                             >
-                                                {item.notes.photos.map((photo, index) => (
+                                                {photos?.map((photo, index) => (
                                                     <div
                                                         key={index}
                                                         onClick={(e) => {
@@ -743,7 +746,7 @@ export default function ItemDetailPage() {
                                         {/* Files List */}
                                         {hasFiles && (
                                             <div className="space-y-2">
-                                                {item.notes.files.map((file) => (
+                                                {files?.map((file) => (
                                                     <div
                                                         key={file.id}
                                                         onClick={(e) => {
