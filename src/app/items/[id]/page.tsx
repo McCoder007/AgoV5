@@ -55,6 +55,10 @@ export default function ItemDetailPage() {
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
     const [isEditNotesModalOpen, setIsEditNotesModalOpen] = useState(false);
     const [previewingFile, setPreviewingFile] = useState<TaskFile | null>(null);
+    
+    // Animation states for FAB feedback
+    const [cardPulseAnimation, setCardPulseAnimation] = useState<'none' | 'done' | 'undo'>('none');
+    const [fabBouncing, setFabBouncing] = useState(false);
 
     // Ref for combined photos and files input
     const photosAndFilesInputRef = useRef<HTMLInputElement>(null);
@@ -131,11 +135,22 @@ export default function ItemDetailPage() {
 
     const handleDone = async () => {
         if (!item) return;
+        
+        // Trigger FAB bounce animation
+        setFabBouncing(true);
+        setTimeout(() => setFabBouncing(false), 400);
+        
         // If completed today, undo by deleting the last log
         if (daysAgo === 0 && lastLog) {
             await itemService.deleteLog(item.id, lastLog.id);
+            // Trigger undo animation on card
+            setCardPulseAnimation('undo');
+            setTimeout(() => setCardPulseAnimation('none'), 400);
         } else {
             await itemService.completeItem(item.id);
+            // Trigger success animation on card
+            setCardPulseAnimation('done');
+            setTimeout(() => setCardPulseAnimation('none'), 500);
         }
         reloadItems();
         reloadLogsForItem(id);
@@ -451,7 +466,10 @@ export default function ItemDetailPage() {
                     {hasReminder && (
                         <button
                             onClick={() => setIsEditSheetOpen(true)}
-                            className="w-full mt-5 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70"
+                            className={`w-full mt-5 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70 ${
+                                cardPulseAnimation === 'done' ? 'animate-card-pulse' : 
+                                cardPulseAnimation === 'undo' ? 'animate-card-undo' : ''
+                            }`}
                             aria-label="Edit interval"
                         >
                             {/* Top Row: Interval Text + Chevron */}
@@ -470,7 +488,7 @@ export default function ItemDetailPage() {
                             {taskStatus && (
                                 <div className="mb-4">
                                     <span
-                                        className={`inline-block px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap ${getStatusPillClass(taskStatus.color)}`}
+                                        className={`inline-block px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap status-pill-animated ${getStatusPillClass(taskStatus.color)}`}
                                     >
                                         {taskStatus.statusText}
                                     </span>
@@ -788,7 +806,7 @@ export default function ItemDetailPage() {
                 {/* Floating Action Button (FAB) */}
                 <button
                     onClick={handleDone}
-                    className="fixed z-10 flex items-center justify-center transition-all cursor-pointer"
+                    className={`fixed z-10 flex items-center justify-center transition-all cursor-pointer ${fabBouncing ? 'animate-fab-success' : ''}`}
                     style={{
                         bottom: '24px',
                         right: '24px',

@@ -585,3 +585,75 @@ h3.section-title {
 .dark .task-due-date[data-urgency="green"] .due-value {
   color: #34c759;
 }
+
+/* ========================================
+   FAB Success Animations
+   ======================================== */
+
+/* Card pulse animation - draws attention to updated content */
+@keyframes card-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.4);
+  }
+  50% {
+    transform: scale(1.015);
+    box-shadow: 0 0 0 6px rgba(48, 209, 88, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(48, 209, 88, 0);
+  }
+}
+
+.animate-card-pulse {
+  animation: card-pulse 0.5s ease-out;
+}
+
+/* FAB success bounce animation */
+@keyframes fab-success-bounce {
+  0% {
+    transform: scale(0.95);
+  }
+  40% {
+    transform: scale(1.15);
+  }
+  60% {
+    transform: scale(0.98);
+  }
+  80% {
+    transform: scale(1.05);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-fab-success {
+  animation: fab-success-bounce 0.4s ease-out;
+}
+
+/* Status pill smooth color transitions */
+.status-pill-animated {
+  transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
+}
+
+/* Undo animation - subtle reverse pulse */
+@keyframes card-undo-pulse {
+  0% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(142, 142, 147, 0.3);
+  }
+  50% {
+    transform: scale(0.99);
+    box-shadow: 0 0 0 4px rgba(142, 142, 147, 0);
+  }
+  100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(142, 142, 147, 0);
+  }
+}
+
+.animate-card-undo {
+  animation: card-undo-pulse 0.4s ease-out;
+}
