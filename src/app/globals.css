@@ -591,69 +591,152 @@ h3.section-title {
    ======================================== */
 
 /* Card pulse animation - draws attention to updated content */
-@keyframes card-pulse {
+@-webkit-keyframes card-pulse {
   0% {
+    -webkit-transform: scale(1);
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.4);
   }
   50% {
+    -webkit-transform: scale(1.015);
     transform: scale(1.015);
     box-shadow: 0 0 0 6px rgba(48, 209, 88, 0);
   }
   100% {
+    -webkit-transform: scale(1);
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(48, 209, 88, 0);
+  }
+}
+
+@keyframes card-pulse {
+  0% {
+    -webkit-transform: scale(1);
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(48, 209, 88, 0.4);
+  }
+  50% {
+    -webkit-transform: scale(1.015);
+    transform: scale(1.015);
+    box-shadow: 0 0 0 6px rgba(48, 209, 88, 0);
+  }
+  100% {
+    -webkit-transform: scale(1);
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(48, 209, 88, 0);
   }
 }
 
 .animate-card-pulse {
+  -webkit-animation: card-pulse 0.5s ease-out;
   animation: card-pulse 0.5s ease-out;
+  will-change: transform;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
 }
 
 /* FAB success bounce animation */
-@keyframes fab-success-bounce {
+@-webkit-keyframes fab-success-bounce {
   0% {
+    -webkit-transform: scale(0.95);
     transform: scale(0.95);
   }
   40% {
+    -webkit-transform: scale(1.15);
     transform: scale(1.15);
   }
   60% {
+    -webkit-transform: scale(0.98);
     transform: scale(0.98);
   }
   80% {
+    -webkit-transform: scale(1.05);
     transform: scale(1.05);
   }
   100% {
+    -webkit-transform: scale(1);
+    transform: scale(1);
+  }
+}
+
+@keyframes fab-success-bounce {
+  0% {
+    -webkit-transform: scale(0.95);
+    transform: scale(0.95);
+  }
+  40% {
+    -webkit-transform: scale(1.15);
+    transform: scale(1.15);
+  }
+  60% {
+    -webkit-transform: scale(0.98);
+    transform: scale(0.98);
+  }
+  80% {
+    -webkit-transform: scale(1.05);
+    transform: scale(1.05);
+  }
+  100% {
+    -webkit-transform: scale(1);
     transform: scale(1);
   }
 }
 
 .animate-fab-success {
+  -webkit-animation: fab-success-bounce 0.4s ease-out;
   animation: fab-success-bounce 0.4s ease-out;
+  will-change: transform;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
 }
 
 /* Status pill smooth color transitions */
 .status-pill-animated {
+  -webkit-transition: background-color 0.3s ease, color 0.3s ease, -webkit-transform 0.2s ease;
   transition: background-color 0.3s ease, color 0.3s ease, transform 0.2s ease;
 }
 
 /* Undo animation - subtle reverse pulse */
-@keyframes card-undo-pulse {
+@-webkit-keyframes card-undo-pulse {
   0% {
+    -webkit-transform: scale(1);
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(142, 142, 147, 0.3);
   }
   50% {
+    -webkit-transform: scale(0.99);
     transform: scale(0.99);
     box-shadow: 0 0 0 4px rgba(142, 142, 147, 0);
   }
   100% {
+    -webkit-transform: scale(1);
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(142, 142, 147, 0);
+  }
+}
+
+@keyframes card-undo-pulse {
+  0% {
+    -webkit-transform: scale(1);
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(142, 142, 147, 0.3);
+  }
+  50% {
+    -webkit-transform: scale(0.99);
+    transform: scale(0.99);
+    box-shadow: 0 0 0 4px rgba(142, 142, 147, 0);
+  }
+  100% {
+    -webkit-transform: scale(1);
     transform: scale(1);
     box-shadow: 0 0 0 0 rgba(142, 142, 147, 0);
   }
 }
 
 .animate-card-undo {
+  -webkit-animation: card-undo-pulse 0.4s ease-out;
   animation: card-undo-pulse 0.4s ease-out;
+  will-change: transform;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
 }

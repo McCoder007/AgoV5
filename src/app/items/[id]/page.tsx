@@ -136,24 +136,53 @@ export default function ItemDetailPage() {
     const handleDone = async () => {
         if (!item) return;
         
-        // Trigger FAB bounce animation
+        // Trigger FAB bounce animation immediately
         setFabBouncing(true);
-        setTimeout(() => setFabBouncing(false), 400);
         
         // If completed today, undo by deleting the last log
         if (daysAgo === 0 && lastLog) {
             await itemService.deleteLog(item.id, lastLog.id);
-            // Trigger undo animation on card
-            setCardPulseAnimation('undo');
-            setTimeout(() => setCardPulseAnimation('none'), 400);
+            
+            // Use requestAnimationFrame to ensure DOM is ready before triggering animation
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    setCardPulseAnimation('undo');
+                });
+            });
+            
+            // Delay data reloads until animation has started
+            setTimeout(() => {
+                reloadItems();
+                reloadLogsForItem(id);
+            }, 50);
+            
+            // Reset animation states after animation completes
+            setTimeout(() => {
+                setFabBouncing(false);
+                setCardPulseAnimation('none');
+            }, 400);
         } else {
             await itemService.completeItem(item.id);
-            // Trigger success animation on card
-            setCardPulseAnimation('done');
-            setTimeout(() => setCardPulseAnimation('none'), 500);
+            
+            // Use requestAnimationFrame to ensure DOM is ready before triggering animation
+            requestAnimationFrame(() => {
+                requestAnimationFrame(() => {
+                    setCardPulseAnimation('done');
+                });
+            });
+            
+            // Delay data reloads until animation has started
+            setTimeout(() => {
+                reloadItems();
+                reloadLogsForItem(id);
+            }, 50);
+            
+            // Reset animation states after animation completes
+            setTimeout(() => {
+                setFabBouncing(false);
+                setCardPulseAnimation('none');
+            }, 500);
         }
-        reloadItems();
-        reloadLogsForItem(id);
     };
 
     const handleDeleteLog = async () => {
@@ -820,21 +849,29 @@ export default function ItemDetailPage() {
                         zIndex: 10
                     }}
                     onMouseEnter={(e) => {
+                        // Don't apply hover transform during animation
+                        if (fabBouncing) return;
                         if (daysAgo !== 0 || !lastLog) {
                             e.currentTarget.style.transform = 'scale(1.05)';
                             e.currentTarget.style.boxShadow = '0 6px 16px rgba(48, 209, 88, 0.5)';
                         }
                     }}
                     onMouseLeave={(e) => {
+                        // Don't apply hover transform during animation
+                        if (fabBouncing) return;
                         if (daysAgo !== 0 || !lastLog) {
                             e.currentTarget.style.transform = 'scale(1)';
                             e.currentTarget.style.boxShadow = '0 4px 12px rgba(48, 209, 88, 0.4)';
                         }
                     }}
                     onMouseDown={(e) => {
+                        // Don't apply press transform during animation
+                        if (fabBouncing) return;
                         e.currentTarget.style.transform = 'scale(0.95)';
                     }}
                     onMouseUp={(e) => {
+                        // Don't apply release transform during animation
+                        if (fabBouncing) return;
                         if (daysAgo !== 0 || !lastLog) {
                             e.currentTarget.style.transform = 'scale(1.05)';
                         } else {
