@@ -593,12 +593,12 @@ export default function ItemDetailPage() {
                                 fontSize: '15px',
                             }}
                         >
-                            {daysAgo === 0 ? 'Today' : formatTimeAgo(daysAgo).toLowerCase()}
+                            {daysAgo === 0 ? 'Today' : formatTimeAgo(daysAgo)}
                         </div>
                     </div>
                 )}
 
-                {/* Combined Notes & Attachments Card */}
+                {/* Compact Details Rows */}
                 {(() => {
                     const photos = item.notes?.photos;
                     const files = item.notes?.files;
@@ -607,242 +607,198 @@ export default function ItemDetailPage() {
                     const hasFiles = files && files.length > 0;
                     const hasAttachments = hasPhotos || hasFiles;
                     const hasText = !!noteText;
+                    const attachmentCount = (photos?.length || 0) + (files?.length || 0);
 
-                    if (!hasText && !hasAttachments) return null;
+                    // Helper function to truncate note preview
+                    const getNotePreview = (text: string): string => {
+                        // Remove newlines and extra spaces, then truncate
+                        const cleaned = text.replace(/\s+/g, ' ').trim();
+                        if (cleaned.length <= 50) return cleaned;
+                        return cleaned.substring(0, 50).trim() + '...';
+                    };
 
                     return (
-                        <section className="pt-6">
-                            <button
-                                onClick={() => setIsEditNotesModalOpen(true)}
-                                className="w-full text-left"
-                                style={{
-                                    background: 'var(--bg-secondary)',
-                                    borderRadius: '12px',
-                                    padding: '16px',
-                                    boxShadow: '0 1px 3px var(--shadow)',
-                                    cursor: 'pointer'
-                                }}
-                            >
-                                {/* Notes Section */}
-                                {hasText ? (
-                                    <>
-                                        {/* Header */}
-                                        <div className="flex items-center justify-between mb-3">
-                                            <h3
-                                                style={{
-                                                    fontSize: '20px',
-                                                    fontWeight: 600,
-                                                    color: 'var(--text-primary)'
-                                                }}
+                        <section className="pt-6 mb-5">
+                            <div className="rounded-xl overflow-hidden bg-[#f2f2f7] dark:bg-[#2c2c2e]">
+                                {/* Notes Row */}
+                                <button
+                                    onClick={() => hasText ? setIsEditNotesModalOpen(true) : setIsNoteModalOpen(true)}
+                                    className="w-full flex items-center justify-between px-4 py-[14px] transition-colors duration-200 hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c] active:bg-[#e5e5ea] dark:active:bg-[#3a3a3c]"
+                                    style={{
+                                        minHeight: '50px',
+                                        borderTopLeftRadius: '12px',
+                                        borderTopRightRadius: '12px'
+                                    }}
+                                    aria-label={hasText ? 'Edit notes' : 'Add note'}
+                                >
+                                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                                        {/* Icon */}
+                                        {hasText ? (
+                                            <svg
+                                                width="20"
+                                                height="20"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className="flex-shrink-0"
+                                                style={{ opacity: 0.6 }}
                                             >
-                                                Notes
-                                            </h3>
-                                            <ChevronRight
-                                                size={18}
-                                                style={{
-                                                    color: 'var(--text-tertiary)'
-                                                }}
-                                            />
+                                                <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
+                                            </svg>
+                                        ) : (
+                                            <svg
+                                                width="20"
+                                                height="20"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="#007aff"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className="flex-shrink-0"
+                                            >
+                                                <path d="M12 4v16m8-8H4" />
+                                            </svg>
+                                        )}
+                                        
+                                        {/* Label and Preview */}
+                                        <div className="flex-1 min-w-0 text-left">
+                                            {hasText ? (
+                                                <>
+                                                    <div
+                                                        style={{
+                                                            fontSize: '17px',
+                                                            fontWeight: 500,
+                                                            color: 'var(--text-primary)',
+                                                            marginBottom: '2px'
+                                                        }}
+                                                    >
+                                                        Notes
+                                                    </div>
+                                                    <div
+                                                        style={{
+                                                            fontSize: '15px',
+                                                            color: '#8e8e93',
+                                                            whiteSpace: 'nowrap',
+                                                            overflow: 'hidden',
+                                                            textOverflow: 'ellipsis'
+                                                        }}
+                                                    >
+                                                        {getNotePreview(noteText)}
+                                                    </div>
+                                                </>
+                                            ) : (
+                                                <div
+                                                    style={{
+                                                        fontSize: '17px',
+                                                        fontWeight: 400,
+                                                        color: '#007aff'
+                                                    }}
+                                                >
+                                                    Add Note
+                                                </div>
+                                            )}
                                         </div>
-                                        {/* Content */}
-                                        <p
+                                    </div>
+                                    
+                                    {/* Chevron */}
+                                    <ChevronRight
+                                        size={18}
+                                        className="flex-shrink-0 ml-3"
+                                        style={{ color: '#8e8e93' }}
+                                    />
+                                </button>
+
+                                {/* Separator */}
+                                <div
+                                    className="h-px bg-[rgba(0,0,0,0.1)] dark:bg-[rgba(255,255,255,0.1)]"
+                                />
+
+                                {/* Photos & Files Row */}
+                                <button
+                                    onClick={() => hasAttachments ? setIsEditNotesModalOpen(true) : handlePhotosAndFilesClick()}
+                                    className="w-full flex items-center justify-between px-4 py-[14px] transition-colors duration-200 hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c] active:bg-[#e5e5ea] dark:active:bg-[#3a3a3c]"
+                                    style={{
+                                        minHeight: '50px',
+                                        borderBottomLeftRadius: '12px',
+                                        borderBottomRightRadius: '12px'
+                                    }}
+                                    aria-label={hasAttachments ? 'View photos and files' : 'Add photos and files'}
+                                >
+                                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                                        {/* Icon */}
+                                        {hasAttachments ? (
+                                            <svg
+                                                width="20"
+                                                height="20"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="currentColor"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className="flex-shrink-0"
+                                                style={{ opacity: 0.6 }}
+                                            >
+                                                <path d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                                            </svg>
+                                        ) : (
+                                            <svg
+                                                width="20"
+                                                height="20"
+                                                viewBox="0 0 24 24"
+                                                fill="none"
+                                                stroke="#007aff"
+                                                strokeWidth="2"
+                                                strokeLinecap="round"
+                                                strokeLinejoin="round"
+                                                className="flex-shrink-0"
+                                            >
+                                                <path d="M12 4v16m8-8H4" />
+                                            </svg>
+                                        )}
+                                        
+                                        {/* Label */}
+                                        <div
                                             style={{
-                                                fontSize: '16px',
-                                                lineHeight: '1.5',
-                                                color: 'var(--text-primary)',
-                                                whiteSpace: 'pre-wrap',
-                                                wordWrap: 'break-word'
+                                                fontSize: '17px',
+                                                fontWeight: hasAttachments ? 500 : 400,
+                                                color: hasAttachments ? 'var(--text-primary)' : '#007aff'
                                             }}
                                         >
-                                            {noteText}
-                                        </p>
-                                    </>
-                                ) : hasAttachments ? (
-                                    /* Add Note placeholder when no text but attachments exist */
-                                    <div
-                                        className="flex items-center gap-3 mb-4 p-3 rounded-xl transition-all hover:opacity-80
-                                            bg-[rgba(0,0,0,0.02)] border border-[rgba(0,0,0,0.08)]
-                                            dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)]"
-                                    >
-                                        <Pencil
-                                            size={20}
-                                            className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
-                                            style={{ flexShrink: 0 }}
-                                        />
-                                        <span
-                                            className="text-[15px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]"
-                                        >
-                                            Add a note...
-                                        </span>
-                                    </div>
-                                ) : null}
-
-                                {/* Divider between notes and attachments */}
-                                {hasText && hasAttachments && (
-                                    <div className="h-px my-4 bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.1)]" />
-                                )}
-
-                                {/* Attachments Section */}
-                                {hasAttachments && (
-                                    <>
-                                        {/* Header */}
-                                        <div className="flex items-center justify-between mb-3">
-                                            <h3
-                                                style={{
-                                                    fontSize: '20px',
-                                                    fontWeight: 600,
-                                                    color: 'var(--text-primary)'
-                                                }}
-                                            >
-                                                Attachments
-                                            </h3>
-                                            <ChevronRight
-                                                size={18}
-                                                style={{
-                                                    color: 'var(--text-tertiary)'
-                                                }}
-                                            />
+                                            {hasAttachments ? 'Photos & Files' : 'Add Photos & Files'}
                                         </div>
-
-                                        {/* Photo Grid */}
-                                        {hasPhotos && (
-                                            <div
+                                    </div>
+                                    
+                                    {/* Count Badge and Chevron */}
+                                    <div className="flex items-center gap-2 flex-shrink-0 ml-3">
+                                        {hasAttachments && (
+                                            <span
                                                 style={{
-                                                    display: 'grid',
-                                                    gridTemplateColumns: 'repeat(3, 1fr)',
-                                                    gap: '8px',
-                                                    marginBottom: hasFiles ? '12px' : '0'
+                                                    fontSize: '13px',
+                                                    fontWeight: 600,
+                                                    color: '#8e8e93',
+                                                    backgroundColor: 'rgba(142, 142, 147, 0.2)',
+                                                    padding: '3px 8px',
+                                                    borderRadius: '10px'
                                                 }}
                                             >
-                                                {photos?.map((photo, index) => (
-                                                    <div
-                                                        key={index}
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handlePhotoPreview(photo, index);
-                                                        }}
-                                                        style={{
-                                                            aspectRatio: '1',
-                                                            borderRadius: '8px',
-                                                            background: 'var(--bg-tertiary)',
-                                                            overflow: 'hidden',
-                                                            cursor: 'pointer'
-                                                        }}
-                                                    >
-                                                        <img
-                                                            src={photo}
-                                                            alt={`Photo ${index + 1}`}
-                                                            style={{
-                                                                width: '100%',
-                                                                height: '100%',
-                                                                objectFit: 'cover'
-                                                            }}
-                                                        />
-                                                    </div>
-                                                ))}
-                                            </div>
+                                                {attachmentCount}
+                                            </span>
                                         )}
-
-                                        {/* Files List */}
-                                        {hasFiles && (
-                                            <div className="space-y-2">
-                                                {files?.map((file) => (
-                                                    <div
-                                                        key={file.id}
-                                                        onClick={(e) => {
-                                                            e.stopPropagation();
-                                                            handleFilePreview(file);
-                                                        }}
-                                                        className="flex items-center gap-3"
-                                                        style={{
-                                                            padding: '12px',
-                                                            background: 'var(--bg-tertiary)',
-                                                            borderRadius: '8px',
-                                                            cursor: 'pointer'
-                                                        }}
-                                                    >
-                                                        <div className="flex-shrink-0">
-                                                            {getFileIcon(file.type)}
-                                                        </div>
-                                                        <div className="flex-1 min-w-0">
-                                                            <div
-                                                                style={{
-                                                                    fontSize: '15px',
-                                                                    fontWeight: 500,
-                                                                    color: 'var(--text-primary)',
-                                                                    overflow: 'hidden',
-                                                                    textOverflow: 'ellipsis',
-                                                                    whiteSpace: 'nowrap'
-                                                                }}
-                                                            >
-                                                                {file.name}
-                                                            </div>
-                                                            <div
-                                                                style={{
-                                                                    fontSize: '13px',
-                                                                    color: 'var(--text-secondary)',
-                                                                    marginTop: '2px'
-                                                                }}
-                                                            >
-                                                                {formatFileSize(file.size)}
-                                                            </div>
-                                                        </div>
-                                                        <ChevronRight
-                                                            size={18}
-                                                            style={{
-                                                                color: 'var(--text-tertiary)',
-                                                                flexShrink: 0
-                                                            }}
-                                                        />
-                                                    </div>
-                                                ))}
-                                            </div>
-                                        )}
-                                    </>
-                                )}
-                            </button>
+                                        <ChevronRight
+                                            size={18}
+                                            style={{ color: '#8e8e93' }}
+                                        />
+                                    </div>
+                                </button>
+                            </div>
                         </section>
                     );
                 })()}
-
-                {/* Empty State - Show action buttons when no notes or attachments */}
-                {!item.notes?.text && (!item.notes?.photos || item.notes.photos.length === 0) && (!item.notes?.files || item.notes.files.length === 0) && (
-                    <section className="pt-6">
-                        <div className="rounded-xl p-4 flex gap-3" style={{ background: 'var(--bg-secondary)' }}>
-                            {/* Note Button */}
-                            <button
-                                onClick={() => setIsNoteModalOpen(true)}
-                                className="flex-1 flex flex-col items-center p-3 rounded-xl transition-all
-                                    bg-[rgba(0,0,0,0.02)] border border-[rgba(0,0,0,0.08)]
-                                    dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)]
-                                    hover:opacity-80 active:scale-[0.98]"
-                            >
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                                    className="stroke-[rgba(0,0,0,0.5)] dark:stroke-[rgba(255,255,255,0.6)]">
-                                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                                </svg>
-                                <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">Note</span>
-                            </button>
-                            {/* Photos & Files Button */}
-                            <button
-                                onClick={handlePhotosAndFilesClick}
-                                className="flex-1 flex flex-col items-center p-3 rounded-xl transition-all
-                                bg-[rgba(0,0,0,0.02)] border border-[rgba(0,0,0,0.08)]
-                                dark:bg-[rgba(255,255,255,0.05)] dark:border-[rgba(255,255,255,0.1)]
-                                hover:opacity-80 active:scale-[0.98]">
-                                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"
-                                    className="stroke-[rgba(0,0,0,0.5)] dark:stroke-[rgba(255,255,255,0.6)]">
-                                    <path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>
-                                </svg>
-                                <span className="mt-2 text-[13px] font-medium text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.7)]">Photos & Files</span>
-                            </button>
-                        </div>
-                    </section>
-                )}
-
-                {/* Separator */}
-                <div className="h-px my-4 bg-[rgba(0,0,0,0.08)] dark:bg-[rgba(255,255,255,0.1)]" />
 
                 {/* History Section */}
                 <section className="pb-24">

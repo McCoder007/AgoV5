@@ -19,7 +19,7 @@ export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps)
 
                 // Calculate ago text using unified time formatting
                 const daysAgo = diffDaysDateOnly(today, log.date);
-                const agoText = daysAgo === 0 ? 'Today' : formatTimeAgo(daysAgo).toLowerCase();
+                const agoText = daysAgo === 0 ? 'Today' : formatTimeAgo(daysAgo);
 
                 return (
                     <div key={log.id} className="flex gap-4 mb-6 last:mb-0">
