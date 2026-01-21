@@ -207,24 +207,22 @@ export default function AttachmentsManagerPage() {
 
     if (!item) {
         return (
-            <div className="flex items-center justify-center min-h-screen bg-black text-white">
+            <div className="flex items-center justify-center min-h-screen bg-white dark:bg-black text-gray-400">
                 <div className="animate-pulse">Loading...</div>
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col min-h-[100dvh] bg-black">
+        <div className="flex flex-col min-h-[100dvh] bg-white dark:bg-black">
             {/* Status Bar Spacer */}
             <div style={{ height: '54px' }} />
 
             {/* Navigation Bar */}
             <div
-                className="flex items-center justify-between px-5"
+                className="flex items-center justify-between px-5 bg-white dark:bg-black border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)]"
                 style={{
-                    height: '44px',
-                    backgroundColor: '#000',
-                    borderBottom: '0.5px solid rgba(255, 255, 255, 0.1)'
+                    height: '44px'
                 }}
             >
                 <button
@@ -242,7 +240,7 @@ export default function AttachmentsManagerPage() {
                     Back
                 </button>
                 <h1
-                    className="text-white"
+                    className="text-black dark:text-white"
                     style={{
                         fontSize: '17px',
                         fontWeight: 600,
@@ -274,7 +272,7 @@ export default function AttachmentsManagerPage() {
                 {/* Photos Section */}
                 <div style={{ marginTop: '0', marginBottom: '24px' }}>
                     <h2
-                        className="text-[#8e8e93] uppercase"
+                        className="text-[rgba(0,0,0,0.5)] dark:text-[#8e8e93] uppercase"
                         style={{
                             fontSize: '13px',
                             fontWeight: 600,
@@ -297,7 +295,7 @@ export default function AttachmentsManagerPage() {
                 {/* Files Section */}
                 <div style={{ marginTop: '24px' }}>
                     <h2
-                        className="text-[#8e8e93] uppercase"
+                        className="text-[rgba(0,0,0,0.5)] dark:text-[#8e8e93] uppercase"
                         style={{
                             fontSize: '13px',
                             fontWeight: 600,
@@ -338,7 +336,7 @@ export default function AttachmentsManagerPage() {
             {/* Toast */}
             {toastMessage && (
                 <div 
-                    className="fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl bg-black/80 text-white text-sm font-medium z-50 animate-fade-in"
+                    className="fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl bg-black/80 dark:bg-white/90 text-white dark:text-black text-sm font-medium z-50 animate-fade-in"
                 >
                     {toastMessage}
                 </div>

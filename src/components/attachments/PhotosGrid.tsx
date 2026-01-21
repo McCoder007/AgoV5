@@ -102,7 +102,7 @@ export function PhotosGrid({
                 {photos.length < maxPhotos && (
                     <button
                         onClick={onAdd}
-                        className="flex items-center justify-center transition-opacity hover:opacity-80 bg-[#1c1c1e] dark:bg-[#1c1c1e] rounded-lg border-2 border-dashed text-[#007aff]"
+                        className="flex items-center justify-center transition-opacity hover:opacity-80 bg-[#f2f2f7] dark:bg-[#1c1c1e] rounded-lg border-2 border-dashed text-[#007aff]"
                         style={{
                             aspectRatio: '1 / 1',
                             borderColor: 'rgba(142, 142, 147, 0.3)',

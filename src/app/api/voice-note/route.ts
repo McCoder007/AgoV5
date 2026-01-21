@@ -108,19 +108,18 @@ export async function POST(request: NextRequest) {
 
 What to capture:
 - What they completed or worked on
-- Any important details about how it went
+- Important details about how it went
 - Specifics worth remembering (dates, names, numbers, observations)
 - People or things involved
 
-Keep it natural:
-- Use bullet points (•) but write them like you're talking to a friend
-- Keep each bullet short (1-2 lines) but conversational
-- Skip the filler and "umms" but keep their voice
+Keep it natural and brief:
+- Use bullet points (•) - conversational but concise
+- Each bullet should be 1 short line when possible
+- Skip the filler, skip unnecessary details
 - If it's just a quick update, 1-2 bullets is perfect
-- Write like they're telling you what they did, not filing a report
-- Do NOT use em dashes (—) anywhere in the output
+- Get to the point, but keep a friendly tone
 
-Think: "friend jotting down what you told them" not "incident report"`
+Think: "quick text to a friend" not "detailed story"`
           },
           {
             role: 'user',

@@ -104,26 +104,24 @@ export default function NotesEditorPage() {
 
     if (!item) {
         return (
-            <div className="flex items-center justify-center min-h-screen bg-black text-white">
+            <div className="flex items-center justify-center min-h-screen bg-white dark:bg-black text-gray-400">
                 <div className="animate-pulse">Loading...</div>
             </div>
         );
     }
 
     return (
-        <div className="flex flex-col min-h-[100dvh] bg-black">
+        <div className="flex flex-col min-h-[100dvh] bg-white dark:bg-black">
             {/* Status Bar Spacer */}
             <div style={{ height: '54px' }} />
 
             {/* Navigation Bar */}
             <div
-                className="flex items-center justify-between px-5 relative"
+                className="flex items-center justify-between px-5 relative bg-white dark:bg-black border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)]"
                 style={{
                     minHeight: '44px',
                     paddingTop: '10px',
-                    paddingBottom: '12px',
-                    backgroundColor: '#000',
-                    borderBottom: '0.5px solid rgba(255, 255, 255, 0.1)'
+                    paddingBottom: '12px'
                 }}
             >
                 <button
@@ -141,7 +139,7 @@ export default function NotesEditorPage() {
                     Back
                 </button>
                 <h1
-                    className="text-white"
+                    className="text-black dark:text-white"
                     style={{
                         fontSize: '17px',
                         fontWeight: 600,
@@ -167,12 +165,11 @@ export default function NotesEditorPage() {
                 value={noteText}
                 onChange={(e) => setNoteText(e.target.value)}
                 placeholder="Add notes..."
-                className="flex-1 w-full bg-transparent text-white outline-none resize-none placeholder:text-[#8e8e93]"
+                className="flex-1 w-full bg-transparent text-black dark:text-white outline-none resize-none placeholder:text-[#8e8e93]"
                 style={{
                     padding: '20px',
                     fontSize: '17px',
                     lineHeight: '1.5',
-                    color: '#fff',
                     border: 'none'
                 }}
             />
