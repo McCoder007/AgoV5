@@ -37,27 +37,38 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       setError(null);
       chunksRef.current = [];
 
-      // Request microphone access
-      const stream = await navigator.mediaDevices.getUserMedia({ 
-        audio: {
-          echoCancellation: true,
-          noiseSuppression: true,
-        } 
-      });
-      streamRef.current = stream;
+      let stream: MediaStream;
 
-      // Determine supported mime type (prefer mp4 for iOS compatibility)
-      let mimeType = 'audio/webm';
-      if (MediaRecorder.isTypeSupported('audio/mp4')) {
-        mimeType = 'audio/mp4';
-      } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
-        mimeType = 'audio/webm;codecs=opus';
-      } else if (MediaRecorder.isTypeSupported('audio/webm')) {
-        mimeType = 'audio/webm';
+      // Reuse existing stream if available (avoids iOS re-prompting for permission)
+      if (streamRef.current && streamRef.current.getAudioTracks().length > 0) {
+        stream = streamRef.current;
+        // Re-enable muted tracks
+        stream.getAudioTracks().forEach(track => {
+          track.enabled = true;
+        });
+      } else {
+        // Request microphone access only if no cached stream
+        stream = await navigator.mediaDevices.getUserMedia({ 
+          audio: {
+            echoCancellation: true,
+            noiseSuppression: true,
+          } 
+        });
+        streamRef.current = stream;
+
+        // Determine supported mime type (prefer mp4 for iOS compatibility)
+        let mimeType = 'audio/webm';
+        if (MediaRecorder.isTypeSupported('audio/mp4')) {
+          mimeType = 'audio/mp4';
+        } else if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          mimeType = 'audio/webm;codecs=opus';
+        } else if (MediaRecorder.isTypeSupported('audio/webm')) {
+          mimeType = 'audio/webm';
+        }
+        mimeTypeRef.current = mimeType;
       }
-      mimeTypeRef.current = mimeType;
 
-      const mediaRecorder = new MediaRecorder(stream, { mimeType });
+      const mediaRecorder = new MediaRecorder(stream, { mimeType: mimeTypeRef.current });
       mediaRecorderRef.current = mediaRecorder;
 
       mediaRecorder.ondataavailable = (event) => {
@@ -132,10 +143,13 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       mediaRecorderRef.current.onstop = () => {
         const blob = new Blob(chunksRef.current, { type: mimeType });
         
-        // Clean up stream
+        // Mute tracks instead of stopping them to preserve permission on iOS
+        // This prevents the 60-second timeout that triggers re-prompting
         if (streamRef.current) {
-          streamRef.current.getTracks().forEach(track => track.stop());
-          streamRef.current = null;
+          streamRef.current.getAudioTracks().forEach(track => {
+            track.enabled = false;
+          });
+          // Keep streamRef populated - don't null it
         }
         
         setState('idle');
@@ -200,12 +214,24 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     }
   }, []);
 
-  // Cleanup interval on unmount
+  // Cleanup interval and stream on unmount / page unload
   useEffect(() => {
+    const cleanupStream = () => {
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach(track => track.stop());
+        streamRef.current = null;
+      }
+    };
+
+    // Clean up when page is about to unload
+    window.addEventListener('beforeunload', cleanupStream);
+
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
       }
+      window.removeEventListener('beforeunload', cleanupStream);
+      cleanupStream();
     };
   }, []);
 

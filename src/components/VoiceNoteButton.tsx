@@ -1,0 +1,150 @@
+'use client';
+
+import { useEffect, useRef } from 'react';
+import clsx from 'clsx';
+import { Mic, Square, Loader2 } from 'lucide-react';
+import { useVoiceRecorder, MAX_DURATION_SECONDS } from '@/hooks/useVoiceRecorder';
+
+interface VoiceNoteButtonProps {
+    onTranscribed: (bullets: string) => void;
+    onError?: (message: string) => void;
+    disabled?: boolean;
+}
+
+export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: VoiceNoteButtonProps) {
+    const { state: recordingState, error: recordingError, elapsedSeconds, startRecording, stopRecording, processRecording, clearError } = useVoiceRecorder();
+    const autoProcessingRef = useRef(false);
+    const recordingStateRef = useRef(recordingState);
+
+    // Show toast on recording error
+    useEffect(() => {
+        if (recordingError && onError) {
+            onError(recordingError);
+            clearError();
+        }
+    }, [recordingError, onError, clearError]);
+
+    // Keep ref in sync with state
+    useEffect(() => {
+        recordingStateRef.current = recordingState;
+    }, [recordingState]);
+
+    // Stop recording when disabled
+    useEffect(() => {
+        if (disabled && recordingState === 'recording') {
+            stopRecording();
+        }
+    }, [disabled, recordingState, stopRecording]);
+
+    // Stop recording on unmount
+    useEffect(() => {
+        return () => {
+            if (recordingStateRef.current === 'recording') {
+                stopRecording();
+            }
+        };
+    }, [stopRecording]);
+
+    // Auto-process recording when it reaches the time limit
+    useEffect(() => {
+        if (recordingState === 'recording' && elapsedSeconds >= MAX_DURATION_SECONDS && !autoProcessingRef.current) {
+            autoProcessingRef.current = true;
+            // Auto-stop and process when limit is reached
+            const handleAutoStop = async () => {
+                const blob = await stopRecording();
+                if (blob) {
+                    const result = await processRecording(blob);
+                    if (result?.bullets) {
+                        onTranscribed(result.bullets);
+                    }
+                }
+                autoProcessingRef.current = false;
+            };
+            handleAutoStop();
+        }
+        // Reset flag when recording state changes back to idle
+        if (recordingState === 'idle') {
+            autoProcessingRef.current = false;
+        }
+    }, [recordingState, elapsedSeconds, stopRecording, processRecording, onTranscribed]);
+
+    const handleVoiceNote = async () => {
+        if (disabled || recordingState === 'processing') return;
+        
+        if (recordingState === 'idle') {
+            // Start recording
+            await startRecording();
+        } else if (recordingState === 'recording') {
+            // Stop recording and get blob
+            const blob = await stopRecording();
+            if (blob) {
+                // Process the recording
+                const result = await processRecording(blob);
+                if (result?.bullets) {
+                    onTranscribed(result.bullets);
+                }
+            }
+        }
+    };
+
+    // Format time as M:SS
+    const formatTime = (seconds: number): string => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
+    };
+
+    return (
+        <div className="flex items-center gap-2">
+            {recordingState === 'recording' && (
+                <span
+                    className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
+                    style={{
+                        fontSize: '13px',
+                        fontWeight: 500,
+                        letterSpacing: '0.5px'
+                    }}
+                >
+                    {formatTime(elapsedSeconds)} / {formatTime(MAX_DURATION_SECONDS)}
+                </span>
+            )}
+            <button
+                onClick={handleVoiceNote}
+                disabled={disabled || recordingState === 'processing'}
+                className={clsx(
+                    "flex items-center justify-center transition-all",
+                    (disabled || recordingState === 'processing')
+                        ? "opacity-70 cursor-not-allowed" 
+                        : "active:scale-95 cursor-pointer",
+                    recordingState === 'recording' && "animate-pulse"
+                )}
+                style={{
+                    width: '36px',
+                    height: '36px',
+                    borderRadius: '50%',
+                    backgroundColor: recordingState === 'recording' 
+                        ? '#FF3B30' 
+                        : recordingState === 'processing'
+                            ? '#8E8E93'
+                            : '#007AFF',
+                    border: 'none',
+                }}
+                aria-label={
+                    recordingState === 'recording' 
+                        ? "Stop recording" 
+                        : recordingState === 'processing'
+                            ? "Processing..."
+                            : "Record voice note"
+                }
+            >
+                {recordingState === 'recording' ? (
+                    <Square size={14} color="#fff" fill="#fff" />
+                ) : recordingState === 'processing' ? (
+                    <Loader2 size={16} color="#fff" className="animate-spin" />
+                ) : (
+                    <Mic size={16} color="#fff" />
+                )}
+            </button>
+        </div>
+    );
+}

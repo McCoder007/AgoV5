@@ -2,15 +2,17 @@
 
 import { useState, useEffect, useRef } from 'react';
 import clsx from 'clsx';
+import { VoiceNoteButton } from '@/components/VoiceNoteButton';
 
 interface AddNoteModalProps {
     isOpen: boolean;
     onClose: () => void;
     initialText?: string;
     onSave: (text: string) => Promise<void>;
+    onShowToast?: (message: string) => void;
 }
 
-export function AddNoteModal({ isOpen, onClose, initialText = '', onSave }: AddNoteModalProps) {
+export function AddNoteModal({ isOpen, onClose, initialText = '', onSave, onShowToast }: AddNoteModalProps) {
     const [noteText, setNoteText] = useState(initialText);
     const [saving, setSaving] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
@@ -74,6 +76,13 @@ export function AddNoteModal({ isOpen, onClose, initialText = '', onSave }: AddN
 
     const handleBackdropClick = () => {
         onClose();
+    };
+
+    const handleTranscribed = (bullets: string) => {
+        setNoteText(prev => {
+            if (!prev.trim()) return bullets;
+            return prev.trim() + '\n\n' + bullets;
+        });
     };
 
     return (
@@ -172,19 +181,25 @@ export function AddNoteModal({ isOpen, onClose, initialText = '', onSave }: AddN
                 {/* Form Content */}
                 <div className="flex-1 overflow-y-auto">
                     {/* Label */}
-                    <label
-                        htmlFor="note-textarea"
-                        className="block text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
-                        style={{
-                            fontSize: '13px',
-                            fontWeight: 500,
-                            textTransform: 'uppercase',
-                            letterSpacing: '0.5px',
-                            marginBottom: '8px'
-                        }}
-                    >
-                        Note
-                    </label>
+                    <div className="flex items-center justify-between" style={{ marginBottom: '8px' }}>
+                        <label
+                            htmlFor="note-textarea"
+                            className="block text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
+                            style={{
+                                fontSize: '13px',
+                                fontWeight: 500,
+                                textTransform: 'uppercase',
+                                letterSpacing: '0.5px'
+                            }}
+                        >
+                            Note
+                        </label>
+                        <VoiceNoteButton
+                            onTranscribed={handleTranscribed}
+                            onError={onShowToast}
+                            disabled={saving || !isOpen}
+                        />
+                    </div>
 
                     {/* Textarea */}
                     <textarea

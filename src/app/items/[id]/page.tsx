@@ -921,6 +921,10 @@ export default function ItemDetailPage() {
                 onClose={() => setIsNoteModalOpen(false)}
                 initialText={''}
                 onSave={handleSaveNote}
+                onShowToast={(message) => {
+                    setToastMessage(message);
+                    setTimeout(() => setToastMessage(null), 2000);
+                }}
             />
 
             {/* Edit Details Modal */}

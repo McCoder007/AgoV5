@@ -9,6 +9,7 @@ import { format, parse, isValid, isFuture } from 'date-fns';
 import clsx from 'clsx';
 import { PhotosGrid, FilesList } from '@/components/attachments';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
+import { VoiceNoteButton } from '@/components/VoiceNoteButton';
 
 interface EditLogModalProps {
     isOpen: boolean;
@@ -255,6 +256,13 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
         }
     };
 
+    const handleTranscribed = (bullets: string) => {
+        setNote(prev => {
+            if (!prev.trim()) return bullets;
+            return prev.trim() + '\n\n' + bullets;
+        });
+    };
+
     const handleSave = async () => {
         if (!validateDate(dateInput)) return;
 
@@ -444,9 +452,16 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
 
                                 {/* Note Field */}
                                 <div className="mb-8">
-                                    <label htmlFor="edit-note" className="block text-[13px] font-semibold uppercase mb-3 text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
-                                        NOTE (OPTIONAL)
-                                    </label>
+                                    <div className="flex items-center justify-between mb-3">
+                                        <label htmlFor="edit-note" className="block text-[13px] font-semibold uppercase text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
+                                            NOTE (OPTIONAL)
+                                        </label>
+                                        <VoiceNoteButton
+                                            onTranscribed={handleTranscribed}
+                                            onError={onShowToast}
+                                            disabled={saving || !isOpen}
+                                        />
+                                    </div>
                                     <textarea
                                         id="edit-note"
                                         placeholder="Add details here"
