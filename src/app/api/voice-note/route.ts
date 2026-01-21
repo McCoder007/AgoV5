@@ -65,7 +65,7 @@ export async function POST(request: NextRequest) {
 
     // Check minimum meaningful content (reject very short transcripts)
     const trimmedTranscript = transcript.trim();
-    const words = trimmedTranscript.split(/\s+/).filter(w => w.length > 0);
+    const words = trimmedTranscript.split(/\s+/).filter((w: string) => w.length > 0);
     if (trimmedTranscript.length < 15 || words.length < 3) {
       return NextResponse.json(
         { error: 'No speech detected in audio' },
