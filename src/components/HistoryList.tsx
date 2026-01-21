@@ -1,11 +1,82 @@
 import { LogEntry } from '@/lib/types';
 import { diffDaysDateOnly, formatInterval, parseDateOnly, getTodayDateString, formatTimeAgo } from '@/lib/dateUtils';
 import { logsRepo } from '@/lib/storage/logsRepo';
+import { useRef, useEffect, useState } from 'react';
 
 interface HistoryListProps {
     logs: LogEntry[];
     onLogUpdate: () => void;
     onLogClick?: (log: LogEntry) => void;
+}
+
+/**
+ * Formats note text by placing bullet points on new lines
+ * @param noteText - The original note text
+ * @returns Formatted text with bullets on separate lines
+ */
+function formatNoteWithBullets(noteText: string): string {
+    if (!noteText || !noteText.trim()) return noteText;
+    
+    // Split by bullet character, but preserve the bullet in the split
+    const parts = noteText.split('•');
+    
+    // If no bullets found, return original text
+    if (parts.length === 1) return noteText.trim();
+    
+    // Process each part
+    const formattedParts: string[] = [];
+    
+    parts.forEach((part, index) => {
+        const trimmed = part.trim();
+        if (!trimmed) return; // Skip empty parts
+        
+        // First part might not have a bullet prefix (if text starts before first bullet)
+        if (index === 0 && !noteText.trim().startsWith('•')) {
+            formattedParts.push(trimmed);
+        } else {
+            // Add bullet prefix for subsequent parts
+            formattedParts.push(`• ${trimmed}`);
+        }
+    });
+    
+    return formattedParts.join('\n');
+}
+
+/**
+ * Component to display a note with bullet formatting, 5-line truncation, and ellipses
+ */
+function NoteDisplay({ note }: { note: string }) {
+    const textRef = useRef<HTMLDivElement>(null);
+    const [isTruncated, setIsTruncated] = useState(false);
+    
+    const formattedNote = formatNoteWithBullets(note);
+    
+    useEffect(() => {
+        if (textRef.current) {
+            // Check if content is truncated by comparing scrollHeight to clientHeight
+            // line-clamp limits clientHeight, but scrollHeight shows full content
+            // Add a small buffer (3px) to account for rounding and line-clamp behavior
+            const isOverflowing = textRef.current.scrollHeight > textRef.current.clientHeight + 3;
+            setIsTruncated(isOverflowing);
+        }
+    }, [formattedNote]);
+    
+    return (
+        <div className="mt-2">
+            <div
+                ref={textRef}
+                className="text-sm text-text-secondary dark:text-text-secondary italic line-clamp-5 whitespace-pre-line"
+                style={{
+                    lineHeight: '1.2',
+                }}
+            >
+                {formattedNote}
+            </div>
+            {isTruncated && (
+                <span className="text-sm text-text-secondary dark:text-text-secondary italic">...</span>
+            )}
+        </div>
+    );
 }
 
 export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps) {
@@ -94,9 +165,7 @@ export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps)
                             </div>
 
                             {log.note && (
-                                <p className="text-sm text-text-secondary dark:text-text-secondary italic mt-2">
-                                    {log.note}
-                                </p>
+                                <NoteDisplay note={log.note} />
                             )}
                         </div>
                     </div>
