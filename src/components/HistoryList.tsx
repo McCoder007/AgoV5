@@ -1,7 +1,6 @@
 import { LogEntry } from '@/lib/types';
 import { diffDaysDateOnly, formatInterval, parseDateOnly, getTodayDateString, formatTimeAgo } from '@/lib/dateUtils';
 import { logsRepo } from '@/lib/storage/logsRepo';
-import { useRef, useEffect, useState } from 'react';
 
 interface HistoryListProps {
     logs: LogEntry[];
@@ -43,28 +42,14 @@ function formatNoteWithBullets(noteText: string): string {
 }
 
 /**
- * Component to display a note with bullet formatting, 5-line truncation, and ellipses
+ * Component to display a note with bullet formatting and 5-line truncation
  */
 function NoteDisplay({ note }: { note: string }) {
-    const textRef = useRef<HTMLDivElement>(null);
-    const [isTruncated, setIsTruncated] = useState(false);
-    
     const formattedNote = formatNoteWithBullets(note);
-    
-    useEffect(() => {
-        if (textRef.current) {
-            // Check if content is truncated by comparing scrollHeight to clientHeight
-            // line-clamp limits clientHeight, but scrollHeight shows full content
-            // Add a small buffer (3px) to account for rounding and line-clamp behavior
-            const isOverflowing = textRef.current.scrollHeight > textRef.current.clientHeight + 3;
-            setIsTruncated(isOverflowing);
-        }
-    }, [formattedNote]);
     
     return (
         <div className="mt-2">
             <div
-                ref={textRef}
                 className="text-sm text-text-secondary dark:text-text-secondary italic line-clamp-5 whitespace-pre-line"
                 style={{
                     lineHeight: '1.2',
@@ -72,9 +57,6 @@ function NoteDisplay({ note }: { note: string }) {
             >
                 {formattedNote}
             </div>
-            {isTruncated && (
-                <span className="text-sm text-text-secondary dark:text-text-secondary italic">...</span>
-            )}
         </div>
     );
 }
