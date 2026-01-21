@@ -37,7 +37,7 @@ export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps)
 
                         {/* Content Card */}
                         <div
-                            className="flex-1 p-3.5 rounded-xl bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] cursor-pointer active:opacity-80 transition-opacity"
+                            className="flex-1 p-3.5 rounded-xl bg-[#f2f2f7] dark:bg-[#1c1c1e] cursor-pointer active:opacity-80 transition-opacity"
                             onClick={() => onLogClick?.(log)}
                         >
                             <div className="flex items-center justify-between">

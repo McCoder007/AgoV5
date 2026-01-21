@@ -495,7 +495,7 @@ export default function ItemDetailPage() {
                     {hasReminder && (
                         <button
                             onClick={() => setIsEditSheetOpen(true)}
-                            className={`w-full mt-5 p-4 rounded-2xl bg-white dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70 ${
+                            className={`w-full mt-5 p-4 rounded-2xl bg-[#f2f2f7] dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70 ${
                                 cardPulseAnimation === 'done' ? 'animate-card-pulse' : 
                                 cardPulseAnimation === 'undo' ? 'animate-card-undo' : ''
                             }`}
@@ -558,7 +558,7 @@ export default function ItemDetailPage() {
                 {/* Last Completed Card - Only for items without interval/reminder */}
                 {!hasReminder && lastLog && (
                     <div
-                        className="mt-5 mb-4 rounded-xl dark:bg-[rgba(255,255,255,0.05)] bg-[rgba(0,0,0,0.03)]"
+                        className="mt-5 mb-4 rounded-xl bg-[#f2f2f7] dark:bg-[#1c1c1e]"
                         style={{ padding: '16px' }}
                     >
                         {/* Label */}
@@ -619,7 +619,7 @@ export default function ItemDetailPage() {
 
                     return (
                         <section className="pt-6 mb-5">
-                            <div className="rounded-xl overflow-hidden bg-[#f2f2f7] dark:bg-[#2c2c2e]">
+                            <div className="rounded-xl overflow-hidden bg-[#f2f2f7] dark:bg-[#1c1c1e]">
                                 {/* Notes Row */}
                                 <button
                                     onClick={() => hasText ? setIsEditNotesModalOpen(true) : setIsNoteModalOpen(true)}
