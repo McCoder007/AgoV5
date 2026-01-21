@@ -95,6 +95,7 @@ const getFileIcon = (type: string) => {
 export function FilePreviewModal({ isOpen, onClose, file }: FilePreviewModalProps) {
     const [isAnimating, setIsAnimating] = useState(false);
     const [shouldRender, setShouldRender] = useState(false);
+    const [isFullscreen, setIsFullscreen] = useState(false);
     const modalRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
@@ -107,6 +108,7 @@ export function FilePreviewModal({ isOpen, onClose, file }: FilePreviewModalProp
                 setIsAnimating(true);
             }, 10);
         } else {
+            setIsFullscreen(false);
             setIsAnimating(false);
             closeTimer = setTimeout(() => {
                 setShouldRender(false);
@@ -124,12 +126,16 @@ export function FilePreviewModal({ isOpen, onClose, file }: FilePreviewModalProp
         if (!isOpen) return;
         const handleEscape = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
-                onClose();
+                if (isFullscreen) {
+                    setIsFullscreen(false);
+                } else {
+                    onClose();
+                }
             }
         };
         window.addEventListener('keydown', handleEscape);
         return () => window.removeEventListener('keydown', handleEscape);
-    }, [isOpen, onClose]);
+    }, [isOpen, onClose, isFullscreen]);
 
     if (!shouldRender || !file) return null;
 
@@ -326,7 +332,8 @@ export function FilePreviewModal({ isOpen, onClose, file }: FilePreviewModalProp
                                 <img
                                     src={file.data}
                                     alt={file.name}
-                                    className="w-full h-auto rounded-lg"
+                                    onClick={() => setIsFullscreen(true)}
+                                    className="w-full h-auto rounded-lg cursor-pointer"
                                     style={{ maxHeight: '60vh', objectFit: 'contain' }}
                                 />
                             ) : isPDF ? (
@@ -367,6 +374,60 @@ export function FilePreviewModal({ isOpen, onClose, file }: FilePreviewModalProp
                     )}
                 </div>
             </div>
+
+            {/* Fullscreen Overlay - Only for images */}
+            {isFullscreen && isImage && (
+                <div
+                    className="fixed inset-0 z-[200] flex items-center justify-center bg-black transition-opacity duration-300"
+                    onClick={() => setIsFullscreen(false)}
+                    style={{
+                        paddingTop: 'env(safe-area-inset-top, 0px)',
+                        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+                        paddingLeft: 'env(safe-area-inset-left, 0px)',
+                        paddingRight: 'env(safe-area-inset-right, 0px)'
+                    }}
+                >
+                    {/* Close Button */}
+                    <button
+                        onClick={(e) => {
+                            e.stopPropagation();
+                            setIsFullscreen(false);
+                        }}
+                        className="absolute top-4 right-4 flex items-center justify-center min-w-[44px] min-h-[44px] bg-[rgba(255,255,255,0.2)] hover:bg-[rgba(255,255,255,0.3)] transition-opacity rounded-full z-10"
+                        style={{
+                            top: 'calc(env(safe-area-inset-top, 0px) + 16px)',
+                            right: 'calc(env(safe-area-inset-right, 0px) + 16px)'
+                        }}
+                        aria-label="Close fullscreen"
+                    >
+                        <svg
+                            width="20"
+                            height="20"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="white"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                        >
+                            <line x1="18" y1="6" x2="6" y2="18" />
+                            <line x1="6" y1="6" x2="18" y2="18" />
+                        </svg>
+                    </button>
+
+                    {/* Fullscreen Image */}
+                    <img
+                        src={file.data}
+                        alt={file.name}
+                        className="max-w-full max-h-full object-contain"
+                        onClick={(e) => e.stopPropagation()}
+                        style={{
+                            maxWidth: '100%',
+                            maxHeight: '100%'
+                        }}
+                    />
+                </div>
+            )}
         </div>
     );
 }

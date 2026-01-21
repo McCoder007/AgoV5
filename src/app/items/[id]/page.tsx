@@ -928,6 +928,8 @@ export default function ItemDetailPage() {
                 onRemovePhoto={handleRemovePhoto}
                 files={item.notes?.files || []}
                 onRemoveFile={handleRemoveFile}
+                onPhotoPreview={handlePhotoPreview}
+                onFilePreview={handleFilePreview}
             />
 
             {/* Hidden file input for photos and files */}

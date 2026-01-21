@@ -16,9 +16,11 @@ interface EditNotesModalProps {
     onRemovePhoto: (index: number) => Promise<void>;
     files?: TaskFile[];
     onRemoveFile: (fileId: string) => Promise<void>;
+    onPhotoPreview?: (photo: string, index: number) => void;
+    onFilePreview?: (file: TaskFile) => void;
 }
 
-export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onShowToast, photos = [], onAddPhotosAndFiles, onRemovePhoto, files = [], onRemoveFile }: EditNotesModalProps) {
+export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onShowToast, photos = [], onAddPhotosAndFiles, onRemovePhoto, files = [], onRemoveFile, onPhotoPreview, onFilePreview }: EditNotesModalProps) {
     const [noteText, setNoteText] = useState(initialText);
     const [saving, setSaving] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
@@ -329,7 +331,8 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                             {photos.map((photo, index) => (
                                 <div
                                     key={index}
-                                    className="relative bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(255,255,255,0.1)]"
+                                    onClick={() => onPhotoPreview?.(photo, index)}
+                                    className="relative bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(255,255,255,0.1)] cursor-pointer"
                                     style={{
                                         aspectRatio: '1 / 1',
                                         borderRadius: '8px',
@@ -347,7 +350,10 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                                     />
                                     {/* Remove Button Overlay - 44x44px touch target */}
                                     <button
-                                        onClick={() => onRemovePhoto(index)}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onRemovePhoto(index);
+                                        }}
                                         className="absolute flex items-center justify-center hover:opacity-80 transition-opacity"
                                         style={{
                                             top: '0',
@@ -426,7 +432,8 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                             {files.map((file) => (
                                 <div
                                     key={file.id}
-                                    className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.1)]"
+                                    onClick={() => onFilePreview?.(file)}
+                                    className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.1)] cursor-pointer"
                                 >
                                     <div className="flex-shrink-0">
                                         {getFileIcon(file.type)}
@@ -452,7 +459,10 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                                         </div>
                                     </div>
                                     <button
-                                        onClick={() => onRemoveFile(file.id)}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            onRemoveFile(file.id);
+                                        }}
                                         className="flex items-center justify-center min-w-[44px] min-h-[44px] bg-[rgba(255,0,0,0.1)] hover:opacity-80 transition-opacity rounded-full flex-shrink-0"
                                         aria-label="Remove file"
                                     >
