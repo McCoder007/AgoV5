@@ -5,7 +5,7 @@ import { useParams, useRouter } from 'next/navigation';
 import { useDataContext } from '@/contexts/DataContext';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { VoiceNoteButton } from '@/components/VoiceNoteButton';
-import { ChevronLeft } from 'lucide-react';
+import { BackButton } from '@/components/BackButton';
 
 export default function NotesEditorPage() {
     const { id } = useParams<{ id: string }>();
@@ -124,20 +124,7 @@ export default function NotesEditorPage() {
                     paddingBottom: '12px'
                 }}
             >
-                <button
-                    onClick={handleBack}
-                    className="text-[#007aff]"
-                    style={{
-                        fontSize: '17px',
-                        fontWeight: 400,
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        padding: 0
-                    }}
-                >
-                    Back
-                </button>
+                <BackButton onClick={handleBack} />
                 <h1
                     className="text-black dark:text-white"
                     style={{

@@ -41,6 +41,7 @@ import { getCategoryColors } from '@/lib/colorUtils';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import Link from 'next/link';
 import { Pencil, ChevronRight, RotateCcw, Check } from 'lucide-react';
+import { BackButton } from '@/components/BackButton';
 
 export default function ItemDetailPage() {
     const { id } = useParams<{ id: string }>();
@@ -464,9 +465,7 @@ export default function ItemDetailPage() {
             <header className="flex flex-col">
                 <div className="px-6 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-5 border-b border-border-color dark:border-border-color bg-linear-to-b from-[#f8fafb] to-white dark:from-[#1c1c1e] dark:to-black">
                     <div className="flex justify-between items-center mb-5">
-                        <Link href="/" className="text-[15px] font-semibold text-primary-blue">
-                            ← Back
-                        </Link>
+                        <BackButton onClick={() => router.push('/')} />
                         <button
                             onClick={() => setIsEditSheetOpen(true)}
                             className="flex items-center justify-center min-w-[44px] min-h-[44px] text-text-secondary dark:text-text-secondary hover:text-text-primary dark:hover:text-white transition-colors"

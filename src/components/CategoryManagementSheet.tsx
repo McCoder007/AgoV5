@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, Plus, Trash2, Edit2, X, Check, Palette } from 'lucide-react';
+import { Plus, Trash2, Edit2, X, Check, Palette } from 'lucide-react';
 import clsx from 'clsx';
 import { Category, DEFAULT_CATEGORY_COLORS } from '@/lib/types';
 import { getCategoryColors, findColorVariant } from '@/lib/colorUtils';
 import { categoriesRepo } from '@/lib/storage/categoriesRepo';
+import { BackButton } from '@/components/BackButton';
 
 interface CategoryManagementSheetProps {
     isOpen: boolean;
@@ -304,16 +305,7 @@ export function CategoryManagementSheet({
                 {/* Header */}
                 <div className="flex items-center justify-between mb-6">
                     <div className="flex items-center gap-3">
-                        <button
-                            onClick={onClose}
-                            className="p-2 -ml-2 rounded-full transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
-                            aria-label="Back"
-                        >
-                            <ChevronLeft
-                                size={24}
-                                className={isDarkMode ? 'text-white' : 'text-black'}
-                            />
-                        </button>
+                        <BackButton onClick={onClose} className="-ml-2" />
                         <h2
                             className="text-xl font-semibold"
                             style={{ color: isDarkMode ? '#ffffff' : '#000000' }}

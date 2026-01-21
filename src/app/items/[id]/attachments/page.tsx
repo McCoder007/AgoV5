@@ -7,6 +7,7 @@ import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { TaskFile } from '@/lib/types';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import { PhotosGrid, FilesList } from '@/components/attachments';
+import { BackButton } from '@/components/BackButton';
 import dynamic from 'next/dynamic';
 
 const FilePreviewModal = dynamic(
@@ -225,20 +226,7 @@ export default function AttachmentsManagerPage() {
                     height: '44px'
                 }}
             >
-                <button
-                    onClick={() => router.back()}
-                    className="text-[#007aff]"
-                    style={{
-                        fontSize: '17px',
-                        fontWeight: 400,
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        padding: 0
-                    }}
-                >
-                    Back
-                </button>
+                <BackButton onClick={() => router.back()} />
                 <h1
                     className="text-black dark:text-white"
                     style={{

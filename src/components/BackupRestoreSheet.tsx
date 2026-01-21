@@ -2,9 +2,10 @@
 
 import { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { ChevronLeft, Download, Upload, CheckCircle, AlertCircle } from 'lucide-react';
+import { Download, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import clsx from 'clsx';
 import { exportAllData, importAllData, BackupData } from '@/lib/storage/db';
+import { BackButton } from '@/components/BackButton';
 
 interface BackupRestoreSheetProps {
     isOpen: boolean;
@@ -304,16 +305,7 @@ export function BackupRestoreSheet({ isOpen, onClose, onImported }: BackupRestor
 
                 {/* Header with back button */}
                 <div className="flex items-center gap-3 mb-6">
-                    <button
-                        onClick={onClose}
-                        className="p-2 -ml-2 rounded-full transition-colors hover:bg-gray-100 dark:hover:bg-gray-800"
-                        aria-label="Back"
-                    >
-                        <ChevronLeft
-                            size={24}
-                            className={isDarkMode ? 'text-white' : 'text-black'}
-                        />
-                    </button>
+                    <BackButton onClick={onClose} className="-ml-2" />
                     <h2
                         className="text-xl font-semibold"
                         style={{ color: isDarkMode ? '#ffffff' : '#000000' }}
