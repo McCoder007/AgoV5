@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { Mic } from 'lucide-react';
 import { TaskFile } from '@/lib/types';
+import { PhotosGrid, FilesList } from '@/components/attachments';
 
 interface EditNotesModalProps {
     isOpen: boolean;
@@ -92,56 +93,6 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
 
     const handleVoiceNote = () => {
         onShowToast('Coming soon');
-    };
-
-    // Format file size
-    const formatFileSize = (bytes: number): string => {
-        if (bytes < 1024) return bytes + ' B';
-        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
-        return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
-    };
-
-    // Get file icon based on type
-    const getFileIcon = (type: string) => {
-        if (type === 'application/pdf') {
-            return (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="#DC2626" stroke="none">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                </svg>
-            );
-        }
-        if (type.includes('word') || type.includes('document')) {
-            return (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="#2B579A" stroke="none">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                </svg>
-            );
-        }
-        if (type.includes('excel') || type.includes('spreadsheet')) {
-            return (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="#217346" stroke="none">
-                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                    <polyline points="14 2 14 8 20 8" />
-                </svg>
-            );
-        }
-        if (type.startsWith('image/')) {
-            return (
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
-                    <circle cx="8.5" cy="8.5" r="1.5" />
-                    <polyline points="21 15 16 10 5 21" />
-                </svg>
-            );
-        }
-        return (
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
-                <polyline points="14 2 14 8 20 8" />
-            </svg>
-        );
     };
 
     return (
@@ -305,221 +256,22 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                     </div>
 
                     {/* Photos Section */}
-                    <div style={{ marginBottom: '20px' }}>
-                        <label
-                            className="block text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
-                            style={{
-                                fontSize: '13px',
-                                fontWeight: 500,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px',
-                                marginBottom: '8px'
-                            }}
-                        >
-                            Photos
-                        </label>
-
-                        {/* Photo Grid */}
-                        <div
-                            style={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(3, 1fr)',
-                                gap: '8px'
-                            }}
-                        >
-                            {/* Existing Photos */}
-                            {photos.map((photo, index) => (
-                                <div
-                                    key={index}
-                                    onClick={() => onPhotoPreview?.(photo, index)}
-                                    className="relative bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(255,255,255,0.1)] cursor-pointer"
-                                    style={{
-                                        aspectRatio: '1 / 1',
-                                        borderRadius: '8px',
-                                        overflow: 'hidden'
-                                    }}
-                                >
-                                    <img
-                                        src={photo}
-                                        alt={`Photo ${index + 1}`}
-                                        style={{
-                                            width: '100%',
-                                            height: '100%',
-                                            objectFit: 'cover'
-                                        }}
-                                    />
-                                    {/* Remove Button Overlay - 44x44px touch target */}
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            onRemovePhoto(index);
-                                        }}
-                                        className="absolute flex items-center justify-center hover:opacity-80 transition-opacity"
-                                        style={{
-                                            top: '0',
-                                            right: '0',
-                                            width: '44px',
-                                            height: '44px',
-                                            borderRadius: '0 8px 0 8px',
-                                            backgroundColor: 'rgba(0, 0, 0, 0.7)',
-                                            padding: '10px'
-                                        }}
-                                        aria-label="Remove photo"
-                                    >
-                                        <svg
-                                            width="16"
-                                            height="16"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="white"
-                                            strokeWidth="2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                        >
-                                            <line x1="18" y1="6" x2="6" y2="18" />
-                                            <line x1="6" y1="6" x2="18" y2="18" />
-                                        </svg>
-                                    </button>
-                                </div>
-                            ))}
-
-                            {/* Add Photo Button - only show if under limit */}
-                            {photos.length < 6 && (
-                                <button
-                                    onClick={handleAddPhotosAndFiles}
-                                    className="flex items-center justify-center transition-opacity hover:opacity-80 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border-2 border-dashed border-[rgba(0,0,0,0.15)] dark:border-[rgba(255,255,255,0.2)]"
-                                    style={{
-                                        aspectRatio: '1 / 1',
-                                        borderRadius: '8px'
-                                    }}
-                                >
-                                    {/* Plus Icon */}
-                                    <svg
-                                        width="24"
-                                        height="24"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        className="stroke-[rgba(0,0,0,0.4)] dark:stroke-[rgba(255,255,255,0.5)]"
-                                        strokeWidth="2"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    >
-                                        <line x1="12" y1="5" x2="12" y2="19" />
-                                        <line x1="5" y1="12" x2="19" y2="12" />
-                                    </svg>
-                                </button>
-                            )}
-                        </div>
-                    </div>
+                    <PhotosGrid
+                        photos={photos}
+                        onRemove={onRemovePhoto}
+                        onAdd={handleAddPhotosAndFiles}
+                        onPreview={onPhotoPreview}
+                        maxPhotos={6}
+                    />
 
                     {/* Files Section */}
-                    <div style={{ marginBottom: '20px' }}>
-                        <label
-                            className="block text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
-                            style={{
-                                fontSize: '13px',
-                                fontWeight: 500,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px',
-                                marginBottom: '8px'
-                            }}
-                        >
-                            Files
-                        </label>
-
-                        {/* Files List */}
-                        <div className="space-y-2">
-                            {files.map((file) => (
-                                <div
-                                    key={file.id}
-                                    onClick={() => onFilePreview?.(file)}
-                                    className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.1)] cursor-pointer"
-                                >
-                                    <div className="flex-shrink-0">
-                                        {getFileIcon(file.type)}
-                                    </div>
-                                    <div className="flex-1 min-w-0">
-                                        <div
-                                            className="text-[rgba(0,0,0,0.85)] dark:text-[rgba(255,255,255,0.85)] truncate"
-                                            style={{
-                                                fontSize: '15px',
-                                                fontWeight: 500
-                                            }}
-                                        >
-                                            {file.name}
-                                        </div>
-                                        <div
-                                            className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.5)]"
-                                            style={{
-                                                fontSize: '13px',
-                                                marginTop: '2px'
-                                            }}
-                                        >
-                                            {formatFileSize(file.size)}
-                                        </div>
-                                    </div>
-                                    <button
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            onRemoveFile(file.id);
-                                        }}
-                                        className="flex items-center justify-center min-w-[44px] min-h-[44px] bg-[rgba(255,0,0,0.1)] hover:opacity-80 transition-opacity rounded-full flex-shrink-0"
-                                        aria-label="Remove file"
-                                    >
-                                        <svg
-                                            width="16"
-                                            height="16"
-                                            viewBox="0 0 24 24"
-                                            fill="none"
-                                            stroke="currentColor"
-                                            strokeWidth="2"
-                                            strokeLinecap="round"
-                                            strokeLinejoin="round"
-                                            className="text-red-500"
-                                        >
-                                            <line x1="18" y1="6" x2="6" y2="18" />
-                                            <line x1="6" y1="6" x2="18" y2="18" />
-                                        </svg>
-                                    </button>
-                                </div>
-                            ))}
-
-                            {/* Add File Button - only show if under limit */}
-                            {files.length < 3 && (
-                                <button
-                                    onClick={handleAddPhotosAndFiles}
-                                    className="w-full flex items-center justify-center gap-2 transition-opacity hover:opacity-80 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-dashed border-[rgba(0,0,0,0.15)] dark:border-[rgba(255,255,255,0.2)]"
-                                    style={{
-                                        padding: '12px',
-                                        borderRadius: '8px'
-                                    }}
-                                >
-                                    <svg
-                                        width="16"
-                                        height="16"
-                                        viewBox="0 0 24 24"
-                                        fill="none"
-                                        stroke="#0A84FF"
-                                        strokeWidth="2"
-                                        strokeLinecap="round"
-                                        strokeLinejoin="round"
-                                    >
-                                        <line x1="12" y1="5" x2="12" y2="19" />
-                                        <line x1="5" y1="12" x2="19" y2="12" />
-                                    </svg>
-                                    <span
-                                        style={{
-                                            fontSize: '14px',
-                                            fontWeight: 500,
-                                            color: '#0A84FF'
-                                        }}
-                                    >
-                                        Add File
-                                    </span>
-                                </button>
-                            )}
-                        </div>
-                    </div>
+                    <FilesList
+                        files={files}
+                        onRemove={onRemoveFile}
+                        onAdd={handleAddPhotosAndFiles}
+                        onPreview={onFilePreview}
+                        maxFiles={3}
+                    />
                 </div>
 
                 {/* Action Buttons */}

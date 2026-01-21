@@ -1,25 +1,32 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
-import { LogEntry } from '@/lib/types';
+import { LogEntry, TaskFile } from '@/lib/types';
 import { parseDateOnly } from '@/lib/dateUtils';
 import { itemService } from '@/lib/storage/itemService';
 import { X, Calendar } from 'lucide-react';
 import { format, parse, isValid, isFuture } from 'date-fns';
 import clsx from 'clsx';
+import { PhotosGrid, FilesList } from '@/components/attachments';
+import { fileToBase64, compressImage } from '@/lib/imageUtils';
 
 interface EditLogModalProps {
     isOpen: boolean;
     onClose: () => void;
     log: LogEntry | null;
-    onSave: (date: string, note?: string) => Promise<void>;
+    onSave: (date: string, note?: string, photos?: string[], files?: TaskFile[]) => Promise<void>;
     onDelete: () => Promise<void>;
+    onShowToast?: (message: string) => void;
+    onPhotoPreview?: (photo: string, index: number) => void;
+    onFilePreview?: (file: TaskFile) => void;
 }
 
-export function EditLogModal({ isOpen, onClose, log, onSave, onDelete }: EditLogModalProps) {
+export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToast, onPhotoPreview, onFilePreview }: EditLogModalProps) {
     const [dateInput, setDateInput] = useState('');
     const [dateError, setDateError] = useState('');
     const [note, setNote] = useState('');
+    const [photos, setPhotos] = useState<string[]>([]);
+    const [files, setFiles] = useState<TaskFile[]>([]);
     const [saving, setSaving] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
     const [shouldRender, setShouldRender] = useState(false);
@@ -29,6 +36,20 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete }: EditLog
     const dateInputRef = useRef<HTMLInputElement>(null);
     const nativeDateRef = useRef<HTMLInputElement>(null);
     const modalRef = useRef<HTMLDivElement>(null);
+    const photosAndFilesInputRef = useRef<HTMLInputElement>(null);
+
+    // Constants
+    const MAX_PHOTOS = 6;
+    const MAX_FILES = 3;
+    const IMAGE_TYPES = [
+        'image/jpeg',
+        'image/jpg',
+        'image/png',
+        'image/heif',
+        'image/heic',
+        'image/webp',
+        'image/gif'
+    ];
 
     useEffect(() => {
         let animationTimer: ReturnType<typeof setTimeout>;
@@ -50,6 +71,8 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete }: EditLog
                 setDateInput('');
             }
             setNote(log.note || '');
+            setPhotos(log.photos || []);
+            setFiles(log.files || []);
             animationTimer = setTimeout(() => {
                 setIsAnimating(true);
             }, 10);
@@ -116,6 +139,122 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete }: EditLog
         }
     };
 
+    const isImageFile = (file: File) => IMAGE_TYPES.includes(file.type);
+
+    const handlePhotosAndFilesClick = () => {
+        photosAndFilesInputRef.current?.click();
+    };
+
+    const handlePhotosAndFilesSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+        const selectedFiles = Array.from(e.target.files || []);
+        if (!selectedFiles.length) {
+            e.target.value = '';
+            return;
+        }
+
+        const photosToAdd: string[] = [];
+        const filesToAdd: TaskFile[] = [];
+
+        // Process each file
+        for (const file of selectedFiles) {
+            // Validate file size (10MB limit)
+            if (file.size > 10 * 1024 * 1024) {
+                onShowToast?.(`${file.name} must be under 10MB`);
+                continue;
+            }
+
+            if (isImageFile(file)) {
+                // Handle as photo
+                if (photos.length + photosToAdd.length >= MAX_PHOTOS) {
+                    onShowToast?.(`Maximum ${MAX_PHOTOS} photos allowed`);
+                    continue;
+                }
+
+                try {
+                    // Convert to base64
+                    const base64 = await fileToBase64(file);
+                    
+                    // Compress image (800px max width, 70% quality)
+                    const compressed = await compressImage(base64, 800, 0.7);
+                    photosToAdd.push(compressed);
+                } catch (error) {
+                    console.error('Error processing photo:', error);
+                    onShowToast?.(`Failed to add ${file.name}. Please try again.`);
+                }
+            } else {
+                // Handle as file
+                // Validate file type
+                const allowedTypes = [
+                    'application/pdf',
+                    'application/msword',
+                    'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+                    'application/vnd.ms-excel',
+                    'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+                    'text/plain'
+                ];
+
+                if (!allowedTypes.includes(file.type)) {
+                    onShowToast?.(`${file.name} is an unsupported file type.`);
+                    continue;
+                }
+
+                if (files.length + filesToAdd.length >= MAX_FILES) {
+                    onShowToast?.(`Maximum ${MAX_FILES} files allowed`);
+                    continue;
+                }
+
+                try {
+                    // Convert to base64
+                    const base64 = await fileToBase64(file);
+                    
+                    // Create file object
+                    const taskFile: TaskFile = {
+                        id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
+                        name: file.name,
+                        size: file.size,
+                        type: file.type,
+                        data: base64,
+                        uploadedAt: Date.now()
+                    };
+                    filesToAdd.push(taskFile);
+                } catch (error) {
+                    console.error('Error processing file:', error);
+                    onShowToast?.(`Failed to add ${file.name}. Please try again.`);
+                }
+            }
+        }
+
+        // Update state with new photos and files
+        if (photosToAdd.length > 0) {
+            setPhotos([...photos, ...photosToAdd]);
+        }
+        if (filesToAdd.length > 0) {
+            setFiles([...files, ...filesToAdd]);
+        }
+
+        e.target.value = ''; // Reset input
+    };
+
+    const handleRemovePhoto = (index: number) => {
+        setPhotos(photos.filter((_, i) => i !== index));
+    };
+
+    const handleRemoveFile = (fileId: string) => {
+        setFiles(files.filter(f => f.id !== fileId));
+    };
+
+    const handlePhotoPreview = (photo: string, index: number) => {
+        if (onPhotoPreview) {
+            onPhotoPreview(photo, index);
+        }
+    };
+
+    const handleFilePreview = (file: TaskFile) => {
+        if (onFilePreview) {
+            onFilePreview(file);
+        }
+    };
+
     const handleSave = async () => {
         if (!validateDate(dateInput)) return;
 
@@ -123,7 +262,12 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete }: EditLog
         try {
             const parsed = parse(dateInput, 'MM/dd/yyyy', new Date());
             const dateStr = format(parsed, 'yyyy-MM-dd');
-            await onSave(dateStr, note.trim() || undefined);
+            await onSave(
+                dateStr, 
+                note.trim() || undefined,
+                photos.length > 0 ? photos : undefined,
+                files.length > 0 ? files : undefined
+            );
             onClose();
         } finally {
             setSaving(false);
@@ -318,8 +462,40 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete }: EditLog
                                         Add details about what you did
                                     </p>
                                 </div>
+
+                                {/* Photos Section */}
+                                <div className="mb-8">
+                                    <PhotosGrid
+                                        photos={photos}
+                                        onRemove={handleRemovePhoto}
+                                        onAdd={handlePhotosAndFilesClick}
+                                        onPreview={handlePhotoPreview}
+                                        maxPhotos={MAX_PHOTOS}
+                                    />
+                                </div>
+
+                                {/* Files Section */}
+                                <div className="mb-8">
+                                    <FilesList
+                                        files={files}
+                                        onRemove={handleRemoveFile}
+                                        onAdd={handlePhotosAndFilesClick}
+                                        onPreview={handleFilePreview}
+                                        maxFiles={MAX_FILES}
+                                    />
+                                </div>
                             </div>
                         </div>
+
+                        {/* Hidden file input for photos and files */}
+                        <input
+                            type="file"
+                            accept="image/*,application/pdf,.pdf,.doc,.docx,.txt"
+                            multiple
+                            onChange={handlePhotosAndFilesSelect}
+                            ref={photosAndFilesInputRef}
+                            style={{ display: 'none' }}
+                        />
 
                         {/* Action Buttons */}
                         <div className="px-8 pb-8 pt-0 shrink-0">

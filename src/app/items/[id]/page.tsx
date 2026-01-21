@@ -125,9 +125,9 @@ export default function ItemDetailPage() {
         setEditingLog(log);
     };
 
-    const handleSaveLog = async (date: string, note?: string) => {
+    const handleSaveLog = async (date: string, note?: string, photos?: string[], files?: TaskFile[]) => {
         if (!editingLog) return;
-        await logsRepo.update(editingLog.id, { date, note });
+        await logsRepo.update(editingLog.id, { date, note, photos, files });
         await itemService.syncItemNextDue(id);
         reloadItems();
         reloadLogsForItem(id);
@@ -379,6 +379,10 @@ export default function ItemDetailPage() {
         };
 
         setPreviewingFile(taskFile);
+    };
+
+    const handleLogPhotoPreview = (photo: string, index: number) => {
+        handlePhotoPreview(photo, index);
     };
 
     // Format file size
@@ -888,6 +892,12 @@ export default function ItemDetailPage() {
                 log={editingLog}
                 onSave={handleSaveLog}
                 onDelete={handleDeleteLog}
+                onShowToast={(message) => {
+                    setToastMessage(message);
+                    setTimeout(() => setToastMessage(null), 2000);
+                }}
+                onPhotoPreview={handleLogPhotoPreview}
+                onFilePreview={handleFilePreview}
             />
 
             {/* Edit Item Sheet */}

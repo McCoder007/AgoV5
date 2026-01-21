@@ -48,6 +48,8 @@ export interface LogEntry {
   itemId: string;
   date: string; // YYYY-MM-DD
   note?: string;
+  photos?: Array<string>;      // base64 image strings
+  files?: Array<TaskFile>;     // file objects
   createdAt: string; // ISO string for sorting
 }
 
