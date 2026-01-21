@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useDataContext } from '@/contexts/DataContext';
 import { HistoryList } from '@/components/HistoryList';
@@ -44,6 +44,7 @@ import { Pencil, ChevronRight, RotateCcw, Check } from 'lucide-react';
 
 export default function ItemDetailPage() {
     const { id } = useParams<{ id: string }>();
+    const router = useRouter();
     const { items, itemsLoading, reloadItems, categories, reloadCategories, getLogsForItem, reloadLogsForItem } = useDataContext();
 
     // Use cached logs from context (instant!)
@@ -626,7 +627,7 @@ export default function ItemDetailPage() {
                             <div className="rounded-xl overflow-hidden bg-[#f2f2f7] dark:bg-[#1c1c1e]">
                                 {/* Notes Row */}
                                 <button
-                                    onClick={() => hasText ? setIsEditNotesModalOpen(true) : setIsNoteModalOpen(true)}
+                                    onClick={() => router.push(`/items/${id}/notes`)}
                                     className="w-full flex items-center justify-between px-4 py-[14px] transition-colors duration-200 hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c] active:bg-[#e5e5ea] dark:active:bg-[#3a3a3c]"
                                     style={{
                                         minHeight: '50px',
@@ -723,7 +724,7 @@ export default function ItemDetailPage() {
 
                                 {/* Photos & Files Row */}
                                 <button
-                                    onClick={() => hasAttachments ? setIsEditNotesModalOpen(true) : handlePhotosAndFilesClick()}
+                                    onClick={() => hasAttachments ? router.push(`/items/${id}/attachments`) : handlePhotosAndFilesClick()}
                                     className="w-full flex items-center justify-between px-4 py-[14px] transition-colors duration-200 hover:bg-[#e5e5ea] dark:hover:bg-[#3a3a3c] active:bg-[#e5e5ea] dark:active:bg-[#3a3a3c]"
                                     style={{
                                         minHeight: '50px',

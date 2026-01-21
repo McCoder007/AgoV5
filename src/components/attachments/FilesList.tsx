@@ -92,14 +92,17 @@ export function FilesList({
                     <div
                         key={file.id}
                         onClick={() => onPreview?.(file)}
-                        className="flex items-center gap-3 p-3 rounded-xl bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-[rgba(0,0,0,0.08)] dark:border-[rgba(255,255,255,0.1)] cursor-pointer"
+                        className="flex items-center gap-3 cursor-pointer bg-[#1c1c1e] dark:bg-[#1c1c1e] rounded-[10px]"
+                        style={{
+                            padding: '12px'
+                        }}
                     >
                         <div className="flex-shrink-0">
                             {getFileIcon(file.type)}
                         </div>
                         <div className="flex-1 min-w-0">
                             <div
-                                className="text-[rgba(0,0,0,0.85)] dark:text-[rgba(255,255,255,0.85)] truncate"
+                                className="text-white dark:text-white truncate"
                                 style={{
                                     fontSize: '15px',
                                     fontWeight: 500
@@ -108,7 +111,7 @@ export function FilesList({
                                 {file.name}
                             </div>
                             <div
-                                className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.5)]"
+                                className="text-[#8e8e93] dark:text-[#8e8e93]"
                                 style={{
                                     fontSize: '13px',
                                     marginTop: '2px'
@@ -122,19 +125,22 @@ export function FilesList({
                                 e.stopPropagation();
                                 onRemove(file.id);
                             }}
-                            className="flex items-center justify-center min-w-[44px] min-h-[44px] bg-[rgba(255,0,0,0.1)] hover:opacity-80 transition-opacity rounded-full flex-shrink-0"
+                            className="flex items-center justify-center min-w-[44px] min-h-[44px] hover:opacity-80 transition-opacity flex-shrink-0"
                             aria-label="Remove file"
+                            style={{
+                                color: '#ff3b30',
+                                fontSize: '20px'
+                            }}
                         >
                             <svg
-                                width="16"
-                                height="16"
+                                width="20"
+                                height="20"
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
                                 strokeWidth="2"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
-                                className="text-red-500"
                             >
                                 <line x1="18" y1="6" x2="6" y2="18" />
                                 <line x1="6" y1="6" x2="18" y2="18" />
@@ -147,34 +153,16 @@ export function FilesList({
                 {files.length < maxFiles && (
                     <button
                         onClick={onAdd}
-                        className="w-full flex items-center justify-center gap-2 transition-opacity hover:opacity-80 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border border-dashed border-[rgba(0,0,0,0.15)] dark:border-[rgba(255,255,255,0.2)]"
+                        className="w-full flex items-center justify-center transition-opacity hover:opacity-80 bg-transparent border-2 border-dashed rounded-[10px] text-[#007aff]"
                         style={{
-                            padding: '12px',
-                            borderRadius: '8px'
+                            borderColor: 'rgba(142, 142, 147, 0.3)',
+                            padding: '16px',
+                            textAlign: 'center',
+                            fontSize: '15px',
+                            fontWeight: 600
                         }}
                     >
-                        <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="#0A84FF"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        >
-                            <line x1="12" y1="5" x2="12" y2="19" />
-                            <line x1="5" y1="12" x2="19" y2="12" />
-                        </svg>
-                        <span
-                            style={{
-                                fontSize: '14px',
-                                fontWeight: 500,
-                                color: '#0A84FF'
-                            }}
-                        >
-                            Add File
-                        </span>
+                        + Add File
                     </button>
                 )}
             </div>

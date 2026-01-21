@@ -47,11 +47,9 @@ export function PhotosGrid({
                     <div
                         key={index}
                         onClick={() => onPreview?.(photo, index)}
-                        className="relative bg-[rgba(255,255,255,0.1)] dark:bg-[rgba(255,255,255,0.1)] cursor-pointer"
+                        className="relative cursor-pointer bg-[#1c1c1e] dark:bg-[#1c1c1e] rounded-lg overflow-hidden"
                         style={{
-                            aspectRatio: '1 / 1',
-                            borderRadius: '8px',
-                            overflow: 'hidden'
+                            aspectRatio: '1 / 1'
                         }}
                     >
                         <img
@@ -63,7 +61,7 @@ export function PhotosGrid({
                                 objectFit: 'cover'
                             }}
                         />
-                        {/* Remove Button Overlay - 44x44px touch target */}
+                        {/* Remove Button Overlay */}
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
@@ -71,13 +69,15 @@ export function PhotosGrid({
                             }}
                             className="absolute flex items-center justify-center hover:opacity-80 transition-opacity"
                             style={{
-                                top: '0',
-                                right: '0',
-                                width: '44px',
-                                height: '44px',
-                                borderRadius: '0 8px 0 8px',
-                                backgroundColor: 'rgba(0, 0, 0, 0.7)',
-                                padding: '10px'
+                                top: '4px',
+                                right: '4px',
+                                width: '24px',
+                                height: '24px',
+                                borderRadius: '12px',
+                                backgroundColor: 'rgba(0, 0, 0, 0.6)',
+                                backdropFilter: 'blur(10px)',
+                                WebkitBackdropFilter: 'blur(10px)',
+                                padding: '4px'
                             }}
                             aria-label="Remove photo"
                         >
@@ -86,7 +86,7 @@ export function PhotosGrid({
                                 height="16"
                                 viewBox="0 0 24 24"
                                 fill="none"
-                                stroke="white"
+                                stroke="#fff"
                                 strokeWidth="2"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
@@ -102,26 +102,14 @@ export function PhotosGrid({
                 {photos.length < maxPhotos && (
                     <button
                         onClick={onAdd}
-                        className="flex items-center justify-center transition-opacity hover:opacity-80 bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.05)] border-2 border-dashed border-[rgba(0,0,0,0.15)] dark:border-[rgba(255,255,255,0.2)]"
+                        className="flex items-center justify-center transition-opacity hover:opacity-80 bg-[#1c1c1e] dark:bg-[#1c1c1e] rounded-lg border-2 border-dashed text-[#007aff]"
                         style={{
                             aspectRatio: '1 / 1',
-                            borderRadius: '8px'
+                            borderColor: 'rgba(142, 142, 147, 0.3)',
+                            fontSize: '28px'
                         }}
                     >
-                        {/* Plus Icon */}
-                        <svg
-                            width="24"
-                            height="24"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            className="stroke-[rgba(0,0,0,0.4)] dark:stroke-[rgba(255,255,255,0.5)]"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                        >
-                            <line x1="12" y1="5" x2="12" y2="19" />
-                            <line x1="5" y1="12" x2="19" y2="12" />
-                        </svg>
+                        +
                     </button>
                 )}
             </div>
