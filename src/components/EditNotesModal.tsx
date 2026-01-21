@@ -5,7 +5,7 @@ import clsx from 'clsx';
 import { Mic, Square, Loader2 } from 'lucide-react';
 import { TaskFile } from '@/lib/types';
 import { PhotosGrid, FilesList } from '@/components/attachments';
-import { useVoiceRecorder } from '@/hooks/useVoiceRecorder';
+import { useVoiceRecorder, MAX_DURATION_SECONDS } from '@/hooks/useVoiceRecorder';
 
 interface EditNotesModalProps {
     isOpen: boolean;
@@ -30,9 +30,10 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const modalRef = useRef<HTMLDivElement>(null);
+    const autoProcessingRef = useRef(false);
     
     // Voice recording
-    const { state: recordingState, error: recordingError, startRecording, stopRecording, processRecording, clearError } = useVoiceRecorder();
+    const { state: recordingState, error: recordingError, elapsedSeconds, startRecording, stopRecording, processRecording, clearError } = useVoiceRecorder();
 
     useEffect(() => {
         let animationTimer: ReturnType<typeof setTimeout>;
@@ -89,6 +90,32 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
         }
     }, [isOpen, recordingState, stopRecording]);
 
+    // Auto-process recording when it reaches the time limit
+    useEffect(() => {
+        if (recordingState === 'recording' && elapsedSeconds >= MAX_DURATION_SECONDS && !autoProcessingRef.current) {
+            autoProcessingRef.current = true;
+            // Auto-stop and process when limit is reached
+            const handleAutoStop = async () => {
+                const blob = await stopRecording();
+                if (blob) {
+                    const result = await processRecording(blob);
+                    if (result?.bullets) {
+                        setNoteText(prev => {
+                            if (!prev.trim()) return result.bullets;
+                            return prev.trim() + '\n\n' + result.bullets;
+                        });
+                    }
+                }
+                autoProcessingRef.current = false;
+            };
+            handleAutoStop();
+        }
+        // Reset flag when recording state changes back to idle
+        if (recordingState === 'idle') {
+            autoProcessingRef.current = false;
+        }
+    }, [recordingState, elapsedSeconds, stopRecording, processRecording]);
+
     if (!shouldRender) return null;
 
     const handleSave = async () => {
@@ -130,6 +157,13 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
             }
         }
         // If processing, do nothing (button is disabled)
+    };
+
+    // Format time as M:SS
+    const formatTime = (seconds: number): string => {
+        const mins = Math.floor(seconds / 60);
+        const secs = seconds % 60;
+        return `${mins}:${secs.toString().padStart(2, '0')}`;
     };
 
     return (
@@ -242,7 +276,20 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                             >
                                 Note
                             </label>
-                            <button
+                            <div className="flex items-center gap-2">
+                                {recordingState === 'recording' && (
+                                    <span
+                                        className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
+                                        style={{
+                                            fontSize: '13px',
+                                            fontWeight: 500,
+                                            letterSpacing: '0.5px'
+                                        }}
+                                    >
+                                        {formatTime(elapsedSeconds)} / {formatTime(MAX_DURATION_SECONDS)}
+                                    </span>
+                                )}
+                                <button
                                 onClick={handleVoiceNote}
                                 disabled={recordingState === 'processing'}
                                 className={clsx(
@@ -279,6 +326,7 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                                     <Mic size={16} color="#fff" />
                                 )}
                             </button>
+                            </div>
                         </div>
 
                         <textarea

@@ -1,12 +1,15 @@
 'use client';
 
-import { useState, useRef, useCallback } from 'react';
+import { useState, useRef, useCallback, useEffect } from 'react';
 
 export type RecordingState = 'idle' | 'recording' | 'processing';
+
+export const MAX_DURATION_SECONDS = 180; // 3 minutes
 
 interface UseVoiceRecorderReturn {
   state: RecordingState;
   error: string | null;
+  elapsedSeconds: number;
   startRecording: () => Promise<void>;
   stopRecording: () => Promise<Blob | null>;
   processRecording: (blob: Blob) => Promise<{ transcript: string; bullets: string } | null>;
@@ -16,11 +19,14 @@ interface UseVoiceRecorderReturn {
 export function useVoiceRecorder(): UseVoiceRecorderReturn {
   const [state, setState] = useState<RecordingState>('idle');
   const [error, setError] = useState<string | null>(null);
+  const [elapsedSeconds, setElapsedSeconds] = useState<number>(0);
   
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
   const streamRef = useRef<MediaStream | null>(null);
   const mimeTypeRef = useRef<string>('audio/webm');
+  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const stopRecordingRef = useRef<(() => Promise<Blob | null>) | null>(null);
 
   const clearError = useCallback(() => {
     setError(null);
@@ -68,6 +74,27 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       // Start recording with timeslice for continuous data
       mediaRecorder.start(1000);
       setState('recording');
+      setElapsedSeconds(0);
+
+      // Start timer interval
+      intervalRef.current = setInterval(() => {
+        setElapsedSeconds((prev) => {
+          const newSeconds = prev + 1;
+          // Auto-stop when limit is reached
+          if (newSeconds >= MAX_DURATION_SECONDS) {
+            if (intervalRef.current) {
+              clearInterval(intervalRef.current);
+              intervalRef.current = null;
+            }
+            // Trigger auto-stop via the stored stopRecording function
+            if (stopRecordingRef.current) {
+              stopRecordingRef.current();
+            }
+            return MAX_DURATION_SECONDS;
+          }
+          return newSeconds;
+        });
+      }, 1000);
 
     } catch (err) {
       // Handle permission denied or other errors
@@ -88,7 +115,14 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
 
   const stopRecording = useCallback((): Promise<Blob | null> => {
     return new Promise((resolve) => {
+      // Clear timer interval
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+        intervalRef.current = null;
+      }
+
       if (!mediaRecorderRef.current || mediaRecorderRef.current.state === 'inactive') {
+        setElapsedSeconds(0);
         resolve(null);
         return;
       }
@@ -105,12 +139,18 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
         }
         
         setState('idle');
+        setElapsedSeconds(0);
         resolve(blob);
       };
 
       mediaRecorderRef.current.stop();
     });
   }, []);
+
+  // Store stopRecording in ref so it can be called from interval
+  useEffect(() => {
+    stopRecordingRef.current = stopRecording;
+  }, [stopRecording]);
 
   const processRecording = useCallback(async (blob: Blob): Promise<{ transcript: string; bullets: string } | null> => {
     if (!blob) {
@@ -160,9 +200,19 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     }
   }, []);
 
+  // Cleanup interval on unmount
+  useEffect(() => {
+    return () => {
+      if (intervalRef.current) {
+        clearInterval(intervalRef.current);
+      }
+    };
+  }, []);
+
   return {
     state,
     error,
+    elapsedSeconds,
     startRecording,
     stopRecording,
     processRecording,
