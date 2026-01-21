@@ -55,7 +55,37 @@ export async function POST(request: NextRequest) {
     const whisperData = await whisperResponse.json();
     const transcript = whisperData.text;
 
+    // Check for empty transcript
     if (!transcript || transcript.trim().length === 0) {
+      return NextResponse.json(
+        { error: 'No speech detected in audio' },
+        { status: 400 }
+      );
+    }
+
+    // Check minimum meaningful content (reject very short transcripts)
+    const trimmedTranscript = transcript.trim();
+    const words = trimmedTranscript.split(/\s+/).filter(w => w.length > 0);
+    if (trimmedTranscript.length < 15 || words.length < 3) {
+      return NextResponse.json(
+        { error: 'No speech detected in audio' },
+        { status: 400 }
+      );
+    }
+
+    // Check for common Whisper artifacts on silent/near-silent audio
+    const whisperArtifacts = [
+      /^thank you\.?$/i,
+      /^thanks for watching\.?$/i,
+      /^thanks for listening\.?$/i,
+      /^bye\.?$/i,
+      /^goodbye\.?$/i,
+      /^see you\.?$/i,
+      /^\.+$/,  // Just periods
+      /^,+$/,   // Just commas
+    ];
+
+    if (whisperArtifacts.some(p => p.test(trimmedTranscript))) {
       return NextResponse.json(
         { error: 'No speech detected in audio' },
         { status: 400 }
@@ -113,6 +143,24 @@ Think: "friend jotting down what you told them" not "incident report"`
 
     const summaryData = await summaryResponse.json();
     const bullets = summaryData.choices[0]?.message?.content || '';
+
+    // Check if GPT response indicates no meaningful content
+    const noContentPatterns = [
+      /wasn't any content/i,
+      /no content/i,
+      /nothing to summarize/i,
+      /empty voice note/i,
+      /nothing specific/i,
+      /didn't capture/i,
+      /no speech detected/i
+    ];
+
+    if (noContentPatterns.some(p => p.test(bullets))) {
+      return NextResponse.json(
+        { error: 'No speech detected' },
+        { status: 400 }
+      );
+    }
 
     return NextResponse.json({
       success: true,

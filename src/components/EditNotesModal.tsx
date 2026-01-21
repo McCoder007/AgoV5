@@ -26,6 +26,7 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
     const [saving, setSaving] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
     const [shouldRender, setShouldRender] = useState(false);
+    const [voiceError, setVoiceError] = useState<string | null>(null);
 
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const modalRef = useRef<HTMLDivElement>(null);
@@ -97,6 +98,17 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
             if (!prev.trim()) return bullets;
             return prev.trim() + '\n\n' + bullets;
         });
+    };
+
+    const handleVoiceError = (message: string) => {
+        // Check if it's a "no speech detected" error for inline display
+        if (message.toLowerCase().includes('no speech detected')) {
+            setVoiceError('No speech detected');
+            setTimeout(() => setVoiceError(null), 3000);
+        } else {
+            // For other errors, use the toast
+            onShowToast(message);
+        }
     };
 
     return (
@@ -209,11 +221,23 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                             >
                                 Note
                             </label>
-                            <VoiceNoteButton
-                                onTranscribed={handleTranscribed}
-                                onError={onShowToast}
-                                disabled={saving || !isOpen}
-                            />
+                            <div className="flex items-center gap-2">
+                                {voiceError && (
+                                    <span
+                                        className="text-red-500 dark:text-red-400 text-sm animate-fade-out"
+                                        style={{
+                                            fontSize: '13px'
+                                        }}
+                                    >
+                                        {voiceError}
+                                    </span>
+                                )}
+                                <VoiceNoteButton
+                                    onTranscribed={handleTranscribed}
+                                    onError={handleVoiceError}
+                                    disabled={saving || !isOpen}
+                                />
+                            </div>
                         </div>
 
                         <textarea

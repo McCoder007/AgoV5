@@ -33,6 +33,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
     const [shouldRender, setShouldRender] = useState(false);
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [voiceError, setVoiceError] = useState<string | null>(null);
 
     const dateInputRef = useRef<HTMLInputElement>(null);
     const nativeDateRef = useRef<HTMLInputElement>(null);
@@ -263,6 +264,17 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
         });
     };
 
+    const handleVoiceError = (message: string) => {
+        // Check if it's a "no speech detected" error for inline display
+        if (message.toLowerCase().includes('no speech detected')) {
+            setVoiceError('No speech detected');
+            setTimeout(() => setVoiceError(null), 3000);
+        } else {
+            // For other errors, use the toast
+            onShowToast?.(message);
+        }
+    };
+
     const handleSave = async () => {
         if (!validateDate(dateInput)) return;
 
@@ -456,11 +468,23 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                         <label htmlFor="edit-note" className="block text-[13px] font-semibold uppercase text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
                                             NOTE (OPTIONAL)
                                         </label>
-                                        <VoiceNoteButton
-                                            onTranscribed={handleTranscribed}
-                                            onError={onShowToast}
-                                            disabled={saving || !isOpen}
-                                        />
+                                        <div className="flex items-center gap-2">
+                                            {voiceError && (
+                                                <span
+                                                    className="text-red-500 dark:text-red-400 text-sm animate-fade-out"
+                                                    style={{
+                                                        fontSize: '13px'
+                                                    }}
+                                                >
+                                                    {voiceError}
+                                                </span>
+                                            )}
+                                            <VoiceNoteButton
+                                                onTranscribed={handleTranscribed}
+                                                onError={handleVoiceError}
+                                                disabled={saving || !isOpen}
+                                            />
+                                        </div>
                                     </div>
                                     <textarea
                                         id="edit-note"
