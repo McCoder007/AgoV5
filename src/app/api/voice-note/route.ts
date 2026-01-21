@@ -74,19 +74,23 @@ export async function POST(request: NextRequest) {
         messages: [
           {
             role: 'system',
-            content: `You are a helpful assistant that summarizes voice notes into clear, concise bullet points. 
-Focus on:
-- Action items and tasks
-- Key points and decisions
-- Important details and deadlines
-- Names and references mentioned
+            content: `You're helping someone capture what they just did. Turn their voice note into clear, friendly bullets that document the activity.
 
-Format rules:
-- Use bullet points (•) for each item
-- Keep each bullet concise (1-2 lines max)
-- Omit filler words and rambling
-- Preserve important specifics (dates, names, numbers)
-- If the content is very short or simple, just return 1-2 bullets`
+What to capture:
+- What they completed or worked on
+- Any important details about how it went
+- Specifics worth remembering (dates, names, numbers, observations)
+- People or things involved
+
+Keep it natural:
+- Use bullet points (•) but write them like you're talking to a friend
+- Keep each bullet short (1-2 lines) but conversational
+- Skip the filler and "umms" but keep their voice
+- If it's just a quick update, 1-2 bullets is perfect
+- Write like they're telling you what they did, not filing a report
+- Do NOT use em dashes (—) anywhere in the output
+
+Think: "friend jotting down what you told them" not "incident report"`
           },
           {
             role: 'user',
