@@ -119,8 +119,8 @@ export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: Vo
                     recordingState === 'recording' && "animate-pulse"
                 )}
                 style={{
-                    width: '36px',
-                    height: '36px',
+                    width: '44px',
+                    height: '44px',
                     borderRadius: '50%',
                     backgroundColor: recordingState === 'recording' 
                         ? '#FF3B30' 
