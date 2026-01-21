@@ -119,7 +119,9 @@ export default function NotesEditorPage() {
             <div
                 className="flex items-center justify-between px-5 relative"
                 style={{
-                    height: '44px',
+                    minHeight: '44px',
+                    paddingTop: '10px',
+                    paddingBottom: '12px',
                     backgroundColor: '#000',
                     borderBottom: '0.5px solid rgba(255, 255, 255, 0.1)'
                 }}
@@ -150,7 +152,7 @@ export default function NotesEditorPage() {
                 >
                     Notes
                 </h1>
-                <div style={{ marginRight: '20px', marginBottom: '10px' }}>
+                <div style={{ marginRight: '20px' }}>
                     <VoiceNoteButton
                         onTranscribed={handleTranscribed}
                         onError={handleVoiceError}
