@@ -4,7 +4,7 @@ import { useEffect, useState, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
 import { Download, Upload, CheckCircle, AlertCircle } from 'lucide-react';
 import clsx from 'clsx';
-import { exportAllData, importAllData, BackupData } from '@/lib/storage/db';
+import { exportAllData, importAllData, BackupData, getStorageSize } from '@/lib/storage/db';
 import { BackButton } from '@/components/BackButton';
 
 interface BackupRestoreSheetProps {
@@ -22,6 +22,7 @@ export function BackupRestoreSheet({ isOpen, onClose, onImported }: BackupRestor
     const [exportSuccess, setExportSuccess] = useState(false);
     const [importSuccess, setImportSuccess] = useState(false);
     const [error, setError] = useState<string | null>(null);
+    const [storageSize, setStorageSize] = useState<string | null>(null);
     const sheetRef = useRef<HTMLDivElement>(null);
     const handleRef = useRef<HTMLDivElement>(null);
     const fileInputRef = useRef<HTMLInputElement>(null);
@@ -52,6 +53,8 @@ export function BackupRestoreSheet({ isOpen, onClose, onImported }: BackupRestor
                     setIsEntering(true);
                 });
             });
+            // Fetch storage size when opening
+            getStorageSize().then(setStorageSize).catch(() => setStorageSize(null));
         } else if (shouldRender) {
             setIsEntering(false);
             setTimeout(() => {
@@ -60,6 +63,7 @@ export function BackupRestoreSheet({ isOpen, onClose, onImported }: BackupRestor
                 setExportSuccess(false);
                 setImportSuccess(false);
                 setError(null);
+                setStorageSize(null);
             }, 350);
         }
     }, [isOpen, shouldRender]);
@@ -303,15 +307,25 @@ export function BackupRestoreSheet({ isOpen, onClose, onImported }: BackupRestor
                     onTouchEnd={handleTouchEnd}
                 />
 
-                {/* Header with back button */}
-                <div className="flex items-center gap-3 mb-6">
-                    <BackButton onClick={onClose} className="-ml-2" />
-                    <h2
-                        className="text-xl font-semibold"
-                        style={{ color: isDarkMode ? '#ffffff' : '#000000' }}
-                    >
-                        Backup & Restore
-                    </h2>
+                {/* Header with back button and storage size */}
+                <div className="flex items-center justify-between mb-6">
+                    <div className="flex items-center gap-3">
+                        <BackButton onClick={onClose} className="-ml-2" />
+                        <h2
+                            className="text-xl font-semibold"
+                            style={{ color: isDarkMode ? '#ffffff' : '#000000' }}
+                        >
+                            Backup & Restore
+                        </h2>
+                    </div>
+                    {storageSize && (
+                        <span
+                            className="text-xs font-medium"
+                            style={{ color: '#8e8e93' }}
+                        >
+                            {storageSize}
+                        </span>
+                    )}
                 </div>
 
                 {/* Error message */}

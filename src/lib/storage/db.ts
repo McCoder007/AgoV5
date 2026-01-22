@@ -202,11 +202,38 @@ export interface BackupData {
 }
 
 /**
+ * Get estimated storage size of all data
+ * Returns a human-readable string (e.g., "2.4 MB" or "156 KB")
+ */
+export async function getStorageSize(): Promise<string> {
+    const db = await getDB();
+
+    const [categories, items, logs, prefs] = await Promise.all([
+        db.getAll('categories'),
+        db.getAll('items'),
+        db.getAll('logs'),
+        db.get('prefs', 'settings'),
+    ]);
+
+    // Serialize to JSON to get approximate size
+    const jsonString = JSON.stringify({ categories, items, logs, prefs });
+    const bytes = new Blob([jsonString]).size;
+
+    if (bytes < 1024) {
+        return `${bytes} bytes`;
+    } else if (bytes < 1024 * 1024) {
+        return `${(bytes / 1024).toFixed(1)} KB`;
+    } else {
+        return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+    }
+}
+
+/**
  * Export all data from IndexedDB to a backup structure
  */
 export async function exportAllData(): Promise<BackupData> {
     const db = await getDB();
-    
+
     const [categories, items, logs, prefs] = await Promise.all([
         db.getAll('categories'),
         db.getAll('items'),
