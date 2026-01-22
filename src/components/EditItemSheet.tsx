@@ -12,6 +12,7 @@ import { useCategories } from '@/hooks/useData';
 import { getCategoryColors } from '@/lib/colorUtils';
 import { calculateNextDue, intervalToDays, formatNextDue } from '@/lib/dateUtils';
 import { IntervalUnit, NotifyTiming, Reminder } from '@/lib/types';
+import { useDataContext } from '@/contexts/DataContext';
 import clsx from 'clsx';
 
 interface EditItemSheetProps {
@@ -38,6 +39,7 @@ export function EditItemSheet({
   onCategoryCreated,
 }: EditItemSheetProps) {
   const router = useRouter();
+  const { reloadItems } = useDataContext();
   const { categories, reload: reloadCategories } = useCategories();
   const [title, setTitle] = useState(initialTitle);
   const [categoryId, setCategoryId] = useState(initialCategoryId);
@@ -225,6 +227,7 @@ export function EditItemSheet({
     setIsSubmitting(true);
     try {
       await itemsRepo.delete(itemId);
+      reloadItems();
       onClose();
       router.replace('/');
     } catch (error) {
