@@ -42,5 +42,27 @@ export const logsRepo = {
     async getLastLog(itemId: string): Promise<LogEntry | undefined> {
         const logs = await this.listByItem(itemId);
         return logs[0];
+    },
+
+    // Bulk fetch all logs grouped by itemId (single DB query)
+    async getAllGroupedByItem(): Promise<Record<string, LogEntry[]>> {
+        const db = await getDB();
+        const allLogs = await db.getAll('logs');
+
+        // Group by itemId in one pass
+        const grouped: Record<string, LogEntry[]> = {};
+        for (const log of allLogs) {
+            if (!grouped[log.itemId]) {
+                grouped[log.itemId] = [];
+            }
+            grouped[log.itemId].push(log);
+        }
+
+        // Sort each group by date desc
+        for (const itemId of Object.keys(grouped)) {
+            grouped[itemId].sort((a, b) => b.date.localeCompare(a.date));
+        }
+
+        return grouped;
     }
 };

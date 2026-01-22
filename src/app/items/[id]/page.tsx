@@ -65,6 +65,9 @@ export default function ItemDetailPage() {
     // Ref for combined photos and files input
     const photosAndFilesInputRef = useRef<HTMLInputElement>(null);
 
+    // Check if any modal/sheet is open to hide the FAB
+    const isAnyModalOpen = isEditSheetOpen || !!editingLog || isNoteModalOpen || isEditNotesModalOpen || !!previewingFile;
+
     // Max photos and files per task
     const MAX_PHOTOS = 6;
     const MAX_FILES = 3;
@@ -500,7 +503,7 @@ export default function ItemDetailPage() {
                         <button
                             onClick={() => setIsEditSheetOpen(true)}
                             className={`w-full mt-5 p-4 rounded-2xl bg-[#f2f2f7] dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70 ${cardPulseAnimation === 'done' ? 'animate-card-pulse' :
-                                    cardPulseAnimation === 'undo' ? 'animate-card-undo' : ''
+                                cardPulseAnimation === 'undo' ? 'animate-card-undo' : ''
                                 }`}
                             aria-label="Edit interval"
                         >
@@ -820,61 +823,63 @@ export default function ItemDetailPage() {
                 </section>
 
                 {/* Floating Action Button (FAB) */}
-                <button
-                    onClick={handleDone}
-                    className={`fixed z-10 flex items-center justify-center transition-all cursor-pointer ${fabBouncing ? 'animate-fab-success' : ''}`}
-                    style={{
-                        bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
-                        right: '32px',
-                        width: '56px',
-                        height: '56px',
-                        borderRadius: '50%',
-                        background: daysAgo === 0 && lastLog ? 'var(--bg-tertiary)' : 'var(--accent-green)',
-                        boxShadow: daysAgo === 0 && lastLog
-                            ? '0 4px 12px var(--shadow)'
-                            : '0 4px 12px rgba(48, 209, 88, 0.4)',
-                        zIndex: 999
-                    }}
-                    onMouseEnter={(e) => {
-                        // Don't apply hover transform during animation
-                        if (fabBouncing) return;
-                        if (daysAgo !== 0 || !lastLog) {
-                            e.currentTarget.style.transform = 'scale(1.05)';
-                            e.currentTarget.style.boxShadow = '0 6px 16px rgba(48, 209, 88, 0.5)';
-                        }
-                    }}
-                    onMouseLeave={(e) => {
-                        // Don't apply hover transform during animation
-                        if (fabBouncing) return;
-                        if (daysAgo !== 0 || !lastLog) {
-                            e.currentTarget.style.transform = 'scale(1)';
-                            e.currentTarget.style.boxShadow = '0 4px 12px rgba(48, 209, 88, 0.4)';
-                        }
-                    }}
-                    onMouseDown={(e) => {
-                        // Don't apply press transform during animation
-                        if (fabBouncing) return;
-                        e.currentTarget.style.transform = 'scale(0.95)';
-                    }}
-                    onMouseUp={(e) => {
-                        // Don't apply release transform during animation
-                        if (fabBouncing) return;
-                        if (daysAgo !== 0 || !lastLog) {
-                            e.currentTarget.style.transform = 'scale(1.05)';
-                        } else {
-                            e.currentTarget.style.transform = 'scale(1)';
-                        }
-                    }}
-                >
-                    {daysAgo === 0 && lastLog ? (
-                        <RotateCcw
-                            size={28}
-                            className="text-black dark:text-white"
-                        />
-                    ) : (
-                        <Check size={28} color="white" />
-                    )}
-                </button>
+                {!isAnyModalOpen ? (
+                    <button
+                        onClick={handleDone}
+                        className={`fixed z-10 flex items-center justify-center transition-all cursor-pointer ${fabBouncing ? 'animate-fab-success' : ''}`}
+                        style={{
+                            bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
+                            right: '32px',
+                            width: '56px',
+                            height: '56px',
+                            borderRadius: '50%',
+                            background: daysAgo === 0 && lastLog ? 'var(--bg-tertiary)' : 'var(--accent-green)',
+                            boxShadow: daysAgo === 0 && lastLog
+                                ? '0 4px 12px var(--shadow)'
+                                : '0 4px 12px rgba(48, 209, 88, 0.4)',
+                            zIndex: 999
+                        }}
+                        onMouseEnter={(e) => {
+                            // Don't apply hover transform during animation
+                            if (fabBouncing) return;
+                            if (daysAgo !== 0 || !lastLog) {
+                                e.currentTarget.style.transform = 'scale(1.05)';
+                                e.currentTarget.style.boxShadow = '0 6px 16px rgba(48, 209, 88, 0.5)';
+                            }
+                        }}
+                        onMouseLeave={(e) => {
+                            // Don't apply hover transform during animation
+                            if (fabBouncing) return;
+                            if (daysAgo !== 0 || !lastLog) {
+                                e.currentTarget.style.transform = 'scale(1)';
+                                e.currentTarget.style.boxShadow = '0 4px 12px rgba(48, 209, 88, 0.4)';
+                            }
+                        }}
+                        onMouseDown={(e) => {
+                            // Don't apply press transform during animation
+                            if (fabBouncing) return;
+                            e.currentTarget.style.transform = 'scale(0.95)';
+                        }}
+                        onMouseUp={(e) => {
+                            // Don't apply release transform during animation
+                            if (fabBouncing) return;
+                            if (daysAgo !== 0 || !lastLog) {
+                                e.currentTarget.style.transform = 'scale(1.05)';
+                            } else {
+                                e.currentTarget.style.transform = 'scale(1)';
+                            }
+                        }}
+                    >
+                        {daysAgo === 0 && lastLog ? (
+                            <RotateCcw
+                                size={28}
+                                className="text-black dark:text-white"
+                            />
+                        ) : (
+                            <Check size={28} color="white" />
+                        )}
+                    </button>
+                ) : null}
             </main>
 
             {/* Toast */}

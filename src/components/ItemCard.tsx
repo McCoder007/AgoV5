@@ -2,8 +2,8 @@
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
 import { Item } from '@/lib/types';
-import { useLastLog } from '@/hooks/useData';
 import { useDataContext } from '@/contexts/DataContext';
+import { useTheme } from '@/contexts/ThemeContext';
 import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, ItemColor } from '@/lib/dateUtils';
 import { getCategoryColors } from '@/lib/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
@@ -50,8 +50,13 @@ const categoryColorsE = {
 } as const;
 
 export function ItemCard({ item, onDone, density, isHighlighted, listViewType }: ItemCardProps) {
-    const { lastLog, loading, reload } = useLastLog(item.id);
-    const { categories } = useDataContext();
+    // Use shared context instead of individual DB queries
+    const { categories, allLogs, reloadLogsForItem } = useDataContext();
+    const { isDarkMode } = useTheme();
+
+    // Get last log from shared context (instant lookup, no DB call)
+    const itemLogs = allLogs[item.id] || [];
+    const lastLog = itemLogs[0];
 
     // Swipe State
     const [isDragging, setIsDragging] = useState(false);
@@ -62,7 +67,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
     const [particles, setParticles] = useState<Particle[]>([]);
     const [particlesActive, setParticlesActive] = useState(false);
     const [showHighlight, setShowHighlight] = useState(false);
-    const [isDarkMode, setIsDarkMode] = useState(false);
+
 
     const dragInfo = useRef({
         startX: 0,
@@ -75,16 +80,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
     const containerRef = useRef<HTMLDivElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
 
-    // Detect dark mode
-    useEffect(() => {
-        const checkDarkMode = () => {
-            setIsDarkMode(document.documentElement.classList.contains('dark'));
-        };
-        checkDarkMode();
-        const observer = new MutationObserver(checkDarkMode);
-        observer.observe(document.documentElement, { attributes: true, attributeFilter: ['class'] });
-        return () => observer.disconnect();
-    }, []);
+    // Dark mode now comes from shared ThemeContext (single MutationObserver for entire app)
 
     // Handle highlight and scroll
     useEffect(() => {
@@ -166,11 +162,11 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             setIsCollapsed(true);
             setTimeout(async () => {
                 await itemService.completeItem(item.id);
-                reload();
+                reloadLogsForItem(item.id);
                 onDone?.('complete');
             }, 300);
         }, 300);
-    }, [isCompleting, item.id, reload, onDone, category?.color]);
+    }, [isCompleting, item.id, reloadLogsForItem, onDone, category?.color]);
 
     const triggerUndo = useCallback(async () => {
         if (!lastLog || isCompleting) return;
@@ -188,14 +184,14 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             setTimeout(async () => {
                 await logsRepo.delete(lastLog.id);
                 await itemService.syncItemNextDue(item.id);
-                reload();
+                reloadLogsForItem(item.id);
                 onDone?.('undo');
                 setIsCollapsed(false);
                 setIsCompleting(false);
                 setOffsetX(0);
             }, 300);
         }, 300);
-    }, [isCompleting, lastLog, reload, onDone, item.id]);
+    }, [isCompleting, lastLog, reloadLogsForItem, onDone, item.id]);
 
     const handleDragStart = (clientX: number, clientY: number) => {
         if (isCompleting) return;

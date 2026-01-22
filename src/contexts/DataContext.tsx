@@ -75,7 +75,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const [allLogs, setAllLogs] = useState<Record<string, LogEntry[]>>({});
     const [logsLoading, setLogsLoading] = useState(true);
 
-    // Fetch all logs when items change
+    // Fetch all logs when items change - using bulk query instead of N individual queries
     useEffect(() => {
         async function fetchAllLogs() {
             if (items.length === 0) {
@@ -85,13 +85,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
             }
 
             setLogsLoading(true);
-            const logsMap: Record<string, LogEntry[]> = {};
-
-            await Promise.all(items.map(async (item) => {
-                const logs = await logsRepo.listByItem(item.id);
-                logsMap[item.id] = logs;
-            }));
-
+            // Single bulk query instead of N individual queries
+            const logsMap = await logsRepo.getAllGroupedByItem();
             setAllLogs(logsMap);
             setLogsLoading(false);
         }
@@ -108,11 +103,8 @@ export function DataProvider({ children }: { children: ReactNode }) {
     const reloadLogs = useCallback(async () => {
         if (items.length === 0) return;
 
-        const logsMap: Record<string, LogEntry[]> = {};
-        await Promise.all(items.map(async (item) => {
-            const logs = await logsRepo.listByItem(item.id);
-            logsMap[item.id] = logs;
-        }));
+        // Single bulk query instead of N individual queries
+        const logsMap = await logsRepo.getAllGroupedByItem();
         setAllLogs(logsMap);
     }, [items]);
 

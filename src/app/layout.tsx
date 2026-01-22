@@ -4,6 +4,7 @@ import "./globals.css";
 import { ClientInit } from "@/components/ClientInit";
 import { FilterProvider } from "@/contexts/FilterContext";
 import { DataProvider } from "@/contexts/DataContext";
+import { ThemeProvider } from "@/contexts/ThemeContext";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -70,13 +71,15 @@ export default function RootLayout({
         className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50 text-gray-900 dark:bg-background dark:text-gray-100`}
       >
         <ClientInit />
-        <DataProvider>
-          <FilterProvider>
-            <main className="max-w-md mx-auto min-h-[100dvh] bg-white dark:bg-background shadow-2xl relative flex flex-col">
-              {children}
-            </main>
-          </FilterProvider>
-        </DataProvider>
+        <ThemeProvider>
+          <DataProvider>
+            <FilterProvider>
+              <main className="max-w-md mx-auto min-h-[100dvh] bg-white dark:bg-background shadow-2xl relative flex flex-col">
+                {children}
+              </main>
+            </FilterProvider>
+          </DataProvider>
+        </ThemeProvider>
       </body>
     </html>
   );
