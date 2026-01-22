@@ -129,6 +129,8 @@ export function ReminderIntervalSection({
                             {/* Number Input */}
                             <input
                                 type="number"
+                                inputMode="numeric"
+                                pattern="[0-9]*"
                                 min="1"
                                 value={localInterval}
                                 onChange={handleIntervalChange}
