@@ -4,12 +4,14 @@ import { useState, useEffect, useRef } from 'react';
 import { LogEntry, TaskFile } from '@/lib/types';
 import { parseDateOnly } from '@/lib/dateUtils';
 import { itemService } from '@/lib/storage/itemService';
-import { X, Calendar } from 'lucide-react';
+import { Calendar, Plus, Image as ImageIcon, ChevronRight } from 'lucide-react';
 import { format, parse, isValid, isFuture } from 'date-fns';
 import clsx from 'clsx';
 import { PhotosGrid, FilesList } from '@/components/attachments';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import { VoiceNoteButton } from '@/components/VoiceNoteButton';
+import { CloseButton } from '@/components/CloseButton';
+import { ExpandableSection } from '@/components/ExpandableSection';
 
 interface EditLogModalProps {
     isOpen: boolean;
@@ -34,6 +36,8 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [voiceError, setVoiceError] = useState<string | null>(null);
+    const [noteExpanded, setNoteExpanded] = useState(false);
+    const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
 
     const dateInputRef = useRef<HTMLInputElement>(null);
     const nativeDateRef = useRef<HTMLInputElement>(null);
@@ -75,6 +79,9 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
             setNote(log.note || '');
             setPhotos(log.photos || []);
             setFiles(log.files || []);
+            // Set expandable sections based on content
+            setNoteExpanded(!!(log.note && log.note.trim()));
+            setAttachmentsExpanded(!!((log.photos && log.photos.length > 0) || (log.files && log.files.length > 0)));
             animationTimer = setTimeout(() => {
                 setIsAnimating(true);
             }, 10);
@@ -234,6 +241,11 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
             setFiles([...files, ...filesToAdd]);
         }
 
+        // Auto-expand the attachments section when files are added
+        if (photosToAdd.length > 0 || filesToAdd.length > 0) {
+            setAttachmentsExpanded(true);
+        }
+
         e.target.value = ''; // Reset input
     };
 
@@ -327,10 +339,15 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
             {/* Backdrop */}
             <div
                 className={clsx(
-                    "fixed inset-0 transition-opacity duration-300",
+                    "fixed inset-0 transition-opacity",
                     isAnimating ? "opacity-100" : "opacity-0"
                 )}
-                style={{ backgroundColor: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'blur(4px)' }}
+                style={{
+                    backgroundColor: 'var(--backdrop-color)',
+                    backdropFilter: 'blur(var(--backdrop-blur))',
+                    WebkitBackdropFilter: 'blur(var(--backdrop-blur))',
+                    transitionDuration: 'var(--duration-normal)'
+                }}
                 onClick={onClose}
             />
 
@@ -338,23 +355,30 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
             <div
                 ref={modalRef}
                 className={clsx(
-                    "relative w-full max-w-[500px] bg-white dark:bg-[#1e2530] rounded-[24px] flex flex-col transition-all duration-300 ease-out max-h-[90vh] modal-shadow",
+                    "relative w-full max-w-[500px] flex flex-col max-h-[90vh] modal-shadow",
+                    "bg-white dark:bg-[var(--surface-elevated)]",
                     isAnimating ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
                 )}
+                style={{
+                    borderRadius: 'var(--radius-2xl)',
+                    transitionProperty: 'opacity, transform',
+                    transitionDuration: 'var(--duration-normal)',
+                    transitionTimingFunction: 'var(--easing-default)'
+                }}
                 onClick={(e) => e.stopPropagation()}
             >
                 {showDeleteConfirm ? (
                     <>
                         {/* Confirmation Header */}
-                        <div className="flex items-start justify-between px-8 pt-8 pb-0 shrink-0">
-                            <h2 className="text-[28px] font-bold leading-tight text-[#1a1f2e] dark:text-white mb-8" style={{ letterSpacing: '-0.5px' }}>
+                        <div className="flex items-start justify-between px-5 pt-5 pb-0 shrink-0">
+                            <h2 className="text-[22px] font-bold leading-tight mb-6" style={{ letterSpacing: '-0.3px', color: 'var(--text-primary)' }}>
                                 Delete Entry?
                             </h2>
                         </div>
 
                         {/* Confirmation Content */}
-                        <div className="flex-1 px-8 pb-8">
-                            <p className="text-base text-[#6b7280] dark:text-[#9ca3af]">
+                        <div className="flex-1 px-5 pb-8">
+                            <p className="text-base" style={{ color: 'var(--text-label)' }}>
                                 This action cannot be undone.
                             </p>
                         </div>
@@ -365,7 +389,8 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                 <button
                                     type="button"
                                     onClick={() => setShowDeleteConfirm(false)}
-                                    className="flex-1 py-4 px-4 rounded-[14px] text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af] hover:bg-[#e5e7eb] dark:hover:bg-[#3a4152]"
+                                    className="flex-1 py-4 px-4 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent hover:bg-[rgba(107,114,128,0.1)]"
+                                    style={{ color: 'var(--text-label)' }}
                                 >
                                     Cancel
                                 </button>
@@ -373,7 +398,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                     type="button"
                                     onClick={handleDelete}
                                     disabled={isDeleting}
-                                    className="flex-1 py-4 px-4 rounded-[14px] text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-[#ef4444] text-white hover:bg-[#dc2626] disabled:opacity-50"
+                                    className="flex-1 py-4 px-4 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-[#ef4444] text-white hover:bg-[#dc2626] disabled:opacity-50"
                                 >
                                     {isDeleting ? 'Deleting...' : 'Delete'}
                                 </button>
@@ -383,29 +408,22 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                 ) : (
                     <>
                         {/* Header */}
-                        <div className="flex items-start justify-between px-8 pt-8 pb-0 shrink-0">
-                            <h2 className="text-[28px] font-bold leading-tight text-[#1a1f2e] dark:text-white mb-8" style={{ letterSpacing: '-0.5px' }}>
-                                Edit
+                        <div className="flex items-start justify-between px-5 pt-5 pb-0 shrink-0">
+                            <h2 className="text-[22px] font-bold leading-tight mb-6" style={{ letterSpacing: '-0.3px', color: 'var(--text-primary)' }}>
+                                Edit Entry
                             </h2>
-                            <button
-                                type="button"
-                                onClick={onClose}
-                                className="w-10 h-10 rounded-xl bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af] flex items-center justify-center transition-all duration-200 hover:bg-[#e5e7eb] dark:hover:bg-[#3a4152] hover:rotate-90"
-                                aria-label="Close"
-                            >
-                                <span className="text-2xl leading-none" style={{ fontSize: '24px' }}>✕</span>
-                            </button>
+                            <CloseButton onClick={onClose} />
                         </div>
 
                         {/* Scrollable Content */}
                         <div
-                            className="flex-1 overflow-y-auto px-8"
+                            className="flex-1 overflow-y-auto overflow-x-hidden px-5"
                             style={{ scrollbarWidth: 'thin' }}
                         >
-                            <div className="pb-8">
+                            <div className="pb-5">
                                 {/* Date Field */}
-                                <div className="mb-7">
-                                    <label htmlFor="edit-date" className="block text-[13px] font-semibold uppercase mb-3 text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
+                                <div className="mb-5">
+                                    <label htmlFor="edit-date" className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
                                         DATE
                                     </label>
                                     <div className="relative">
@@ -429,14 +447,19 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                             }}
                                             placeholder="mm/dd/yyyy"
                                             className={clsx(
-                                                "w-full pl-5 pr-12 py-4 text-base rounded-2xl border-none bg-[#f5f7fa] dark:bg-[#2a3142] text-[#1a1f2e] dark:text-white placeholder:opacity-50 placeholder:text-[#9ca3af] dark:placeholder:text-[#6b7280] outline-none transition-all duration-200 focus:-translate-y-0.5",
+                                                "w-full pl-4 pr-12 py-3.5 text-base rounded-xl border-none outline-none transition-all duration-200 placeholder:opacity-50",
                                                 dateError
                                                     ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
-                                                    : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)]"
+                                                    : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
                                             )}
-                                            style={{ boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)' }}
+                                            style={{
+                                                backgroundColor: 'var(--surface-tertiary)',
+                                                color: 'var(--text-primary)',
+                                                boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)',
+                                                borderRadius: 'var(--radius-md)'
+                                            }}
                                         />
-                                        <div className="absolute right-5 top-1/2 -translate-y-1/2">
+                                        <div className="absolute right-4 top-1/2 -translate-y-1/2">
                                             <button
                                                 type="button"
                                                 onClick={() => {
@@ -448,7 +471,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                                 }}
                                                 className="w-5 h-5 flex items-center justify-center opacity-50"
                                             >
-                                                <Calendar size={20} className="text-[#6b7280] dark:text-[#9ca3af]" strokeWidth={2} />
+                                                <Calendar size={20} style={{ color: 'var(--text-label)' }} strokeWidth={2} />
                                             </button>
                                             <input
                                                 ref={nativeDateRef}
@@ -466,13 +489,28 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                 </div>
 
                                 {/* Note Field */}
-                                <div className="mb-8">
-                                    <div className="flex items-center justify-between mb-3">
-                                        <label htmlFor="edit-note" className="block text-[13px] font-semibold uppercase text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
-                                            NOTE (OPTIONAL)
-                                        </label>
-                                        <div className="flex items-center gap-2">
-                                            {voiceError && (
+                                <ExpandableSection
+                                    icon={<Plus size={20} />}
+                                    label="Add Note"
+                                    expanded={noteExpanded}
+                                    onToggle={() => setNoteExpanded(!noteExpanded)}
+                                >
+                                    <div>
+                                        <textarea
+                                            id="edit-note"
+                                            placeholder="Add details, observations, or reminders..."
+                                            value={note}
+                                            onChange={e => setNote(e.target.value)}
+                                            className="w-full px-4 py-3 text-base rounded-xl border-none outline-none transition-all duration-200 resize-y placeholder:opacity-50"
+                                            style={{
+                                                minHeight: '100px',
+                                                backgroundColor: 'rgba(55, 65, 81, 0.6)',
+                                                color: 'var(--text-primary)',
+                                                borderRadius: 'var(--radius-md)'
+                                            }}
+                                        />
+                                        {voiceError && (
+                                            <div className="mt-2">
                                                 <span
                                                     className="text-red-500 dark:text-red-400 text-sm animate-fade-out"
                                                     style={{
@@ -481,7 +519,9 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                                 >
                                                     {voiceError}
                                                 </span>
-                                            )}
+                                            </div>
+                                        )}
+                                        <div className="mt-4 flex justify-center">
                                             <VoiceNoteButton
                                                 onTranscribed={handleTranscribed}
                                                 onError={handleVoiceError}
@@ -489,43 +529,71 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                             />
                                         </div>
                                     </div>
-                                    <textarea
-                                        id="edit-note"
-                                        placeholder="Add details here"
-                                        value={note}
-                                        onChange={e => setNote(e.target.value)}
-                                        className="w-full px-5 py-4 text-base rounded-2xl border-none bg-[#f5f7fa] dark:bg-[#2a3142] text-[#1a1f2e] dark:text-white placeholder:opacity-50 placeholder:text-[#9ca3af] dark:placeholder:text-[#6b7280] outline-none transition-all duration-200 focus:-translate-y-0.5 focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)] resize-y"
-                                        style={{
-                                            minHeight: '120px',
-                                            boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)'
-                                        }}
-                                    />
-                                    <p className="text-xs mt-2 opacity-60 text-[#6b7280] dark:text-[#9ca3af]">
-                                        Add details about what you did
-                                    </p>
-                                </div>
+                                </ExpandableSection>
 
-                                {/* Photos Section */}
-                                <div className="mb-8">
-                                    <PhotosGrid
-                                        photos={photos}
-                                        onRemove={handleRemovePhoto}
-                                        onAdd={handlePhotosAndFilesClick}
-                                        onPreview={handlePhotoPreview}
-                                        maxPhotos={MAX_PHOTOS}
-                                    />
-                                </div>
+                                {/* Add Photos & Files Section */}
+                                {photos.length === 0 && files.length === 0 ? (
+                                    <div className="mb-6">
+                                        <button
+                                            type="button"
+                                            onClick={handlePhotosAndFilesClick}
+                                            className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer"
+                                            style={{
+                                                backgroundColor: 'rgba(55, 65, 81, 0.4)',
+                                            }}
+                                        >
+                                            <div className="flex items-center gap-3">
+                                                <div style={{ color: '#3B82F6' }}>
+                                                    <Plus size={20} />
+                                                </div>
+                                                <span
+                                                    className="font-medium"
+                                                    style={{
+                                                        fontSize: '16px',
+                                                        color: '#3B82F6',
+                                                    }}
+                                                >
+                                                    Add Photos & Files
+                                                </span>
+                                            </div>
+                                            <ChevronRight
+                                                size={20}
+                                                style={{
+                                                    color: 'rgba(255, 255, 255, 0.4)',
+                                                }}
+                                            />
+                                        </button>
+                                    </div>
+                                ) : (
+                                    <ExpandableSection
+                                        icon={<ImageIcon size={20} />}
+                                        label={`Photos & Files (${photos.length + files.length})`}
+                                        expanded={attachmentsExpanded}
+                                        onToggle={() => setAttachmentsExpanded(!attachmentsExpanded)}
+                                    >
+                                        <div>
+                                            {/* Photos Grid */}
+                                            <PhotosGrid
+                                                photos={photos}
+                                                onRemove={handleRemovePhoto}
+                                                onAdd={handlePhotosAndFilesClick}
+                                                onPreview={handlePhotoPreview}
+                                                maxPhotos={MAX_PHOTOS}
+                                                showLabel={false}
+                                            />
 
-                                {/* Files Section */}
-                                <div className="mb-8">
-                                    <FilesList
-                                        files={files}
-                                        onRemove={handleRemoveFile}
-                                        onAdd={handlePhotosAndFilesClick}
-                                        onPreview={handleFilePreview}
-                                        maxFiles={MAX_FILES}
-                                    />
-                                </div>
+                                            {/* Files List */}
+                                            <FilesList
+                                                files={files}
+                                                onRemove={handleRemoveFile}
+                                                onAdd={handlePhotosAndFilesClick}
+                                                onPreview={handleFilePreview}
+                                                maxFiles={MAX_FILES}
+                                                showLabel={false}
+                                            />
+                                        </div>
+                                    </ExpandableSection>
+                                )}
                             </div>
                         </div>
 
@@ -541,25 +609,27 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
 
                         {/* Action Buttons */}
                         <div className="px-8 pb-8 pt-0 shrink-0">
-                            <div className="flex gap-3 items-center">
+                            <div className="flex gap-3">
                                 <button
                                     type="button"
                                     onClick={() => setShowDeleteConfirm(true)}
-                                    className="flex-[0_0_auto] py-4 px-6 rounded-[14px] text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent text-[#dc2626] dark:text-[#ef4444] hover:bg-[#fef2f2] dark:hover:bg-[rgba(239,68,68,0.1)]"
+                                    className="flex-[0_0_auto] py-4 px-6 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent hover:bg-[rgba(239,68,68,0.1)]"
+                                    style={{ color: '#dc2626' }}
                                 >
                                     Delete
                                 </button>
                                 <button
                                     type="button"
                                     onClick={onClose}
-                                    className="flex-1 py-4 px-4 rounded-[14px] text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent text-[#6b7280] dark:text-[#9ca3af] hover:bg-[rgba(107,114,128,0.1)]"
+                                    className="flex-1 py-4 px-4 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent hover:bg-[rgba(107,114,128,0.1)]"
+                                    style={{ color: 'var(--text-label)' }}
                                 >
                                     Cancel
                                 </button>
                                 <button
                                     onClick={handleSave}
                                     disabled={saving || !!dateError}
-                                    className="flex-1 py-4 px-4 rounded-[14px] text-base font-semibold border-none cursor-pointer transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed bg-[#3b82f6] text-white hover:bg-[#2563eb] hover:-translate-y-0.5"
+                                    className="flex-1 py-4 px-4 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed bg-[#3b82f6] text-white hover:bg-[#2563eb] hover:-translate-y-0.5"
                                     style={{ boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)' }}
                                 >
                                     {saving ? 'Saving...' : 'Save'}
