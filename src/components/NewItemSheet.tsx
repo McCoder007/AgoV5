@@ -547,7 +547,7 @@ export function NewItemSheet({
         {/* Scrollable Content */}
         <div
           ref={contentRef}
-          className="flex-1 overflow-y-auto px-5"
+          className="flex-1 overflow-y-auto overflow-x-hidden px-5"
           style={{ scrollbarWidth: 'thin' }}
         >
           <form onSubmit={handleSubmit} className="pb-5">
