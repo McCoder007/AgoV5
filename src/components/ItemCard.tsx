@@ -293,6 +293,11 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         if (dragDist >= 5 || isDragging || isCompleting) {
             e.preventDefault();
             e.stopPropagation();
+            return;
+        }
+        // Save scroll position before navigating
+        if (typeof window !== 'undefined') {
+            sessionStorage.setItem('ago-list-scroll-y', window.scrollY.toString());
         }
     };
 
