@@ -307,8 +307,14 @@ export default function Home() {
   }, [selectedCategory, categories]);
 
   if (itemsLoading || catsLoading || !sortingReady) {
+    // If we already have items (from context/previous fetch), don't show the full-screen loader
+    // This prevents the "flash" when navigating back
+    if (items.length > 0) {
+      return null; // Or return the JSX below without the loading check if we want to be even safer
+    }
+
     return (
-      <div className="flex items-center justify-center min-h-screen bg-white dark:bg-background text-gray-500">
+      <div className="flex items-center justify-center min-h-screen bg-background text-foreground">
         <div className="animate-pulse">Loading...</div>
       </div>
     );
@@ -316,8 +322,10 @@ export default function Home() {
 
   return (
     <div
-      className="flex flex-col h-full min-h-[100dvh] bg-white dark:bg-background"
-      style={{ visibility: isScrollRestored ? 'visible' : 'hidden' }}
+      className={clsx(
+        "flex flex-col h-full min-h-[100dvh] bg-background",
+        isScrollRestored ? "reveal-content" : "reveal-hidden"
+      )}
     >
       {/* Fixed Header */}
       <div

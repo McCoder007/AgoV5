@@ -68,13 +68,13 @@ export default function RootLayout({
         />
       </head>
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-gray-50 text-gray-900 dark:bg-background dark:text-gray-100`}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased bg-background text-foreground dark:bg-background dark:text-foreground`}
       >
         <ClientInit />
         <ThemeProvider>
           <DataProvider>
             <FilterProvider>
-              <main className="max-w-md mx-auto min-h-[100dvh] bg-white dark:bg-background shadow-2xl relative flex flex-col">
+              <main className="max-w-md mx-auto min-h-[100dvh] bg-background dark:bg-background shadow-2xl relative flex flex-col">
                 {children}
               </main>
             </FilterProvider>

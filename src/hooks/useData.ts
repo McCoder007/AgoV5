@@ -10,14 +10,17 @@ export function useCategories() {
     const [loading, setLoading] = useState(true);
 
     const load = useCallback(async () => {
-        setLoading(true);
+        // Only show loading if we don't have data yet
+        if (categories.length === 0) {
+            setLoading(true);
+        }
         try {
             const data = await categoriesRepo.list();
             setCategories(data);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [categories.length]);
 
     useEffect(() => {
         load();
@@ -31,14 +34,17 @@ export function useItems() {
     const [loading, setLoading] = useState(true);
 
     const load = useCallback(async () => {
-        setLoading(true);
+        // Only show loading if we don't have data yet
+        if (items.length === 0) {
+            setLoading(true);
+        }
         try {
             const data = await itemsRepo.getAll();
             setItems(data);
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [items.length]);
 
     useEffect(() => {
         load();
@@ -100,7 +106,7 @@ export function usePreferences() {
                 if (themeHint) {
                     return { ...DEFAULT_PREFERENCES, theme: themeHint };
                 }
-            } catch (e) {}
+            } catch (e) { }
         }
         return DEFAULT_PREFERENCES;
     });

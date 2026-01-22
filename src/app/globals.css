@@ -80,13 +80,8 @@
   --font-mono: var(--font-geist-mono);
 }
 
+/* iOS Design Tokens - Dark Mode */
 .dark {
-  --background: #000000;
-  --foreground: #ffffff;
-
-  /* ========================================
-     iOS Design Tokens - Dark Mode
-     ======================================== */
 
   /* Primary Colors - iOS System Blue (Dark) */
   --color-primary: #0A84FF;
@@ -98,6 +93,8 @@
   --surface-secondary: #1C1C1E;
   --surface-tertiary: #2C2C2E;
   --surface-elevated: #1C1C1E;
+  --background: #000000;
+  --foreground: #ffffff;
 
   /* Text Colors - WCAG AA Compliant */
   --text-primary: #FFFFFF;
@@ -126,7 +123,9 @@
   /* Shadows */
   --shadow-button: 0 4px 16px rgba(10, 132, 255, 0.3);
   --shadow-dot: 0 2px 8px rgba(10, 132, 255, 0.4);
-  --fab-shadow: 0 8px 24px rgba(10, 132, 255, 0.4), 0 4px 12px rgba(0, 0, 0, 0.5), 0 2px 4px rgba(0, 0, 0, 0.3);
+  --fab-shadow: 0 8px 24px rgba(10, 132, 255, 0.4),
+    0 4px 12px rgba(0, 0, 0, 0.5),
+    0 2px 4px rgba(0, 0, 0, 0.3);
 }
 
 body {
@@ -138,6 +137,19 @@ body {
   /* Eliminate 300ms tap delay on iOS */
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
+  /* Smooth transition for theme switching */
+  transition: background-color 0.3s ease;
+}
+
+/* Smooth reveal class for scroll restoration */
+.reveal-content {
+  opacity: 1;
+  transition: opacity 0.2s ease-in;
+}
+
+.reveal-hidden {
+  opacity: 0;
+  pointer-events: none;
 }
 
 @utility safe-top {
