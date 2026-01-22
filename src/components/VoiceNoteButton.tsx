@@ -70,7 +70,7 @@ export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: Vo
 
     const handleVoiceNote = async () => {
         if (disabled || recordingState === 'processing') return;
-        
+
         if (recordingState === 'idle') {
             // Start recording
             await startRecording();
@@ -109,12 +109,13 @@ export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: Vo
                 </span>
             )}
             <button
+                type="button"
                 onClick={handleVoiceNote}
                 disabled={disabled || recordingState === 'processing'}
                 className={clsx(
                     "flex items-center justify-center transition-all",
                     (disabled || recordingState === 'processing')
-                        ? "opacity-70 cursor-not-allowed" 
+                        ? "opacity-70 cursor-not-allowed"
                         : "active:scale-95 cursor-pointer",
                     recordingState === 'recording' && "animate-pulse"
                 )}
@@ -122,16 +123,16 @@ export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: Vo
                     width: '44px',
                     height: '44px',
                     borderRadius: '22px',
-                    backgroundColor: recordingState === 'recording' 
-                        ? '#FF3B30' 
+                    backgroundColor: recordingState === 'recording'
+                        ? '#FF3B30'
                         : recordingState === 'processing'
                             ? '#8E8E93'
                             : 'rgba(118, 118, 128, 0.24)',
                     border: 'none',
                 }}
                 aria-label={
-                    recordingState === 'recording' 
-                        ? "Stop recording" 
+                    recordingState === 'recording'
+                        ? "Stop recording"
                         : recordingState === 'processing'
                             ? "Processing..."
                             : "Record voice note"

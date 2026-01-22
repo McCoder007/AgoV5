@@ -175,7 +175,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                 try {
                     // Convert to base64
                     const base64 = await fileToBase64(file);
-                    
+
                     // Compress image (800px max width, 70% quality)
                     const compressed = await compressImage(base64, 800, 0.7);
                     photosToAdd.push(compressed);
@@ -208,7 +208,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                 try {
                     // Convert to base64
                     const base64 = await fileToBase64(file);
-                    
+
                     // Create file object
                     const taskFile: TaskFile = {
                         id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -283,7 +283,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
             const parsed = parse(dateInput, 'MM/dd/yyyy', new Date());
             const dateStr = format(parsed, 'yyyy-MM-dd');
             await onSave(
-                dateStr, 
+                dateStr,
                 note.trim() || undefined,
                 photos.length > 0 ? photos : undefined,
                 files.length > 0 ? files : undefined
@@ -363,12 +363,14 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                         <div className="px-8 pb-8 pt-0 shrink-0">
                             <div className="flex gap-3">
                                 <button
+                                    type="button"
                                     onClick={() => setShowDeleteConfirm(false)}
                                     className="flex-1 py-4 px-4 rounded-[14px] text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af] hover:bg-[#e5e7eb] dark:hover:bg-[#3a4152]"
                                 >
                                     Cancel
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={handleDelete}
                                     disabled={isDeleting}
                                     className="flex-1 py-4 px-4 rounded-[14px] text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-[#ef4444] text-white hover:bg-[#dc2626] disabled:opacity-50"
@@ -386,6 +388,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                 Edit
                             </h2>
                             <button
+                                type="button"
                                 onClick={onClose}
                                 className="w-10 h-10 rounded-xl bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af] flex items-center justify-center transition-all duration-200 hover:bg-[#e5e7eb] dark:hover:bg-[#3a4152] hover:rotate-90"
                                 aria-label="Close"
@@ -540,12 +543,14 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                         <div className="px-8 pb-8 pt-0 shrink-0">
                             <div className="flex gap-3 items-center">
                                 <button
+                                    type="button"
                                     onClick={() => setShowDeleteConfirm(true)}
                                     className="flex-[0_0_auto] py-4 px-6 rounded-[14px] text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent text-[#dc2626] dark:text-[#ef4444] hover:bg-[#fef2f2] dark:hover:bg-[rgba(239,68,68,0.1)]"
                                 >
                                     Delete
                                 </button>
                                 <button
+                                    type="button"
                                     onClick={onClose}
                                     className="flex-1 py-4 px-4 rounded-[14px] text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent text-[#6b7280] dark:text-[#9ca3af] hover:bg-[rgba(107,114,128,0.1)]"
                                 >

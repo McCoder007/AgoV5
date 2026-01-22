@@ -9,13 +9,13 @@ interface PhotosGridProps {
     showLabel?: boolean;
 }
 
-export function PhotosGrid({ 
-    photos, 
-    onRemove, 
-    onAdd, 
-    onPreview, 
+export function PhotosGrid({
+    photos,
+    onRemove,
+    onAdd,
+    onPreview,
     maxPhotos = 6,
-    showLabel = true 
+    showLabel = true
 }: PhotosGridProps) {
     return (
         <div style={{ marginBottom: '20px' }}>
@@ -63,6 +63,7 @@ export function PhotosGrid({
                         />
                         {/* Remove Button Overlay */}
                         <button
+                            type="button"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onRemove(index);
@@ -101,6 +102,7 @@ export function PhotosGrid({
                 {/* Add Photo Button - only show if under limit */}
                 {photos.length < maxPhotos && (
                     <button
+                        type="button"
                         onClick={onAdd}
                         className="flex items-center justify-center transition-opacity hover:opacity-80 bg-[#f2f2f7] dark:bg-[#1c1c1e] rounded-lg border-2 border-dashed text-[#007aff]"
                         style={{

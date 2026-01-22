@@ -61,13 +61,13 @@ const getFileIcon = (type: string) => {
     );
 };
 
-export function FilesList({ 
-    files, 
-    onRemove, 
-    onAdd, 
-    onPreview, 
+export function FilesList({
+    files,
+    onRemove,
+    onAdd,
+    onPreview,
     maxFiles = 3,
-    showLabel = true 
+    showLabel = true
 }: FilesListProps) {
     return (
         <div style={{ marginBottom: '20px' }}>
@@ -121,6 +121,7 @@ export function FilesList({
                             </div>
                         </div>
                         <button
+                            type="button"
                             onClick={(e) => {
                                 e.stopPropagation();
                                 onRemove(file.id);
@@ -152,6 +153,7 @@ export function FilesList({
                 {/* Add File Button - only show if under limit */}
                 {files.length < maxFiles && (
                     <button
+                        type="button"
                         onClick={onAdd}
                         className="w-full flex items-center justify-center transition-opacity hover:opacity-80 bg-transparent border-2 border-dashed rounded-[10px] text-[#007aff]"
                         style={{

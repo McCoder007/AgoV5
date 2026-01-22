@@ -22,6 +22,7 @@ export function CloseButton({ onClick, className, size = 'md' }: CloseButtonProp
 
     return (
         <button
+            type="button"
             onClick={onClick}
             className={clsx(
                 'flex items-center justify-center rounded-full transition-opacity',

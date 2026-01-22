@@ -234,6 +234,7 @@ export function AddNoteModal({ isOpen, onClose, initialText = '', onSave, onShow
                 >
                     {/* Cancel Button */}
                     <button
+                        type="button"
                         onClick={onClose}
                         className="flex-1 bg-[rgba(0,0,0,0.05)] dark:bg-[rgba(255,255,255,0.1)] text-black dark:text-white hover:opacity-80 transition-all"
                         style={{
