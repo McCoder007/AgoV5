@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { AlertTriangle } from 'lucide-react';
+import { AlertTriangle, ChevronRight } from 'lucide-react';
 import { useRouter } from 'next/navigation';
 import { CloseButton } from '@/components/CloseButton';
 import { CategoryPicker } from '@/components/CategoryPicker';
@@ -176,16 +176,11 @@ export function EditItemSheet({
     return formatNextDue(nextDue);
   }, [reminderEnabled, lastDoneDate, reminderInterval, reminderUnit]);
 
-  // Category Chips logic
-  const recentIds = useMemo(() => recentCategoriesRepo.getRecentIds(), [isOpen]);
-  const displayCategories = useMemo(() => {
-    const recent = categories.filter(c => recentIds.includes(c.id))
-      .sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id));
-    const others = categories.filter(c => !recentIds.includes(c.id))
-      .sort((a, b) => a.name.localeCompare(b.name));
+  // Get selected category for display
+  const selectedCategory = useMemo(() => {
+    return categories.find(c => c.id === categoryId);
+  }, [categories, categoryId]);
 
-    return [...recent, ...others].slice(0, 8);
-  }, [categories, recentIds]);
 
   if (!shouldRender) return null;
 
@@ -326,43 +321,44 @@ export function EditItemSheet({
               />
             </div>
 
-            {/* Category Chips */}
+            {/* Category Row */}
             <div className="mb-5">
               <label className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
                 CATEGORY
               </label>
-              <div className="grid grid-cols-3 gap-2.5">
-                {displayCategories.map(cat => {
-                  const isSelected = categoryId === cat.id;
-                  const colors = getCategoryColors(cat.name, cat.color, isDarkMode);
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setCategoryId(isSelected ? '' : cat.id)}
-                      className={clsx(
-                        "w-full py-3 px-4 text-sm font-semibold text-center border-none cursor-pointer transition-all duration-200 hover:-translate-y-0.5",
-                        isSelected ? "" : "text-[#6b7280] dark:text-[#9ca3af]"
-                      )}
-                      style={{
-                        borderRadius: 'var(--radius-md)',
-                        backgroundColor: isSelected ? colors.color : 'var(--surface-tertiary)',
-                        color: isSelected ? '#FFFFFF' : undefined
-                      }}
-                    >
-                      <span className="truncate block">{cat.name}</span>
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => setIsPickerOpen(true)}
-                  className="w-full py-3 px-4 text-sm font-semibold text-center bg-transparent border-2 border-dashed border-[#d1d5db] dark:border-[#4b5563] text-[#6b7280] dark:text-[#9ca3af] cursor-pointer transition-all duration-200 hover:-translate-y-0.5"
-                  style={{ borderRadius: 'var(--radius-md)' }}
-                >
-                  More...
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsPickerOpen(true)}
+                className="w-full flex items-center justify-between px-4 py-3.5 transition-all duration-200 cursor-pointer"
+                style={{
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--surface-tertiary)',
+                }}
+              >
+                <div className="flex items-center gap-3">
+                  {selectedCategory ? (
+                    <>
+                      <div
+                        className="rounded-full"
+                        style={{
+                          width: '8px',
+                          height: '8px',
+                          backgroundColor: getCategoryColors(selectedCategory.name, selectedCategory.color, isDarkMode).color,
+                        }}
+                      />
+                      <span className="text-base" style={{ color: 'var(--text-primary)' }}>{selectedCategory.name}</span>
+                    </>
+                  ) : (
+                    <span className="text-base" style={{ color: 'var(--text-secondary)' }}>Select category</span>
+                  )}
+                </div>
+                <ChevronRight
+                  size={20}
+                  style={{
+                    color: 'var(--text-tertiary)',
+                  }}
+                />
+              </button>
             </div>
 
             {/* Reminder Interval Section */}
@@ -387,6 +383,7 @@ export function EditItemSheet({
               disabledReason={reminderDisabledReason}
               nextDueText={nextDueInfo?.text}
               nextDueStyle={nextDueInfo?.style}
+              hideNotifyOptions={true}
             />
 
             {/* Save Changes Button */}

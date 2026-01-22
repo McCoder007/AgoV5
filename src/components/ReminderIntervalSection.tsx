@@ -181,7 +181,7 @@ export function ReminderIntervalSection({
                     {/* Next Due Info Card (only in edit mode when we have nextDueText) */}
                     {nextDueText && (
                         <div className={`
-              flex items-center gap-2 p-3 mb-6 rounded-lg
+              flex items-center gap-2 p-3 mt-4 rounded-lg
               bg-white dark:bg-[#1e2530]
             `}>
                             <svg className={`w-5 h-5 shrink-0 ${nextDueStyle === 'overdue' ? 'text-red-500' :
