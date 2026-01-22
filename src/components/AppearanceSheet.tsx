@@ -16,6 +16,7 @@ interface AppearanceSheetProps {
         density: 'regular' | 'compact';
     };
     onPrefsUpdate: (updates: Partial<{ theme: 'system' | 'light' | 'dark'; density: 'regular' | 'compact' }>) => void;
+    onAppearanceChangeComplete?: () => void;
 }
 
 const themes = [
@@ -29,7 +30,7 @@ const densities = [
     { value: 'compact', label: 'Compact', icon: Type },
 ] as const;
 
-export function AppearanceSheet({ isOpen, onClose, prefs, onPrefsUpdate }: AppearanceSheetProps) {
+export function AppearanceSheet({ isOpen, onClose, prefs, onPrefsUpdate, onAppearanceChangeComplete }: AppearanceSheetProps) {
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [isEntering, setIsEntering] = useState(false);
     const [shouldRender, setShouldRender] = useState(false);
@@ -123,6 +124,24 @@ export function AppearanceSheet({ isOpen, onClose, prefs, onPrefsUpdate }: Appea
             await onPrefsUpdate({ theme });
         } catch (error) {
             console.error('Failed to save theme preference:', error);
+        }
+        if (onAppearanceChangeComplete) {
+            setTimeout(() => {
+                onAppearanceChangeComplete();
+            }, 300);
+        }
+    };
+
+    const handleApplyDensity = async (density: typeof prefs.density) => {
+        try {
+            await onPrefsUpdate({ density });
+        } catch (error) {
+            console.error('Failed to save density preference:', error);
+        }
+        if (onAppearanceChangeComplete) {
+            setTimeout(() => {
+                onAppearanceChangeComplete();
+            }, 300);
         }
     };
 
@@ -244,7 +263,7 @@ export function AppearanceSheet({ isOpen, onClose, prefs, onPrefsUpdate }: Appea
                         {densities.map(t => (
                             <button
                                 key={t.value}
-                                onClick={() => onPrefsUpdate({ density: t.value })}
+                                onClick={() => handleApplyDensity(t.value)}
                                 className={clsx(
                                     "flex-1 flex items-center justify-center gap-2 py-3 rounded-lg text-sm font-medium transition-all",
                                     prefs.density === t.value

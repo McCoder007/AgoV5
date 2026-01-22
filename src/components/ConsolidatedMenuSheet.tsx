@@ -570,6 +570,10 @@ export function ConsolidatedMenuSheet({
                 onClose={() => setIsAppearanceOpen(false)}
                 prefs={prefs}
                 onPrefsUpdate={onPrefsUpdate}
+                onAppearanceChangeComplete={() => {
+                    setIsAppearanceOpen(false);
+                    onClose();
+                }}
             />
 
             <CategoryManagementSheet
