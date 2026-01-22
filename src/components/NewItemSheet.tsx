@@ -116,6 +116,11 @@ export function NewItemSheet({
   const contentRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const handleCancel = () => {
+    clearDraft();
+    onClose();
+  };
+
   const isFirstRender = useRef(true);
 
   // Scroll to bottom when reminder is enabled
@@ -386,7 +391,7 @@ export function NewItemSheet({
         try {
           // Convert to base64
           const base64 = await fileToBase64(file);
-          
+
           // Compress image (800px max width, 70% quality)
           const compressed = await compressImage(base64, 800, 0.7);
           photosToAdd.push(compressed);
@@ -422,7 +427,7 @@ export function NewItemSheet({
         try {
           // Convert to base64
           const base64 = await fileToBase64(file);
-          
+
           // Create file object
           const taskFile: TaskFile = {
             id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -447,6 +452,11 @@ export function NewItemSheet({
     }
     if (filesToAdd.length > 0) {
       setPendingFiles(prev => [...prev, ...filesToAdd]);
+    }
+
+    // Auto-expand the attachments section when files are added
+    if (photosToAdd.length > 0 || filesToAdd.length > 0) {
+      setAttachmentsExpanded(true);
     }
 
     // Reset input
@@ -481,7 +491,7 @@ export function NewItemSheet({
     if (!isOpen) return;
     const handleEscape = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        handleCancel();
       }
     };
     window.addEventListener('keydown', handleEscape);
@@ -502,7 +512,7 @@ export function NewItemSheet({
           isAnimating ? "opacity-100" : "opacity-0"
         )}
         style={{ backgroundColor: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'blur(4px)' }}
-        onClick={onClose}
+        onClick={handleCancel}
       />
 
       <div
@@ -519,7 +529,7 @@ export function NewItemSheet({
             New item
           </h2>
           <button
-            onClick={onClose}
+            onClick={handleCancel}
             className="w-10 h-10 rounded-xl bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af] flex items-center justify-center transition-all duration-200 hover:bg-[#e5e7eb] dark:hover:bg-[#3a4152] hover:rotate-90"
             aria-label="Close"
           >
@@ -711,50 +721,87 @@ export function NewItemSheet({
             </ExpandableSection>
 
             {/* Add Photos & Files Section */}
-            <ExpandableSection
-              icon={<Plus size={20} />}
-              label="Add Photos & Files"
-              expanded={attachmentsExpanded}
-              onToggle={() => setAttachmentsExpanded(!attachmentsExpanded)}
-            >
-              <div>
-                <input
-                  ref={fileInputRef}
-                  type="file"
-                  multiple
-                  accept="image/*,application/pdf,.pdf,.doc,.docx,.txt"
-                  onChange={handleFileSelect}
-                  className="hidden"
-                />
-                
-                {/* Error Message */}
-                {errorMessage && (
-                  <div className="mb-4">
-                    <p className="text-sm font-medium text-red-500 dark:text-red-400">
-                      {errorMessage}
-                    </p>
+            {/* Hidden file input - always present */}
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              accept="image/*,application/pdf,.pdf,.doc,.docx,.txt"
+              onChange={handleFileSelect}
+              className="hidden"
+            />
+
+            {/* When no attachments: show button that triggers file picker directly */}
+            {pendingPhotos.length === 0 && pendingFiles.length === 0 ? (
+              <div className="mb-6">
+                <button
+                  type="button"
+                  onClick={handleAddPhotosAndFiles}
+                  className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer"
+                  style={{
+                    backgroundColor: 'rgba(55, 65, 81, 0.4)',
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <div style={{ color: '#3B82F6' }}>
+                      <Plus size={20} />
+                    </div>
+                    <span
+                      className="font-medium"
+                      style={{
+                        fontSize: '16px',
+                        color: '#3B82F6',
+                      }}
+                    >
+                      Add Photos & Files
+                    </span>
                   </div>
-                )}
-
-                {/* Photos Grid */}
-                <PhotosGrid
-                  photos={pendingPhotos}
-                  onRemove={handleRemovePhoto}
-                  onAdd={handleAddPhotosAndFiles}
-                  maxPhotos={MAX_PHOTOS}
-                  showLabel={false}
-                />
-
-                {/* Files List */}
-                <FilesList
-                  files={pendingFiles}
-                  onRemove={handleRemoveFile}
-                  onAdd={handleAddPhotosAndFiles}
-                  maxFiles={MAX_FILES}
-                  showLabel={false}
-                />
+                  <ChevronRight
+                    size={20}
+                    style={{
+                      color: 'rgba(255, 255, 255, 0.4)',
+                    }}
+                  />
+                </button>
               </div>
-            </ExpandableSection>
+            ) : (
+              /* When attachments exist: show expandable section */
+              <ExpandableSection
+                icon={<ImageIcon size={20} />}
+                label={`Photos & Files (${pendingPhotos.length + pendingFiles.length})`}
+                expanded={attachmentsExpanded}
+                onToggle={() => setAttachmentsExpanded(!attachmentsExpanded)}
+              >
+                <div>
+                  {/* Error Message */}
+                  {errorMessage && (
+                    <div className="mb-4">
+                      <p className="text-sm font-medium text-red-500 dark:text-red-400">
+                        {errorMessage}
+                      </p>
+                    </div>
+                  )}
+
+                  {/* Photos Grid */}
+                  <PhotosGrid
+                    photos={pendingPhotos}
+                    onRemove={handleRemovePhoto}
+                    onAdd={handleAddPhotosAndFiles}
+                    maxPhotos={MAX_PHOTOS}
+                    showLabel={false}
+                  />
+
+                  {/* Files List */}
+                  <FilesList
+                    files={pendingFiles}
+                    onRemove={handleRemoveFile}
+                    onAdd={handleAddPhotosAndFiles}
+                    maxFiles={MAX_FILES}
+                    showLabel={false}
+                  />
+                </div>
+              </ExpandableSection>
+            )}
           </form>
         </div>
 
@@ -762,7 +809,7 @@ export function NewItemSheet({
         <div className="px-8 pb-8 pt-0 shrink-0">
           <div className="flex gap-3">
             <button
-              onClick={onClose}
+              onClick={handleCancel}
               className="flex-1 py-4 px-4 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent text-[#6b7280] dark:text-[#9ca3af] hover:bg-[rgba(107,114,128,0.1)]"
             >
               Cancel
