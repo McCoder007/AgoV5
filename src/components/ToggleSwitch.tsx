@@ -22,11 +22,10 @@ export function ToggleSwitch({ enabled, onToggle, disabled = false, ariaLabel = 
         relative shrink-0 w-[51px] h-[31px] rounded-full border-none
         transition-colors duration-300 ease-in-out
         ${disabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}
-        ${enabled
-                    ? 'bg-[#007AFF]'
-                    : 'bg-[#E5E5EA] dark:bg-[#3a3a3a]'
-                }
       `}
+            style={{
+                backgroundColor: enabled ? '#3B82F6' : 'rgba(120, 120, 128, 0.32)',
+            }}
         >
             <span
                 className={`

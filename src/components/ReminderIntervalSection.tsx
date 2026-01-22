@@ -18,6 +18,7 @@ interface ReminderIntervalSectionProps {
     disabledReason?: string;
     nextDueText?: string;
     nextDueStyle?: 'normal' | 'soon' | 'urgent' | 'overdue';
+    hideNotifyOptions?: boolean;
 }
 
 const UNIT_OPTIONS: { value: IntervalUnit; label: string }[] = [
@@ -47,6 +48,7 @@ export function ReminderIntervalSection({
     disabledReason,
     nextDueText,
     nextDueStyle = 'normal',
+    hideNotifyOptions = false,
 }: ReminderIntervalSectionProps) {
     const [localInterval, setLocalInterval] = React.useState(interval.toString());
 
@@ -77,36 +79,39 @@ export function ReminderIntervalSection({
     };
 
     return (
-        <div className="mb-7">
+        <div className="mb-6">
             {/* Section Label */}
-            <label className="block text-[13px] font-semibold uppercase mb-3 text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
-                REMINDER INTERVAL <span className="font-normal">(OPTIONAL)</span>
+            <label className="block text-[13px] font-medium uppercase mb-3 text-[rgba(255,255,255,0.6)] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
+                {hideNotifyOptions ? 'INTERVAL (OPTIONAL)' : (
+                    <>
+                        REMINDER INTERVAL <span className="font-normal">(OPTIONAL)</span>
+                    </>
+                )}
             </label>
 
             {/* Toggle Card */}
             <div
                 onClick={disabled ? undefined : handleToggle}
                 className={`
-          flex items-center justify-between p-4 rounded-xl
-          bg-[#f5f7fa] dark:bg-[#2a3142]
+          flex items-center justify-between px-4 py-3.5 rounded-xl
           ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
           transition-colors duration-200
         `}
+                style={{
+                    backgroundColor: 'rgba(55, 65, 81, 0.4)',
+                }}
                 title={disabled ? disabledReason : undefined}
             >
                 <div className="flex-1 min-w-0">
-                    <div className="text-[17px] font-medium text-[#1a1f2e] dark:text-white mb-0.5">
-                        Set a reminder interval
-                    </div>
-                    <div className="text-[14px] text-[#8e8e93] dark:text-[#6b7280]">
-                        {disabled ? disabledReason : 'Get notified when this is due'}
+                    <div className="text-base font-medium text-white">
+                        Set an interval
                     </div>
                 </div>
                 <ToggleSwitch
                     enabled={enabled}
                     onToggle={handleToggle}
                     disabled={disabled}
-                    ariaLabel="Set a reminder interval"
+                    ariaLabel="Set an interval"
                 />
             </div>
 
@@ -117,12 +122,9 @@ export function ReminderIntervalSection({
           ${enabled ? 'max-h-[600px] opacity-100 mt-4' : 'max-h-0 opacity-0 mt-0'}
         `}
             >
-                <div className="bg-[#f5f7fa] dark:bg-[#2a3142] rounded-xl p-5">
+                <div className="rounded-xl p-4" style={{ backgroundColor: 'rgba(55, 65, 81, 0.6)' }}>
                     {/* REPEAT EVERY Section */}
-                    <div className="mb-6">
-                        <label className="block text-[13px] font-semibold uppercase mb-3 text-[#8e8e93] dark:text-[#6b7280]" style={{ letterSpacing: '0.3px' }}>
-                            REPEAT EVERY
-                        </label>
+                    <div className={hideNotifyOptions ? '' : 'mb-6'}>
                         <div className="flex gap-3 items-center">
                             {/* Number Input */}
                             <input
@@ -132,14 +134,17 @@ export function ReminderIntervalSection({
                                 onChange={handleIntervalChange}
                                 onBlur={handleIntervalBlur}
                                 className="
-                  w-20 px-4 py-3 text-center text-[17px] font-semibold
-                  bg-white dark:bg-[#1e2530] rounded-lg
-                  text-[#1a1f2e] dark:text-white
+                  px-4 py-3 text-center text-base font-semibold
+                  text-white
                   border-none outline-none
-                  focus:ring-2 focus:ring-[#007AFF] focus:ring-opacity-50
+                  focus:ring-2 focus:ring-[#3B82F6] focus:ring-opacity-50
                   transition-shadow duration-200
                 "
-                                style={{ boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.06)' }}
+                                style={{
+                                    width: '80px',
+                                    backgroundColor: 'rgba(55, 65, 81, 0.6)',
+                                    borderRadius: '10px',
+                                }}
                             />
 
                             {/* Unit Dropdown */}
@@ -148,14 +153,16 @@ export function ReminderIntervalSection({
                                     value={intervalUnit}
                                     onChange={(e) => onIntervalUnitChange(e.target.value as IntervalUnit)}
                                     className="
-                    w-full appearance-none px-4 py-3 pr-10 text-[17px]
-                    bg-white dark:bg-[#1e2530] rounded-lg
-                    text-[#1a1f2e] dark:text-white
+                    w-full appearance-none px-4 py-3 pr-10 text-base
+                    text-white
                     border-none outline-none cursor-pointer
-                    focus:ring-2 focus:ring-[#007AFF] focus:ring-opacity-50
+                    focus:ring-2 focus:ring-[#3B82F6] focus:ring-opacity-50
                     transition-shadow duration-200
                   "
-                                    style={{ boxShadow: 'inset 0 1px 3px rgba(0,0,0,0.06)' }}
+                                    style={{
+                                        backgroundColor: 'rgba(55, 65, 81, 0.6)',
+                                        borderRadius: '10px',
+                                    }}
                                 >
                                     {UNIT_OPTIONS.map(opt => (
                                         <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -163,7 +170,7 @@ export function ReminderIntervalSection({
                                 </select>
                                 <ChevronDown
                                     size={16}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#8e8e93] pointer-events-none"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[rgba(255,255,255,0.4)] pointer-events-none"
                                 />
                             </div>
                         </div>
@@ -195,54 +202,56 @@ export function ReminderIntervalSection({
                         </div>
                     )}
 
-                    {/* NOTIFY ME Section */}
-                    <div>
-                        <label className="block text-[13px] font-semibold uppercase mb-3 text-[#8e8e93] dark:text-[#6b7280]" style={{ letterSpacing: '0.3px' }}>
-                            NOTIFY ME
-                        </label>
-                        <div className="flex flex-col gap-2">
-                            {NOTIFY_OPTIONS.map(opt => (
-                                <label
-                                    key={opt.value}
-                                    className={`
-                    flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer
-                    bg-white dark:bg-[#1e2530]
-                    transition-colors duration-200
-                    ${notifyTiming === opt.value
-                                            ? 'ring-2 ring-[#007AFF] ring-opacity-50'
-                                            : 'hover:bg-gray-50 dark:hover:bg-[#252b38]'
-                                        }
-                  `}
-                                >
-                                    <input
-                                        type="radio"
-                                        name="notifyTiming"
-                                        value={opt.value}
-                                        checked={notifyTiming === opt.value}
-                                        onChange={() => onNotifyTimingChange(opt.value)}
-                                        className="sr-only"
-                                    />
-                                    {/* Custom radio circle */}
-                                    <div className={`
-                    w-[22px] h-[22px] rounded-full border-2 shrink-0
-                    flex items-center justify-center
-                    transition-colors duration-200
-                    ${notifyTiming === opt.value
-                                            ? 'border-[#007AFF]'
-                                            : 'border-[#C7C7CC] dark:border-[#4a4a4f]'
-                                        }
-                  `}>
-                                        {notifyTiming === opt.value && (
-                                            <div className="w-[10px] h-[10px] rounded-full bg-[#007AFF]" />
-                                        )}
-                                    </div>
-                                    <span className="text-[17px] text-[#1a1f2e] dark:text-white">
-                                        {opt.label}
-                                    </span>
-                                </label>
-                            ))}
+                    {/* NOTIFY ME Section - Hidden when hideNotifyOptions is true */}
+                    {!hideNotifyOptions && (
+                        <div>
+                            <label className="block text-[13px] font-semibold uppercase mb-3 text-[#8e8e93] dark:text-[#6b7280]" style={{ letterSpacing: '0.3px' }}>
+                                NOTIFY ME
+                            </label>
+                            <div className="flex flex-col gap-2">
+                                {NOTIFY_OPTIONS.map(opt => (
+                                    <label
+                                        key={opt.value}
+                                        className={`
+                        flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer
+                        bg-white dark:bg-[#1e2530]
+                        transition-colors duration-200
+                        ${notifyTiming === opt.value
+                                                ? 'ring-2 ring-[#007AFF] ring-opacity-50'
+                                                : 'hover:bg-gray-50 dark:hover:bg-[#252b38]'
+                                            }
+                      `}
+                                    >
+                                        <input
+                                            type="radio"
+                                            name="notifyTiming"
+                                            value={opt.value}
+                                            checked={notifyTiming === opt.value}
+                                            onChange={() => onNotifyTimingChange(opt.value)}
+                                            className="sr-only"
+                                        />
+                                        {/* Custom radio circle */}
+                                        <div className={`
+                        w-[22px] h-[22px] rounded-full border-2 shrink-0
+                        flex items-center justify-center
+                        transition-colors duration-200
+                        ${notifyTiming === opt.value
+                                                ? 'border-[#007AFF]'
+                                                : 'border-[#C7C7CC] dark:border-[#4a4a4f]'
+                                            }
+                      `}>
+                                            {notifyTiming === opt.value && (
+                                                <div className="w-[10px] h-[10px] rounded-full bg-[#007AFF]" />
+                                            )}
+                                        </div>
+                                        <span className="text-[17px] text-[#1a1f2e] dark:text-white">
+                                            {opt.label}
+                                        </span>
+                                    </label>
+                                ))}
+                            </div>
                         </div>
-                    </div>
+                    )}
                 </div>
             </div>
         </div>

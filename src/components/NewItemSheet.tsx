@@ -1,15 +1,17 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { X, Calendar as CalendarIcon, Check } from 'lucide-react';
+import { X, Calendar as CalendarIcon, Check, Plus, ChevronRight, Mic, Image as ImageIcon } from 'lucide-react';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
+import { ExpandableSection } from '@/components/ExpandableSection';
+import { VoiceNoteButton } from '@/components/VoiceNoteButton';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
 import { useCategories } from '@/hooks/useData';
 import { format, parse, isValid, isFuture } from 'date-fns';
-import { LogEntry, IntervalUnit, NotifyTiming } from '@/lib/types';
+import { LogEntry, IntervalUnit, NotifyTiming, TaskFile } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
 import { calculateNextDue } from '@/lib/dateUtils';
 import clsx from 'clsx';
@@ -78,11 +80,23 @@ export function NewItemSheet({
   const [reminderUnit, setReminderUnit] = useState<IntervalUnit>('days');
   const [notifyTiming, setNotifyTiming] = useState<NotifyTiming>('1-week');
 
+  // Expandable sections
+  const [noteExpanded, setNoteExpanded] = useState(false);
+  const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
+
+  // Note content
+  const [noteText, setNoteText] = useState('');
+
+  // Attachments (store until save)
+  const [pendingPhotos, setPendingPhotos] = useState<string[]>([]);
+  const [pendingFiles, setPendingFiles] = useState<TaskFile[]>([]);
+
   const inputRef = useRef<HTMLInputElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
   const nativeDateRef = useRef<HTMLInputElement>(null);
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
 
   const isFirstRender = useRef(true);
 
@@ -98,6 +112,19 @@ export function NewItemSheet({
       return () => clearTimeout(timer);
     }
   }, [reminderEnabled]);
+
+  // Scroll to bottom when note section is expanded
+  useEffect(() => {
+    if (noteExpanded) {
+      const timer = setTimeout(() => {
+        contentRef.current?.scrollTo({
+          top: contentRef.current.scrollHeight,
+          behavior: 'smooth'
+        });
+      }, 150); // Start scrolling midway through the expansion animation
+      return () => clearTimeout(timer);
+    }
+  }, [noteExpanded]);
 
   // Detect dark mode
   useEffect(() => {
@@ -138,13 +165,20 @@ export function NewItemSheet({
         isFirstRender.current = false;
       }
 
-      setLastDoneInput('');
+      // Set Last Done default to today
+      setLastDoneInput(format(new Date(), 'MM/dd/yyyy'));
       setLastDoneError('');
       // Reset reminder state
       setReminderEnabled(false);
       setReminderInterval(30);
       setReminderUnit('days');
       setNotifyTiming('1-week');
+      // Reset expandable sections
+      setNoteExpanded(false);
+      setAttachmentsExpanded(false);
+      setNoteText('');
+      setPendingPhotos([]);
+      setPendingFiles([]);
       animationTimer = setTimeout(() => {
         setIsAnimating(true);
       }, 10);
@@ -258,10 +292,18 @@ export function NewItemSheet({
         };
       }
 
+      // Build notes data if there's any content
+      const notesData = (noteText || pendingPhotos.length || pendingFiles.length) ? {
+        text: noteText || undefined,
+        photos: pendingPhotos.length ? pendingPhotos : undefined,
+        files: pendingFiles.length ? pendingFiles : undefined,
+      } : undefined;
+
       const newItem = await itemsRepo.create({
         title: title.trim(),
         categoryId: categoryId || '',
         reminder: reminderData,
+        notes: notesData,
       });
 
       let logEntry: LogEntry | undefined;
@@ -286,17 +328,56 @@ export function NewItemSheet({
   };
 
 
-  // Category Chips logic
-  const recentIds = useMemo(() => recentCategoriesRepo.getRecentIds(), [isOpen, categoryId]);
-  const displayCategories = useMemo(() => {
-    const recent = categories.filter(c => recentIds.includes(c.id))
-      .sort((a, b) => recentIds.indexOf(a.id) - recentIds.indexOf(b.id));
-    const others = categories.filter(c => !recentIds.includes(c.id))
-      .sort((a, b) => a.name.localeCompare(b.name));
+  // Get selected category for display
+  const selectedCategory = useMemo(() => {
+    return categories.find(c => c.id === categoryId);
+  }, [categories, categoryId]);
 
-    // Show top 8 categories so the 9th slot can be "More..."
-    return [...recent, ...others].slice(0, 8);
-  }, [categories, recentIds]);
+  // Handle file selection
+  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (!files || files.length === 0) return;
+
+    Array.from(files).forEach(file => {
+      if (file.type.startsWith('image/')) {
+        // Handle image
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const base64 = event.target?.result as string;
+          setPendingPhotos(prev => [...prev, base64]);
+        };
+        reader.readAsDataURL(file);
+      } else {
+        // Handle other files
+        const reader = new FileReader();
+        reader.onload = (event) => {
+          const base64 = event.target?.result as string;
+          const taskFile: TaskFile = {
+            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+            name: file.name,
+            size: file.size,
+            type: file.type,
+            data: base64.split(',')[1], // Remove data:type;base64, prefix
+            uploadedAt: Date.now(),
+          };
+          setPendingFiles(prev => [...prev, taskFile]);
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+    // Reset input
+    if (fileInputRef.current) {
+      fileInputRef.current.value = '';
+    }
+  };
+
+  // Handle voice note transcription
+  const handleVoiceTranscribed = (bullets: string) => {
+    setNoteText(prev => {
+      if (!prev.trim()) return bullets;
+      return prev.trim() + '\n\n' + bullets;
+    });
+  };
 
   // Handle Escape key
   useEffect(() => {
@@ -357,8 +438,8 @@ export function NewItemSheet({
         >
           <form onSubmit={handleSubmit} className="pb-8">
             {/* Item Name */}
-            <div className="mb-7">
-              <label htmlFor="title" className="block text-[13px] font-semibold uppercase mb-3 text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
+            <div className="mb-6">
+              <label htmlFor="title" className="block text-[13px] font-medium uppercase mb-3 text-[rgba(255,255,255,0.6)] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
                 ITEM NAME
               </label>
               <input
@@ -368,52 +449,57 @@ export function NewItemSheet({
                 value={title}
                 onChange={e => setTitle(e.target.value)}
                 placeholder="e.g. Water Plants, Oil Change, Dentist..."
-                className="w-full px-5 py-4 text-base rounded-2xl border-none bg-[#f5f7fa] dark:bg-[#2a3142] text-[#1a1f2e] dark:text-white placeholder:opacity-50 placeholder:text-[#9ca3af] dark:placeholder:text-[#6b7280] outline-none transition-all duration-200 focus:-translate-y-0.5 focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)]"
-                style={{ boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)' }}
+                className="w-full px-4 py-3.5 text-base rounded-xl border-none text-white placeholder:opacity-50 placeholder:text-[rgba(255,255,255,0.5)] outline-none transition-all duration-200"
+                style={{
+                  backgroundColor: 'rgba(55, 65, 81, 0.4)',
+                  boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)',
+                }}
                 autoFocus
               />
             </div>
 
-            {/* Category Chips */}
-            <div className="mb-7">
-              <label className="block text-[13px] font-semibold uppercase mb-3 text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
+            {/* Category Row */}
+            <div className="mb-6">
+              <label className="block text-[13px] font-medium uppercase mb-3 text-[rgba(255,255,255,0.6)] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
                 CATEGORY
               </label>
-              <div className="grid grid-cols-3 gap-2.5">
-                {displayCategories.map(cat => {
-                  const isSelected = categoryId === cat.id;
-                  const colors = getCategoryColors(cat.name, cat.color, isDarkMode);
-                  return (
-                    <button
-                      key={cat.id}
-                      type="button"
-                      onClick={() => setCategoryId(isSelected ? '' : cat.id)}
-                      className={clsx(
-                        "w-full py-3 px-4 rounded-xl text-sm font-semibold text-center border-none cursor-pointer transition-all duration-200 hover:-translate-y-0.5",
-                        isSelected ? "" : "bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af]"
-                      )}
-                      style={isSelected ? {
-                        backgroundColor: colors.color,
-                        color: '#FFFFFF'
-                      } : {}}
-                    >
-                      <span className="truncate block">{cat.name}</span>
-                    </button>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => setIsPickerOpen(true)}
-                  className="w-full py-3 px-4 rounded-xl text-sm font-semibold text-center bg-transparent border-2 border-dashed border-[#d1d5db] dark:border-[#4b5563] text-[#6b7280] dark:text-[#9ca3af] cursor-pointer transition-all duration-200 hover:-translate-y-0.5"
-                >
-                  More...
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsPickerOpen(true)}
+                className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer"
+                style={{
+                  backgroundColor: 'rgba(55, 65, 81, 0.4)',
+                }}
+              >
+                <div className="flex items-center gap-3">
+                  {selectedCategory ? (
+                    <>
+                      <div
+                        className="rounded-full"
+                        style={{
+                          width: '8px',
+                          height: '8px',
+                          backgroundColor: getCategoryColors(selectedCategory.name, selectedCategory.color, isDarkMode).color,
+                        }}
+                      />
+                      <span className="text-base text-white">{selectedCategory.name}</span>
+                    </>
+                  ) : (
+                    <span className="text-base text-[rgba(255,255,255,0.5)]">Select category</span>
+                  )}
+                </div>
+                <ChevronRight
+                  size={20}
+                  style={{
+                    color: 'rgba(255, 255, 255, 0.4)',
+                  }}
+                />
+              </button>
             </div>
 
             {/* Last Done Date */}
-            <div className="mb-8">
-              <label htmlFor="lastDone" className="block text-[13px] font-semibold uppercase mb-3 text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
+            <div className="mb-6">
+              <label htmlFor="lastDone" className="block text-[13px] font-medium uppercase mb-3 text-[rgba(255,255,255,0.6)] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
                 LAST DONE
               </label>
               <div className="relative">
@@ -438,14 +524,17 @@ export function NewItemSheet({
                   }}
                   placeholder="mm/dd/yyyy"
                   className={clsx(
-                    "w-full pl-5 pr-12 py-4 text-base rounded-2xl border-none bg-[#f5f7fa] dark:bg-[#2a3142] text-[#1a1f2e] dark:text-white placeholder:opacity-50 placeholder:text-[#9ca3af] dark:placeholder:text-[#6b7280] outline-none transition-all duration-200 focus:-translate-y-0.5",
+                    "w-full pl-4 pr-12 py-3.5 text-base rounded-xl border-none text-white placeholder:opacity-50 placeholder:text-[rgba(255,255,255,0.5)] outline-none transition-all duration-200",
                     lastDoneError
                       ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
-                      : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)]"
+                      : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
                   )}
-                  style={{ boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)' }}
+                  style={{
+                    backgroundColor: 'rgba(55, 65, 81, 0.4)',
+                    boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)',
+                  }}
                 />
-                <div className="absolute right-5 top-1/2 -translate-y-1/2">
+                <div className="absolute right-4 top-1/2 -translate-y-1/2">
                   <button
                     type="button"
                     onClick={() => {
@@ -457,7 +546,7 @@ export function NewItemSheet({
                     }}
                     className="w-5 h-5 flex items-center justify-center opacity-50"
                   >
-                    <CalendarIcon size={20} className="text-[#6b7280] dark:text-[#9ca3af]" strokeWidth={2} />
+                    <CalendarIcon size={20} className="text-[rgba(255,255,255,0.6)]" strokeWidth={2} />
                   </button>
                   <input
                     ref={nativeDateRef}
@@ -474,24 +563,94 @@ export function NewItemSheet({
             </div>
 
             {/* Reminder Interval Section */}
-            <ReminderIntervalSection
-              enabled={reminderEnabled}
-              onEnabledChange={(enabled) => {
-                setReminderEnabled(enabled);
-                if (enabled) {
-                  // Reset to defaults when enabling
-                  setReminderInterval(30);
-                  setReminderUnit('days');
-                  setNotifyTiming('1-week');
-                }
-              }}
-              interval={reminderInterval}
-              onIntervalChange={setReminderInterval}
-              intervalUnit={reminderUnit}
-              onIntervalUnitChange={setReminderUnit}
-              notifyTiming={notifyTiming}
-              onNotifyTimingChange={setNotifyTiming}
-            />
+            <div className="mb-6">
+              <ReminderIntervalSection
+                enabled={reminderEnabled}
+                onEnabledChange={(enabled) => {
+                  setReminderEnabled(enabled);
+                  if (enabled) {
+                    // Reset to defaults when enabling
+                    setReminderInterval(30);
+                    setReminderUnit('days');
+                    setNotifyTiming('1-week');
+                  }
+                }}
+                interval={reminderInterval}
+                onIntervalChange={setReminderInterval}
+                intervalUnit={reminderUnit}
+                onIntervalUnitChange={setReminderUnit}
+                notifyTiming={notifyTiming}
+                onNotifyTimingChange={setNotifyTiming}
+                hideNotifyOptions={true}
+              />
+            </div>
+
+            {/* Add Note Section */}
+            <ExpandableSection
+              icon={<Plus size={20} />}
+              label="Add Note"
+              expanded={noteExpanded}
+              onToggle={() => setNoteExpanded(!noteExpanded)}
+            >
+              <div>
+                <textarea
+                  value={noteText}
+                  onChange={e => setNoteText(e.target.value)}
+                  placeholder="Add details, observations, or reminders..."
+                  className="w-full px-4 py-3 text-base rounded-xl border-none text-white placeholder:opacity-50 placeholder:text-[rgba(255,255,255,0.5)] outline-none transition-all duration-200 resize-y"
+                  style={{
+                    minHeight: '100px',
+                    backgroundColor: 'rgba(55, 65, 81, 0.6)',
+                  }}
+                />
+                <div className="mt-4 flex justify-center">
+                  <VoiceNoteButton
+                    onTranscribed={handleVoiceTranscribed}
+                    onError={(msg) => console.error('Voice error:', msg)}
+                    disabled={false}
+                  />
+                </div>
+              </div>
+            </ExpandableSection>
+
+            {/* Add Photos & Files Section */}
+            <ExpandableSection
+              icon={<Plus size={20} />}
+              label="Add Photos & Files"
+              expanded={attachmentsExpanded}
+              onToggle={() => setAttachmentsExpanded(!attachmentsExpanded)}
+            >
+              <div>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  accept="image/*,*"
+                  onChange={handleFileSelect}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="w-full py-12 px-4 rounded-xl border-2 border-dashed text-center cursor-pointer transition-all duration-200 hover:opacity-80"
+                  style={{
+                    borderColor: 'rgba(255, 255, 255, 0.2)',
+                    backgroundColor: 'rgba(55, 65, 81, 0.3)',
+                  }}
+                >
+                  <p className="text-base text-[rgba(255,255,255,0.7)]">
+                    Tap to select photos or files
+                  </p>
+                </button>
+                {(pendingPhotos.length > 0 || pendingFiles.length > 0) && (
+                  <div className="mt-4">
+                    <p className="text-sm text-[rgba(255,255,255,0.6)] mb-2">
+                      {pendingPhotos.length} photo{pendingPhotos.length !== 1 ? 's' : ''}, {pendingFiles.length} file{pendingFiles.length !== 1 ? 's' : ''} selected
+                    </p>
+                  </div>
+                )}
+              </div>
+            </ExpandableSection>
           </form>
         </div>
 

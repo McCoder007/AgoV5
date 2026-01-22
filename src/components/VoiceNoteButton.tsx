@@ -121,12 +121,12 @@ export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: Vo
                 style={{
                     width: '44px',
                     height: '44px',
-                    borderRadius: '50%',
+                    borderRadius: '22px',
                     backgroundColor: recordingState === 'recording' 
                         ? '#FF3B30' 
                         : recordingState === 'processing'
                             ? '#8E8E93'
-                            : '#007AFF',
+                            : 'rgba(118, 118, 128, 0.24)',
                     border: 'none',
                 }}
                 aria-label={
@@ -142,7 +142,7 @@ export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: Vo
                 ) : recordingState === 'processing' ? (
                     <Loader2 size={16} color="#fff" className="animate-spin" />
                 ) : (
-                    <Mic size={16} color="#fff" />
+                    <Mic size={16} color="#3B82F6" />
                 )}
             </button>
         </div>
