@@ -12,6 +12,7 @@ import { LogEntry, Item } from '@/lib/types';
 import { groupTasksForUpcomingView } from '@/lib/dateUtils';
 import { useFilter } from '@/contexts/FilterContext';
 import { Plus } from 'lucide-react';
+import clsx from 'clsx';
 
 export default function Home() {
   const { items, itemsLoading, reloadItems, categories, categoriesLoading: catsLoading, reloadCategories, allLogs, logsLoading, reloadLogsForItem, prefs, updatePrefs } = useDataContext();
@@ -447,7 +448,10 @@ export default function Home() {
       {/* Floating Action Button - iOS blue in light mode, #0A84FF in dark mode */}
       <button
         onClick={openNewItemSheet}
-        className="fixed flex items-center justify-center w-14 h-14 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] text-white fab-dark"
+        className={clsx(
+          "fixed flex items-center justify-center w-14 h-14 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] text-white fab-dark transition-opacity duration-300",
+          isNewItemSheetOpen && "opacity-0 pointer-events-none"
+        )}
         style={{
           bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
           right: '32px',

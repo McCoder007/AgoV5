@@ -6,6 +6,7 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
 import { ExpandableSection } from '@/components/ExpandableSection';
 import { VoiceNoteButton } from '@/components/VoiceNoteButton';
+import { PhotosGrid, FilesList } from '@/components/attachments';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
@@ -14,6 +15,7 @@ import { format, parse, isValid, isFuture } from 'date-fns';
 import { LogEntry, IntervalUnit, NotifyTiming, TaskFile } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
 import { calculateNextDue } from '@/lib/dateUtils';
+import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import clsx from 'clsx';
 
 const DRAFT_STORAGE_KEY = 'ago-new-item-draft';
@@ -90,6 +92,22 @@ export function NewItemSheet({
   // Attachments (store until save)
   const [pendingPhotos, setPendingPhotos] = useState<string[]>([]);
   const [pendingFiles, setPendingFiles] = useState<TaskFile[]>([]);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Constants for file handling
+  const MAX_PHOTOS = 6;
+  const MAX_FILES = 3;
+  const IMAGE_TYPES = [
+    'image/jpeg',
+    'image/jpg',
+    'image/png',
+    'image/heif',
+    'image/heic',
+    'image/webp',
+    'image/gif'
+  ];
+
+  const isImageFile = (file: File) => IMAGE_TYPES.includes(file.type);
 
   const inputRef = useRef<HTMLInputElement>(null);
   const dateInputRef = useRef<HTMLInputElement>(null);
@@ -179,6 +197,7 @@ export function NewItemSheet({
       setNoteText('');
       setPendingPhotos([]);
       setPendingFiles([]);
+      setErrorMessage(null);
       animationTimer = setTimeout(() => {
         setIsAnimating(true);
       }, 10);
@@ -334,41 +353,119 @@ export function NewItemSheet({
   }, [categories, categoryId]);
 
   // Handle file selection
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files;
-    if (!files || files.length === 0) return;
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (!files.length) {
+      e.target.value = '';
+      return;
+    }
 
-    Array.from(files).forEach(file => {
-      if (file.type.startsWith('image/')) {
-        // Handle image
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const base64 = event.target?.result as string;
-          setPendingPhotos(prev => [...prev, base64]);
-        };
-        reader.readAsDataURL(file);
+    // Clear any previous error messages
+    setErrorMessage(null);
+
+    const photosToAdd: string[] = [];
+    const filesToAdd: TaskFile[] = [];
+
+    // Process each file
+    for (const file of files) {
+      // Validate file size (10MB limit)
+      if (file.size > 10 * 1024 * 1024) {
+        setErrorMessage(`${file.name} must be under 10MB`);
+        setTimeout(() => setErrorMessage(null), 3000);
+        continue;
+      }
+
+      if (isImageFile(file)) {
+        // Handle as photo
+        if (pendingPhotos.length + photosToAdd.length >= MAX_PHOTOS) {
+          setErrorMessage(`Maximum ${MAX_PHOTOS} photos allowed`);
+          setTimeout(() => setErrorMessage(null), 3000);
+          continue;
+        }
+
+        try {
+          // Convert to base64
+          const base64 = await fileToBase64(file);
+          
+          // Compress image (800px max width, 70% quality)
+          const compressed = await compressImage(base64, 800, 0.7);
+          photosToAdd.push(compressed);
+        } catch (error) {
+          console.error('Error processing photo:', error);
+          setErrorMessage(`Failed to add ${file.name}. Please try again.`);
+          setTimeout(() => setErrorMessage(null), 3000);
+        }
       } else {
-        // Handle other files
-        const reader = new FileReader();
-        reader.onload = (event) => {
-          const base64 = event.target?.result as string;
+        // Handle as file
+        // Validate file type
+        const allowedTypes = [
+          'application/pdf',
+          'application/msword',
+          'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+          'application/vnd.ms-excel',
+          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+          'text/plain'
+        ];
+
+        if (!allowedTypes.includes(file.type)) {
+          setErrorMessage(`${file.name} is an unsupported file type.`);
+          setTimeout(() => setErrorMessage(null), 3000);
+          continue;
+        }
+
+        if (pendingFiles.length + filesToAdd.length >= MAX_FILES) {
+          setErrorMessage(`Maximum ${MAX_FILES} files allowed`);
+          setTimeout(() => setErrorMessage(null), 3000);
+          continue;
+        }
+
+        try {
+          // Convert to base64
+          const base64 = await fileToBase64(file);
+          
+          // Create file object
           const taskFile: TaskFile = {
-            id: Date.now().toString() + Math.random().toString(36).substr(2, 9),
+            id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
             name: file.name,
             size: file.size,
             type: file.type,
-            data: base64.split(',')[1], // Remove data:type;base64, prefix
-            uploadedAt: Date.now(),
+            data: base64,
+            uploadedAt: Date.now()
           };
-          setPendingFiles(prev => [...prev, taskFile]);
-        };
-        reader.readAsDataURL(file);
+          filesToAdd.push(taskFile);
+        } catch (error) {
+          console.error('Error processing file:', error);
+          setErrorMessage(`Failed to add ${file.name}. Please try again.`);
+          setTimeout(() => setErrorMessage(null), 3000);
+        }
       }
-    });
-    // Reset input
-    if (fileInputRef.current) {
-      fileInputRef.current.value = '';
     }
+
+    // Update state with new photos and files
+    if (photosToAdd.length > 0) {
+      setPendingPhotos(prev => [...prev, ...photosToAdd]);
+    }
+    if (filesToAdd.length > 0) {
+      setPendingFiles(prev => [...prev, ...filesToAdd]);
+    }
+
+    // Reset input
+    e.target.value = '';
+  };
+
+  // Handle removing a photo
+  const handleRemovePhoto = (index: number) => {
+    setPendingPhotos(prev => prev.filter((_, i) => i !== index));
+  };
+
+  // Handle removing a file
+  const handleRemoveFile = (fileId: string) => {
+    setPendingFiles(prev => prev.filter(f => f.id !== fileId));
+  };
+
+  // Handle clicking add button (triggers file input)
+  const handleAddPhotosAndFiles = () => {
+    fileInputRef.current?.click();
   };
 
   // Handle voice note transcription
@@ -625,30 +722,37 @@ export function NewItemSheet({
                   ref={fileInputRef}
                   type="file"
                   multiple
-                  accept="image/*,*"
+                  accept="image/*,application/pdf,.pdf,.doc,.docx,.txt"
                   onChange={handleFileSelect}
                   className="hidden"
                 />
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="w-full py-12 px-4 rounded-xl border-2 border-dashed text-center cursor-pointer transition-all duration-200 hover:opacity-80"
-                  style={{
-                    borderColor: 'rgba(255, 255, 255, 0.2)',
-                    backgroundColor: 'rgba(55, 65, 81, 0.3)',
-                  }}
-                >
-                  <p className="text-base text-[rgba(255,255,255,0.7)]">
-                    Tap to select photos or files
-                  </p>
-                </button>
-                {(pendingPhotos.length > 0 || pendingFiles.length > 0) && (
-                  <div className="mt-4">
-                    <p className="text-sm text-[rgba(255,255,255,0.6)] mb-2">
-                      {pendingPhotos.length} photo{pendingPhotos.length !== 1 ? 's' : ''}, {pendingFiles.length} file{pendingFiles.length !== 1 ? 's' : ''} selected
+                
+                {/* Error Message */}
+                {errorMessage && (
+                  <div className="mb-4">
+                    <p className="text-sm font-medium text-red-500 dark:text-red-400">
+                      {errorMessage}
                     </p>
                   </div>
                 )}
+
+                {/* Photos Grid */}
+                <PhotosGrid
+                  photos={pendingPhotos}
+                  onRemove={handleRemovePhoto}
+                  onAdd={handleAddPhotosAndFiles}
+                  maxPhotos={MAX_PHOTOS}
+                  showLabel={false}
+                />
+
+                {/* Files List */}
+                <FilesList
+                  files={pendingFiles}
+                  onRemove={handleRemoveFile}
+                  onAdd={handleAddPhotosAndFiles}
+                  maxFiles={MAX_FILES}
+                  showLabel={false}
+                />
               </div>
             </ExpandableSection>
           </form>

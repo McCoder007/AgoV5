@@ -62,7 +62,7 @@ export function BottomNavigation() {
                 'bg-white dark:bg-background text-black dark:text-white',
                 'hover:scale-105 active:scale-95',
                 'border-2 border-gray-200 dark:border-gray-800',
-                isNewItemSheetOpen && 'ring-2 ring-blue-500 ring-offset-2 dark:ring-offset-gray-900'
+                isNewItemSheetOpen && 'opacity-0 pointer-events-none'
               )}
             >
               <Plus size={28} strokeWidth={2.5} />
