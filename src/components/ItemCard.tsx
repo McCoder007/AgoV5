@@ -226,11 +226,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             }
         }
 
-        if (isToday) {
-            setOffsetX(Math.min(0, diffX));
-        } else {
-            setOffsetX(Math.max(0, diffX));
-        }
+        setOffsetX(diffX);
 
         dragInfo.current.currentX = clientX;
     };
@@ -245,10 +241,10 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         const thresholdMet = Math.abs(diff) > 120 || (velocity > 0.5 && Math.abs(diff) > 30);
 
         if (thresholdMet) {
-            if (isToday && diff < 0) {
-                triggerUndo();
-            } else if (!isToday && diff > 0) {
+            if (diff > 0) {
                 triggerCompletion();
+            } else if (diff < 0 && lastLog) {
+                triggerUndo();
             } else {
                 setOffsetX(0);
             }
@@ -572,7 +568,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                         transitionProperty: 'transform, opacity, background-color, border-color',
                         transitionDuration: isDragging ? '0ms' : '400ms',
                         transitionTimingFunction: (!isDragging && !isCompleting) ? 'cubic-bezier(0.34, 1.56, 0.64, 1)' : 'cubic-bezier(0.4, 0, 0.2, 1)',
-                        opacity: (isHighlighted && !showHighlight && !isDragging) ? 0 : (isToday ? 0.7 : 1),
+                        opacity: (isHighlighted && !showHighlight && !isDragging) ? 0 : 1,
                         zIndex: showHighlight ? 10 : 0,
                         touchAction: 'pan-y',
                         willChange: 'transform, opacity',

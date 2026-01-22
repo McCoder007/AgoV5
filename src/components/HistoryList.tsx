@@ -61,13 +61,43 @@ function NoteDisplay({ note }: { note: string }) {
     );
 }
 
+/**
+ * Formats time from ISO string to 12-hour format (e.g., "9:30 AM")
+ */
+function formatTimeFromISO(isoString: string): string {
+    try {
+        const date = new Date(isoString);
+        return date.toLocaleTimeString('en-US', {
+            hour: 'numeric',
+            minute: '2-digit',
+            hour12: true
+        });
+    } catch {
+        return '';
+    }
+}
+
 export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps) {
     const today = getTodayDateString();
+
+    // Group logs by date to determine if we need to show time
+    const logsByDate = new Map<string, LogEntry[]>();
+    logs.forEach(log => {
+        const dateLogs = logsByDate.get(log.date) || [];
+        dateLogs.push(log);
+        logsByDate.set(log.date, dateLogs);
+    });
 
     return (
         <div className="relative">
             {logs.map((log, index) => {
+                const dateLogs = logsByDate.get(log.date) || [];
+                const hasMultipleOnDate = dateLogs.length > 1;
+                
                 const formattedDate = parseDateOnly(log.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
+                const formattedTime = hasMultipleOnDate ? formatTimeFromISO(log.createdAt) : '';
+                const displayDate = hasMultipleOnDate ? `${formattedDate} at ${formattedTime}` : formattedDate;
+                
                 const isLast = index === logs.length - 1;
 
                 // Calculate ago text using unified time formatting
@@ -96,7 +126,7 @@ export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps)
                             <div className="flex items-center justify-between">
                                 <div className="flex items-center gap-2">
                                     <span className="text-base font-semibold text-black dark:text-white">
-                                        {formattedDate}
+                                        {displayDate}
                                     </span>
                                     {/* Attachment Indicators */}
                                     {((log.photos && log.photos.length > 0) || (log.files && log.files.length > 0)) && (

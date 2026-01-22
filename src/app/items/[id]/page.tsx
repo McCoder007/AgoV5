@@ -40,7 +40,7 @@ import { LogEntry, TaskFile } from '@/lib/types';
 import { getCategoryColors } from '@/lib/colorUtils';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import Link from 'next/link';
-import { Pencil, ChevronRight, RotateCcw, Check } from 'lucide-react';
+import { Pencil, ChevronRight, Check } from 'lucide-react';
 import { BackButton } from '@/components/BackButton';
 
 export default function ItemDetailPage() {
@@ -144,50 +144,26 @@ export default function ItemDetailPage() {
         // Trigger FAB bounce animation immediately
         setFabBouncing(true);
 
-        // If completed today, undo by deleting the last log
-        if (daysAgo === 0 && lastLog) {
-            await itemService.deleteLog(item.id, lastLog.id);
+        await itemService.completeItem(item.id);
 
-            // Use requestAnimationFrame to ensure DOM is ready before triggering animation
+        // Use requestAnimationFrame to ensure DOM is ready before triggering animation
+        requestAnimationFrame(() => {
             requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    setCardPulseAnimation('undo');
-                });
+                setCardPulseAnimation('done');
             });
+        });
 
-            // Delay data reloads until animation has started
-            setTimeout(() => {
-                reloadItems();
-                reloadLogsForItem(id);
-            }, 50);
+        // Delay data reloads until animation has started
+        setTimeout(() => {
+            reloadItems();
+            reloadLogsForItem(id);
+        }, 50);
 
-            // Reset animation states after animation completes
-            setTimeout(() => {
-                setFabBouncing(false);
-                setCardPulseAnimation('none');
-            }, 400);
-        } else {
-            await itemService.completeItem(item.id);
-
-            // Use requestAnimationFrame to ensure DOM is ready before triggering animation
-            requestAnimationFrame(() => {
-                requestAnimationFrame(() => {
-                    setCardPulseAnimation('done');
-                });
-            });
-
-            // Delay data reloads until animation has started
-            setTimeout(() => {
-                reloadItems();
-                reloadLogsForItem(id);
-            }, 50);
-
-            // Reset animation states after animation completes
-            setTimeout(() => {
-                setFabBouncing(false);
-                setCardPulseAnimation('none');
-            }, 500);
-        }
+        // Reset animation states after animation completes
+        setTimeout(() => {
+            setFabBouncing(false);
+            setCardPulseAnimation('none');
+        }, 500);
     };
 
     const handleDeleteLog = async () => {
@@ -833,27 +809,21 @@ export default function ItemDetailPage() {
                             width: '56px',
                             height: '56px',
                             borderRadius: '50%',
-                            background: daysAgo === 0 && lastLog ? 'var(--bg-tertiary)' : 'var(--accent-green)',
-                            boxShadow: daysAgo === 0 && lastLog
-                                ? '0 4px 12px var(--shadow)'
-                                : '0 4px 12px rgba(48, 209, 88, 0.4)',
+                            background: 'var(--accent-green)',
+                            boxShadow: '0 4px 12px rgba(48, 209, 88, 0.4)',
                             zIndex: 999
                         }}
                         onMouseEnter={(e) => {
                             // Don't apply hover transform during animation
                             if (fabBouncing) return;
-                            if (daysAgo !== 0 || !lastLog) {
-                                e.currentTarget.style.transform = 'scale(1.05)';
-                                e.currentTarget.style.boxShadow = '0 6px 16px rgba(48, 209, 88, 0.5)';
-                            }
+                            e.currentTarget.style.transform = 'scale(1.05)';
+                            e.currentTarget.style.boxShadow = '0 6px 16px rgba(48, 209, 88, 0.5)';
                         }}
                         onMouseLeave={(e) => {
                             // Don't apply hover transform during animation
                             if (fabBouncing) return;
-                            if (daysAgo !== 0 || !lastLog) {
-                                e.currentTarget.style.transform = 'scale(1)';
-                                e.currentTarget.style.boxShadow = '0 4px 12px rgba(48, 209, 88, 0.4)';
-                            }
+                            e.currentTarget.style.transform = 'scale(1)';
+                            e.currentTarget.style.boxShadow = '0 4px 12px rgba(48, 209, 88, 0.4)';
                         }}
                         onMouseDown={(e) => {
                             // Don't apply press transform during animation
@@ -863,21 +833,10 @@ export default function ItemDetailPage() {
                         onMouseUp={(e) => {
                             // Don't apply release transform during animation
                             if (fabBouncing) return;
-                            if (daysAgo !== 0 || !lastLog) {
-                                e.currentTarget.style.transform = 'scale(1.05)';
-                            } else {
-                                e.currentTarget.style.transform = 'scale(1)';
-                            }
+                            e.currentTarget.style.transform = 'scale(1.05)';
                         }}
                     >
-                        {daysAgo === 0 && lastLog ? (
-                            <RotateCcw
-                                size={28}
-                                className="text-black dark:text-white"
-                            />
-                        ) : (
-                            <Check size={28} color="white" />
-                        )}
+                        <Check size={28} color="white" />
                     </button>
                 ) : null}
             </main>
