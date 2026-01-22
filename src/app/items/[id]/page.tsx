@@ -57,7 +57,7 @@ export default function ItemDetailPage() {
     const [isNoteModalOpen, setIsNoteModalOpen] = useState(false);
     const [isEditNotesModalOpen, setIsEditNotesModalOpen] = useState(false);
     const [previewingFile, setPreviewingFile] = useState<TaskFile | null>(null);
-    
+
     // Animation states for FAB feedback
     const [cardPulseAnimation, setCardPulseAnimation] = useState<'none' | 'done' | 'undo'>('none');
     const [fabBouncing, setFabBouncing] = useState(false);
@@ -137,27 +137,27 @@ export default function ItemDetailPage() {
 
     const handleDone = async () => {
         if (!item) return;
-        
+
         // Trigger FAB bounce animation immediately
         setFabBouncing(true);
-        
+
         // If completed today, undo by deleting the last log
         if (daysAgo === 0 && lastLog) {
             await itemService.deleteLog(item.id, lastLog.id);
-            
+
             // Use requestAnimationFrame to ensure DOM is ready before triggering animation
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
                     setCardPulseAnimation('undo');
                 });
             });
-            
+
             // Delay data reloads until animation has started
             setTimeout(() => {
                 reloadItems();
                 reloadLogsForItem(id);
             }, 50);
-            
+
             // Reset animation states after animation completes
             setTimeout(() => {
                 setFabBouncing(false);
@@ -165,20 +165,20 @@ export default function ItemDetailPage() {
             }, 400);
         } else {
             await itemService.completeItem(item.id);
-            
+
             // Use requestAnimationFrame to ensure DOM is ready before triggering animation
             requestAnimationFrame(() => {
                 requestAnimationFrame(() => {
                     setCardPulseAnimation('done');
                 });
             });
-            
+
             // Delay data reloads until animation has started
             setTimeout(() => {
                 reloadItems();
                 reloadLogsForItem(id);
             }, 50);
-            
+
             // Reset animation states after animation completes
             setTimeout(() => {
                 setFabBouncing(false);
@@ -255,7 +255,7 @@ export default function ItemDetailPage() {
                 try {
                     // Convert to base64
                     const base64 = await fileToBase64(file);
-                    
+
                     // Compress image (800px max width, 70% quality)
                     const compressed = await compressImage(base64, 800, 0.7);
                     photosToAdd.push(compressed);
@@ -291,7 +291,7 @@ export default function ItemDetailPage() {
                 try {
                     // Convert to base64
                     const base64 = await fileToBase64(file);
-                    
+
                     // Create file object
                     const taskFile: TaskFile = {
                         id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -499,10 +499,9 @@ export default function ItemDetailPage() {
                     {hasReminder && (
                         <button
                             onClick={() => setIsEditSheetOpen(true)}
-                            className={`w-full mt-5 p-4 rounded-2xl bg-[#f2f2f7] dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70 ${
-                                cardPulseAnimation === 'done' ? 'animate-card-pulse' : 
-                                cardPulseAnimation === 'undo' ? 'animate-card-undo' : ''
-                            }`}
+                            className={`w-full mt-5 p-4 rounded-2xl bg-[#f2f2f7] dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70 ${cardPulseAnimation === 'done' ? 'animate-card-pulse' :
+                                    cardPulseAnimation === 'undo' ? 'animate-card-undo' : ''
+                                }`}
                             aria-label="Edit interval"
                         >
                             {/* Top Row: Interval Text + Chevron */}
@@ -510,8 +509,8 @@ export default function ItemDetailPage() {
                                 <p className="text-[24px] font-bold leading-[1.2] text-black dark:text-white mb-3">
                                     {formatIntervalDisplay()}
                                 </p>
-                                <ChevronRight 
-                                    size={20} 
+                                <ChevronRight
+                                    size={20}
                                     className="text-[#636366] flex-shrink-0 opacity-50"
                                     style={{ fontWeight: 600 }}
                                 />
@@ -577,7 +576,7 @@ export default function ItemDetailPage() {
                         >
                             LAST COMPLETED
                         </div>
-                        
+
                         {/* Date */}
                         <div
                             className="dark:text-white text-black"
@@ -589,7 +588,7 @@ export default function ItemDetailPage() {
                         >
                             {formatFooterDate(lastLog.date)}
                         </div>
-                        
+
                         {/* Relative time */}
                         <div
                             className="dark:text-[rgba(255,255,255,0.6)] text-[rgba(0,0,0,0.6)]"
@@ -667,7 +666,7 @@ export default function ItemDetailPage() {
                                                 <path d="M12 4v16m8-8H4" />
                                             </svg>
                                         )}
-                                        
+
                                         {/* Label and Preview */}
                                         <div className="flex-1 min-w-0 text-left">
                                             {hasText ? (
@@ -707,7 +706,7 @@ export default function ItemDetailPage() {
                                             )}
                                         </div>
                                     </div>
-                                    
+
                                     {/* Chevron */}
                                     <ChevronRight
                                         size={18}
@@ -764,7 +763,7 @@ export default function ItemDetailPage() {
                                                 <path d="M12 4v16m8-8H4" />
                                             </svg>
                                         )}
-                                        
+
                                         {/* Label */}
                                         <div
                                             style={{
@@ -776,7 +775,7 @@ export default function ItemDetailPage() {
                                             {hasAttachments ? 'Photos & Files' : 'Add Photos & Files'}
                                         </div>
                                     </div>
-                                    
+
                                     {/* Count Badge and Chevron */}
                                     <div className="flex items-center gap-2 flex-shrink-0 ml-3">
                                         {hasAttachments && (
@@ -825,16 +824,16 @@ export default function ItemDetailPage() {
                     onClick={handleDone}
                     className={`fixed z-10 flex items-center justify-center transition-all cursor-pointer ${fabBouncing ? 'animate-fab-success' : ''}`}
                     style={{
-                        bottom: '24px',
-                        right: '24px',
+                        bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
+                        right: '32px',
                         width: '56px',
                         height: '56px',
                         borderRadius: '50%',
                         background: daysAgo === 0 && lastLog ? 'var(--bg-tertiary)' : 'var(--accent-green)',
-                        boxShadow: daysAgo === 0 && lastLog 
-                            ? '0 4px 12px var(--shadow)' 
+                        boxShadow: daysAgo === 0 && lastLog
+                            ? '0 4px 12px var(--shadow)'
                             : '0 4px 12px rgba(48, 209, 88, 0.4)',
-                        zIndex: 10
+                        zIndex: 999
                     }}
                     onMouseEnter={(e) => {
                         // Don't apply hover transform during animation
@@ -868,8 +867,8 @@ export default function ItemDetailPage() {
                     }}
                 >
                     {daysAgo === 0 && lastLog ? (
-                        <RotateCcw 
-                            size={28} 
+                        <RotateCcw
+                            size={28}
                             className="text-black dark:text-white"
                         />
                     ) : (
