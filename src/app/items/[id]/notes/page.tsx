@@ -11,7 +11,7 @@ export default function NotesEditorPage() {
     const { id } = useParams<{ id: string }>();
     const router = useRouter();
     const { items, reloadItems } = useDataContext();
-    
+
     const [noteText, setNoteText] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -59,7 +59,7 @@ export default function NotesEditorPage() {
 
     const saveNote = async () => {
         if (!item || isSaving) return;
-        
+
         // Only save if there are changes
         if (noteText === initialTextRef.current) {
             return;
@@ -137,7 +137,7 @@ export default function NotesEditorPage() {
                 >
                     Notes
                 </h1>
-                <div style={{ marginRight: '20px' }}>
+                <div>
                     <VoiceNoteButton
                         onTranscribed={handleTranscribed}
                         onError={handleVoiceError}

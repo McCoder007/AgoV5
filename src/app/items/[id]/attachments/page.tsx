@@ -35,7 +35,7 @@ export default function AttachmentsManagerPage() {
     const { id } = useParams<{ id: string }>();
     const router = useRouter();
     const { items, reloadItems } = useDataContext();
-    
+
     const [toastMessage, setToastMessage] = useState<string | null>(null);
     const [previewingFile, setPreviewingFile] = useState<TaskFile | null>(null);
     const photosAndFilesInputRef = useRef<HTMLInputElement>(null);
@@ -80,7 +80,7 @@ export default function AttachmentsManagerPage() {
                 try {
                     // Convert to base64
                     const base64 = await fileToBase64(file);
-                    
+
                     // Compress image (800px max width, 70% quality)
                     const compressed = await compressImage(base64, 800, 0.7);
                     photosToAdd.push(compressed);
@@ -116,7 +116,7 @@ export default function AttachmentsManagerPage() {
                 try {
                     // Convert to base64
                     const base64 = await fileToBase64(file);
-                    
+
                     // Create file object
                     const taskFile: TaskFile = {
                         id: `file_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`,
@@ -221,9 +221,11 @@ export default function AttachmentsManagerPage() {
 
             {/* Navigation Bar */}
             <div
-                className="flex items-center justify-between px-5 bg-white dark:bg-black border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)]"
+                className="flex items-center justify-between px-5 relative bg-white dark:bg-black border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)]"
                 style={{
-                    height: '44px'
+                    minHeight: '44px',
+                    paddingTop: '10px',
+                    paddingBottom: '12px'
                 }}
             >
                 <BackButton onClick={() => router.back()} />
@@ -239,20 +241,7 @@ export default function AttachmentsManagerPage() {
                 >
                     Attachments
                 </h1>
-                <button
-                    onClick={() => router.back()}
-                    className="text-[#007aff]"
-                    style={{
-                        fontSize: '17px',
-                        fontWeight: 400,
-                        background: 'none',
-                        border: 'none',
-                        cursor: 'pointer',
-                        padding: 0
-                    }}
-                >
-                    Done
-                </button>
+                <div style={{ width: '44px' }} /> {/* Empty spacer to maintain center alignment if needed, though absolute positioning handles it */}
             </div>
 
             {/* Content Area */}
@@ -323,7 +312,7 @@ export default function AttachmentsManagerPage() {
 
             {/* Toast */}
             {toastMessage && (
-                <div 
+                <div
                     className="fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl bg-black/80 dark:bg-white/90 text-white dark:text-black text-sm font-medium z-50 animate-fade-in"
                 >
                     {toastMessage}
