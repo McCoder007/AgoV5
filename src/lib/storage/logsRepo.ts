@@ -4,9 +4,14 @@ import { LogEntry } from '../types';
 export const logsRepo = {
     async listByItem(itemId: string): Promise<LogEntry[]> {
         const db = await getDB();
-        // Return sorted by date desc
+        // Return sorted by date desc, then by createdAt desc for same dates
         const logs = await db.getAllFromIndex('logs', 'by-item', itemId);
-        return logs.sort((a, b) => b.date.localeCompare(a.date));
+        return logs.sort((a, b) => {
+            const dateCompare = b.date.localeCompare(a.date);
+            if (dateCompare !== 0) return dateCompare;
+            // Same date, sort by createdAt timestamp (most recent first)
+            return b.createdAt.localeCompare(a.createdAt);
+        });
     },
 
     async add(itemId: string, date: string, note?: string): Promise<LogEntry> {
@@ -58,9 +63,14 @@ export const logsRepo = {
             grouped[log.itemId].push(log);
         }
 
-        // Sort each group by date desc
+        // Sort each group by date desc, then by createdAt desc for same dates
         for (const itemId of Object.keys(grouped)) {
-            grouped[itemId].sort((a, b) => b.date.localeCompare(a.date));
+            grouped[itemId].sort((a, b) => {
+                const dateCompare = b.date.localeCompare(a.date);
+                if (dateCompare !== 0) return dateCompare;
+                // Same date, sort by createdAt timestamp (most recent first)
+                return b.createdAt.localeCompare(a.createdAt);
+            });
         }
 
         return grouped;
