@@ -1,8 +1,9 @@
 'use client';
 
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { X, AlertTriangle } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { CloseButton } from '@/components/CloseButton';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ThreeDotMenu } from '@/components/ThreeDotMenu';
 import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
@@ -254,24 +255,36 @@ export function EditItemSheet({
     >
       <div
         className={clsx(
-          "fixed inset-0 transition-opacity duration-300",
+          "fixed inset-0 transition-opacity",
           isAnimating ? "opacity-100" : "opacity-0"
         )}
-        style={{ backgroundColor: 'rgba(0, 0, 0, 0.4)', backdropFilter: 'blur(4px)' }}
+        style={{
+          backgroundColor: 'var(--backdrop-color)',
+          backdropFilter: 'blur(var(--backdrop-blur))',
+          WebkitBackdropFilter: 'blur(var(--backdrop-blur))',
+          transitionDuration: 'var(--duration-normal)'
+        }}
         onClick={onClose}
       />
 
       <div
         ref={sheetRef}
         className={clsx(
-          "relative w-full max-w-[500px] bg-white dark:bg-[#1e2530] rounded-[24px] flex flex-col transition-all duration-300 ease-out max-h-[90vh] modal-shadow",
+          "relative w-full max-w-[500px] flex flex-col max-h-[90vh] modal-shadow",
+          "bg-white dark:bg-[var(--surface-elevated)]",
           isAnimating ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
         )}
+        style={{
+          borderRadius: 'var(--radius-2xl)',
+          transitionProperty: 'opacity, transform',
+          transitionDuration: 'var(--duration-normal)',
+          transitionTimingFunction: 'var(--easing-default)'
+        }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex items-start justify-between px-8 pt-8 pb-0 shrink-0">
-          <h2 className="text-[28px] font-bold leading-tight text-[#1a1f2e] dark:text-white mb-8" style={{ letterSpacing: '-0.5px' }}>
+        <div className="flex items-start justify-between px-5 pt-5 pb-0 shrink-0">
+          <h2 className="text-[22px] font-bold leading-tight mb-6" style={{ letterSpacing: '-0.3px', color: 'var(--text-primary)' }}>
             Edit Item
           </h2>
           <div className="flex items-center gap-2">
@@ -280,26 +293,20 @@ export function EditItemSheet({
               onToggle={() => setIsMenuOpen(!isMenuOpen)}
               onDelete={handleMenuDelete}
             />
-            <button
-              onClick={onClose}
-              className="w-10 h-10 rounded-xl bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af] flex items-center justify-center transition-all duration-200 hover:bg-[#e5e7eb] dark:hover:bg-[#3a4152] hover:rotate-90"
-              aria-label="Close"
-            >
-              <span className="text-2xl leading-none" style={{ fontSize: '24px' }}>✕</span>
-            </button>
+            <CloseButton onClick={onClose} />
           </div>
         </div>
 
         {/* Scrollable Content */}
         <div
           ref={contentRef}
-          className="flex-1 overflow-y-auto px-8"
+          className="flex-1 overflow-y-auto px-5"
           style={{ scrollbarWidth: 'thin' }}
         >
-          <div className="pb-8">
+          <div className="pb-5">
             {/* Item Name */}
-            <div className="mb-7">
-              <label htmlFor="edit-title" className="block text-[13px] font-semibold uppercase mb-3 text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
+            <div className="mb-5">
+              <label htmlFor="edit-title" className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
                 ITEM NAME
               </label>
               <input
@@ -308,15 +315,20 @@ export function EditItemSheet({
                 id="edit-title"
                 value={title}
                 onChange={e => setTitle(e.target.value)}
-                className="w-full px-5 py-4 text-base rounded-2xl border-none bg-[#f5f7fa] dark:bg-[#2a3142] text-[#1a1f2e] dark:text-white outline-none transition-all duration-200 focus:-translate-y-0.5 focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)] dark:focus:shadow-[0_4px_12px_rgba(59,130,246,0.25),inset_0_2px_4px_rgba(0,0,0,0.2)]"
-                style={{ boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)' }}
+                className="w-full px-4 py-3.5 text-[17px] outline-none transition-all duration-200"
+                style={{
+                  borderRadius: 'var(--radius-md)',
+                  backgroundColor: 'var(--surface-tertiary)',
+                  color: 'var(--text-primary)',
+                  border: '1px solid transparent',
+                }}
                 autoFocus
               />
             </div>
 
             {/* Category Chips */}
-            <div className="mb-7">
-              <label className="block text-[13px] font-semibold uppercase mb-3 text-[#6b7280] dark:text-[#9ca3af]" style={{ letterSpacing: '0.5px' }}>
+            <div className="mb-5">
+              <label className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
                 CATEGORY
               </label>
               <div className="grid grid-cols-3 gap-2.5">
@@ -329,13 +341,14 @@ export function EditItemSheet({
                       type="button"
                       onClick={() => setCategoryId(isSelected ? '' : cat.id)}
                       className={clsx(
-                        "w-full py-3 px-4 rounded-xl text-sm font-semibold text-center border-none cursor-pointer transition-all duration-200 hover:-translate-y-0.5",
-                        isSelected ? "" : "bg-[#f5f7fa] dark:bg-[#2a3142] text-[#6b7280] dark:text-[#9ca3af]"
+                        "w-full py-3 px-4 text-sm font-semibold text-center border-none cursor-pointer transition-all duration-200 hover:-translate-y-0.5",
+                        isSelected ? "" : "text-[#6b7280] dark:text-[#9ca3af]"
                       )}
-                      style={isSelected ? {
-                        backgroundColor: colors.color,
-                        color: '#FFFFFF'
-                      } : {}}
+                      style={{
+                        borderRadius: 'var(--radius-md)',
+                        backgroundColor: isSelected ? colors.color : 'var(--surface-tertiary)',
+                        color: isSelected ? '#FFFFFF' : undefined
+                      }}
                     >
                       <span className="truncate block">{cat.name}</span>
                     </button>
@@ -344,7 +357,8 @@ export function EditItemSheet({
                 <button
                   type="button"
                   onClick={() => setIsPickerOpen(true)}
-                  className="w-full py-3 px-4 rounded-xl text-sm font-semibold text-center bg-transparent border-2 border-dashed border-[#d1d5db] dark:border-[#4b5563] text-[#6b7280] dark:text-[#9ca3af] cursor-pointer transition-all duration-200 hover:-translate-y-0.5"
+                  className="w-full py-3 px-4 text-sm font-semibold text-center bg-transparent border-2 border-dashed border-[#d1d5db] dark:border-[#4b5563] text-[#6b7280] dark:text-[#9ca3af] cursor-pointer transition-all duration-200 hover:-translate-y-0.5"
+                  style={{ borderRadius: 'var(--radius-md)' }}
                 >
                   More...
                 </button>

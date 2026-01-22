@@ -23,7 +23,7 @@ export function BackButton({ onClick, ariaLabel = 'Back', className }: BackButto
       )}
       aria-label={ariaLabel}
     >
-      <ChevronLeft size={20} className="text-white" />
+      <ChevronLeft size={20} className="text-gray-700 dark:text-white" />
     </button>
   );
 }

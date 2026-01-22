@@ -445,16 +445,17 @@ export default function Home() {
         )}
       </div>
 
-      {/* Floating Action Button - iOS blue in light mode, #0A84FF in dark mode */}
+      {/* Floating Action Button - Uses CSS variable for primary color */}
       <button
         onClick={openNewItemSheet}
         className={clsx(
-          "fixed flex items-center justify-center w-14 h-14 rounded-full bg-[#007AFF] dark:bg-[#0A84FF] text-white fab-dark transition-opacity duration-300",
+          "fixed flex items-center justify-center w-14 h-14 rounded-full text-white fab-dark transition-opacity duration-300",
           isNewItemSheetOpen && "opacity-0 pointer-events-none"
         )}
         style={{
           bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
           right: '32px',
+          backgroundColor: 'var(--color-primary)',
           boxShadow: 'var(--fab-shadow)',
           zIndex: 999,
         }}

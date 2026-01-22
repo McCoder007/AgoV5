@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import clsx from 'clsx';
 import { VoiceNoteButton } from '@/components/VoiceNoteButton';
+import { CloseButton } from '@/components/CloseButton';
 
 interface AddNoteModalProps {
     isOpen: boolean;
@@ -106,38 +107,32 @@ export function AddNoteModal({ isOpen, onClose, initialText = '', onSave, onShow
             {/* Backdrop */}
             <div
                 className={clsx(
-                    "fixed inset-0 transition-opacity duration-300",
+                    "fixed inset-0 transition-opacity backdrop-dark",
                     isAnimating ? "opacity-100" : "opacity-0"
                 )}
                 style={{
-                    backgroundColor: 'rgba(0, 0, 0, 0.3)',
-                    backdropFilter: 'blur(8px)',
-                    WebkitBackdropFilter: 'blur(8px)'
+                    backgroundColor: 'var(--backdrop-color)',
+                    backdropFilter: 'blur(var(--backdrop-blur))',
+                    WebkitBackdropFilter: 'blur(var(--backdrop-blur))',
+                    transitionDuration: 'var(--duration-normal)'
                 }}
                 onClick={handleBackdropClick}
             />
-            {/* Dark mode backdrop override via CSS class */}
-            <style jsx>{`
-                @media (prefers-color-scheme: dark) {
-                    .backdrop-dark {
-                        background-color: rgba(0, 0, 0, 0.5) !important;
-                    }
-                }
-                :global(.dark) .backdrop-dark {
-                    background-color: rgba(0, 0, 0, 0.5) !important;
-                }
-            `}</style>
 
             {/* Modal */}
             <div
                 ref={modalRef}
                 className={clsx(
-                    "relative w-full max-h-[85%] bg-white dark:bg-[#2C2C2E] flex flex-col transition-all duration-300 ease-out overflow-hidden",
+                    "relative w-full max-h-[85%] flex flex-col overflow-hidden",
+                    "bg-white dark:bg-[var(--surface-secondary)]",
                     isAnimating ? "translate-y-0" : "translate-y-full"
                 )}
                 style={{
-                    borderRadius: '24px 24px 0 0',
-                    padding: '20px'
+                    borderRadius: 'var(--radius-2xl) var(--radius-2xl) 0 0',
+                    padding: '20px',
+                    transitionProperty: 'transform',
+                    transitionDuration: 'var(--duration-sheet)',
+                    transitionTimingFunction: 'var(--easing-sheet)'
                 }}
                 onClick={(e) => e.stopPropagation()}
             >
@@ -155,39 +150,12 @@ export function AddNoteModal({ isOpen, onClose, initialText = '', onSave, onShow
                 {/* Header */}
                 <div className="flex items-center justify-between mb-6">
                     <h2
-                        className="text-black dark:text-white"
-                        style={{
-                            fontSize: '22px',
-                            fontWeight: 700
-                        }}
+                        className="text-[22px] font-bold"
+                        style={{ color: 'var(--text-primary)' }}
                     >
                         Add Note
                     </h2>
-                    <button
-                        onClick={onClose}
-                        className="flex items-center justify-center bg-[rgba(0,0,0,0.05)] dark:bg-[rgba(255,255,255,0.1)] hover:opacity-80 transition-opacity"
-                        style={{
-                            width: '32px',
-                            height: '32px',
-                            borderRadius: '50%'
-                        }}
-                        aria-label="Close"
-                    >
-                        <svg
-                            width="16"
-                            height="16"
-                            viewBox="0 0 24 24"
-                            fill="none"
-                            stroke="currentColor"
-                            strokeWidth="2"
-                            strokeLinecap="round"
-                            strokeLinejoin="round"
-                            className="text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.8)]"
-                        >
-                            <line x1="18" y1="6" x2="6" y2="18" />
-                            <line x1="6" y1="6" x2="18" y2="18" />
-                        </svg>
-                    </button>
+                    <CloseButton onClick={onClose} size="sm" />
                 </div>
 
                 {/* Form Content */}
@@ -196,12 +164,10 @@ export function AddNoteModal({ isOpen, onClose, initialText = '', onSave, onShow
                     <div className="flex items-center justify-between" style={{ marginBottom: '8px' }}>
                         <label
                             htmlFor="note-textarea"
-                            className="block text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
+                            className="block text-[13px] font-medium uppercase"
                             style={{
-                                fontSize: '13px',
-                                fontWeight: 500,
-                                textTransform: 'uppercase',
-                                letterSpacing: '0.5px'
+                                letterSpacing: '0.5px',
+                                color: 'var(--text-label)'
                             }}
                         >
                             Note
