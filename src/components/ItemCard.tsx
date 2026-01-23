@@ -5,7 +5,7 @@ import { Item, Category } from '@/lib/types';
 import { useDataContext } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, ItemColor } from '@/lib/dateUtils';
-import { getCategoryColors } from '@/lib/colorUtils';
+import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
 import { Icon } from '@iconify/react';
 import Link from 'next/link';
@@ -52,54 +52,37 @@ const categoryColorsE = {
 } as const;
 
 /**
- * Get squircle background color classes for a category
+ * Get squircle background color style for a category (supports custom colors)
  */
-function getSquircleBackground(category: Category | undefined): string {
-    if (!category) return 'bg-gray-200 dark:bg-gray-500/20';
-
-    const categoryId = category.id.toLowerCase();
-    const categoryName = category.name.toLowerCase();
-    const styles = CATEGORY_STYLES[categoryId] || CATEGORY_STYLES[categoryName];
-
-    if (styles) {
-        return `${styles.light.bg} ${styles.dark.bg}`;
+function getSquircleBackgroundStyle(category: Category | undefined, isDarkMode: boolean): { backgroundColor: string } {
+    if (!category) {
+        return { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' };
     }
 
-    return 'bg-gray-200 dark:bg-gray-500/20';
+    return getSquircleBackground(category.name, category.color, isDarkMode);
 }
 
 /**
- * Get icon color classes for a category
+ * Get icon color style for a category (supports custom colors)
  */
-function getIconColor(category: Category | undefined): string {
-    if (!category) return 'text-gray-600 dark:text-gray-500';
-
-    const categoryId = category.id.toLowerCase();
-    const categoryName = category.name.toLowerCase();
-    const styles = CATEGORY_STYLES[categoryId] || CATEGORY_STYLES[categoryName];
-
-    if (styles) {
-        return `${styles.light.icon} ${styles.dark.icon}`;
+function getIconColorStyle(category: Category | undefined, isDarkMode: boolean): { color: string } {
+    if (!category) {
+        return { color: isDarkMode ? '#9CA3AF' : '#4B5563' };
     }
 
-    return 'text-gray-600 dark:text-gray-500';
+    return getSquircleIconColor(category.name, category.color, isDarkMode);
 }
 
 /**
- * Get category text color classes
+ * Get category text color - returns inline style object for custom color support
  */
-function getCategoryTextColor(category: Category | undefined): string {
-    if (!category) return 'text-gray-700 dark:text-gray-400';
-
-    const categoryId = category.id.toLowerCase();
-    const categoryName = category.name.toLowerCase();
-    const styles = CATEGORY_STYLES[categoryId] || CATEGORY_STYLES[categoryName];
-
-    if (styles) {
-        return `${styles.light.text} ${styles.dark.text}`;
+function getCategoryTextColorStyle(category: Category | undefined, isDarkMode: boolean): { color: string } {
+    if (!category) {
+        return { color: isDarkMode ? '#9CA3AF' : '#374151' };
     }
 
-    return 'text-gray-700 dark:text-gray-400';
+    const colors = getCategoryColors(category.name, category.color, isDarkMode);
+    return { color: colors.color };
 }
 
 /**
@@ -398,8 +381,16 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         <div className="flex items-center gap-3">
             {/* Squircle Icon Container */}
             <div className="flex-shrink-0">
-                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
-                    <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
+                <div
+                    className="w-12 h-12 rounded-lg flex items-center justify-center"
+                    style={getSquircleBackgroundStyle(category, isDarkMode)}
+                >
+                    <Icon
+                        icon={displayIcon}
+                        className="text-2xl"
+                        style={getIconColorStyle(category, isDarkMode)}
+                        aria-hidden="true"
+                    />
                 </div>
             </div>
 
@@ -422,7 +413,8 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
 
                     {/* Category Tag - colored text only, like compact */}
                     <span
-                        className={`inline-block text-[11px] font-bold uppercase tracking-[0.6px] ${getCategoryTextColor(category)}`}
+                        className="inline-block text-[11px] font-bold uppercase tracking-[0.6px]"
+                        style={getCategoryTextColorStyle(category, isDarkMode)}
                     >
                         {categoryName}
                     </span>
@@ -471,8 +463,16 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             <div className="flex items-start gap-3">
                 {/* Icon Container */}
                 <div className="flex-shrink-0">
-                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
-                        <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
+                    <div
+                        className="w-12 h-12 rounded-lg flex items-center justify-center"
+                        style={getSquircleBackgroundStyle(category, isDarkMode)}
+                    >
+                        <Icon
+                            icon={displayIcon}
+                            className="text-2xl"
+                            style={getIconColorStyle(category, isDarkMode)}
+                            aria-hidden="true"
+                        />
                     </div>
                 </div>
 
@@ -491,7 +491,10 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                     {/* Row 2: Category+Recurrence (left) + Date+Dot (right) - fixed height for consistency */}
                     <div className="flex items-center justify-between gap-2 mt-1 h-4">
                         <div className="flex items-center gap-1.5 min-w-0">
-                            <span className={`text-xs font-medium tracking-wide uppercase leading-4 ${getCategoryTextColor(category)}`}>
+                            <span
+                                className="text-xs font-medium tracking-wide uppercase leading-4"
+                                style={getCategoryTextColorStyle(category, isDarkMode)}
+                            >
                                 {categoryName}
                             </span>
                             {hasReminder && (
@@ -519,8 +522,16 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         <div className="flex items-start gap-3">
             {/* Icon Container */}
             <div className="flex-shrink-0">
-                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
-                    <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
+                <div
+                    className="w-12 h-12 rounded-lg flex items-center justify-center"
+                    style={getSquircleBackgroundStyle(category, isDarkMode)}
+                >
+                    <Icon
+                        icon={displayIcon}
+                        className="text-2xl"
+                        style={getIconColorStyle(category, isDarkMode)}
+                        aria-hidden="true"
+                    />
                 </div>
             </div>
 
@@ -539,7 +550,10 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                 {/* Row 2: Category+Recurrence (left) + Due Date (right) - fixed height for consistency */}
                 <div className="flex items-center justify-between gap-2 mt-1 h-4">
                     <div className="flex items-center gap-1.5 min-w-0">
-                        <span className={`text-xs font-medium tracking-wide uppercase leading-4 ${getCategoryTextColor(category)}`}>
+                        <span
+                            className="text-xs font-medium tracking-wide uppercase leading-4"
+                            style={getCategoryTextColorStyle(category, isDarkMode)}
+                        >
                             {categoryName}
                         </span>
                         {hasReminder && (
@@ -563,8 +577,16 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         <div className="flex items-center gap-3">
             {/* Squircle Icon Container */}
             <div className="flex-shrink-0">
-                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
-                    <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
+                <div
+                    className="w-12 h-12 rounded-lg flex items-center justify-center"
+                    style={getSquircleBackgroundStyle(category, isDarkMode)}
+                >
+                    <Icon
+                        icon={displayIcon}
+                        className="text-2xl"
+                        style={getIconColorStyle(category, isDarkMode)}
+                        aria-hidden="true"
+                    />
                 </div>
             </div>
 
@@ -588,7 +610,8 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                     <div className="flex items-center gap-1.5 min-w-0 pr-1">
                         {/* Category Label */}
                         <span
-                            className={`inline-block text-[10px] font-bold uppercase tracking-[0.6px] flex-shrink-0 ${getCategoryTextColor(category)}`}
+                            className="inline-block text-[10px] font-bold uppercase tracking-[0.6px] flex-shrink-0"
+                            style={getCategoryTextColorStyle(category, isDarkMode)}
                         >
                             {categoryName}
                         </span>

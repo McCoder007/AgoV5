@@ -1,6 +1,7 @@
 'use client';
 
 import { getCategoryColors } from '@/lib/colorUtils';
+import { useEffect, useState } from 'react';
 
 interface CategoryPillProps {
   categoryName: string;
@@ -9,17 +10,28 @@ interface CategoryPillProps {
 }
 
 /**
- * Shared CategoryPill component with consistent sizing and colors.
+ * Shared CategoryPill component - now displays as uppercase bold colored text only (no background).
  * Uses custom color if provided, otherwise falls back to semantic colors.
- * Uses exact specifications (reduced by 25%):
  * - Font: 9.75px, weight 600, letter-spacing 0.225px, uppercase
- * - Padding: 4.5px vertical, 10.5px horizontal
- * - Border radius: 4.5px
  * - Display: inline-block, white-space: nowrap
  */
 export function CategoryPill({ categoryName, customColor, className = '' }: CategoryPillProps) {
-  const lightColors = getCategoryColors(categoryName, customColor, false);
-  const darkColors = getCategoryColors(categoryName, customColor, true);
+  const [isDarkMode, setIsDarkMode] = useState(false);
+
+  useEffect(() => {
+    const checkDarkMode = () => {
+      setIsDarkMode(document.documentElement.classList.contains('dark'));
+    };
+    checkDarkMode();
+    const observer = new MutationObserver(checkDarkMode);
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class'],
+    });
+    return () => observer.disconnect();
+  }, []);
+
+  const colors = getCategoryColors(categoryName, customColor, isDarkMode);
 
   return (
     <span
@@ -29,29 +41,9 @@ export function CategoryPill({ categoryName, customColor, className = '' }: Cate
         fontWeight: 600,
         letterSpacing: '0.225px',
         textTransform: 'uppercase',
-        padding: '4.5px 10.5px',
-        borderRadius: '4.5px',
-        backgroundColor: 'var(--pill-bg)',
-        color: 'var(--pill-text)',
-        border: '1px solid var(--pill-border)',
-        // @ts-ignore
-        '--pill-bg': lightColors.backgroundColor,
-        '--pill-text': lightColors.color,
-        '--pill-border': 'transparent',
+        color: colors.color,
       }}
     >
-      <style jsx>{`
-        span {
-          background-color: var(--pill-bg);
-          color: var(--pill-text);
-          border-color: var(--pill-border);
-        }
-        :global(.dark) span {
-          --pill-bg: ${darkColors.backgroundColor} !important;
-          --pill-text: ${darkColors.color} !important;
-          --pill-border: ${darkColors.color}20 !important;
-        }
-      `}</style>
       {categoryName}
     </span>
   );

@@ -921,3 +921,21 @@ h3.section-title {
 .animate-glow {
   animation: category-matched 600ms ease-in-out;
 }
+
+/* ========================================
+   Color Picker Scroll Container
+   ======================================== */
+
+.color-picker-scroll {
+  scroll-snap-type: x mandatory;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.color-picker-scroll::-webkit-scrollbar {
+  display: none; /* Chrome, Safari, Opera */
+}
+
+.color-picker-swatch {
+  scroll-snap-align: center;
+}

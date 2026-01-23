@@ -9,6 +9,8 @@ import { ExpandableSection } from '@/components/ExpandableSection';
 import { VoiceNoteButton } from '@/components/VoiceNoteButton';
 import { PhotosGrid, FilesList } from '@/components/attachments';
 import { CategoryIconSelector } from '@/components/CategoryIconSelector';
+import { IconRenderer } from '@/components/IconRenderer';
+import { getSquircleBackground, getSquircleIconColor, getCategoryColors } from '@/lib/colorUtils';
 import { IconPickerModal } from '@/components/IconPickerModal';
 import { CategorySelectModal } from '@/components/CategorySelectModal';
 import { useSmartCategory } from '@/hooks/useSmartCategory';
@@ -18,7 +20,6 @@ import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
 import { useCategories } from '@/hooks/useData';
 import { format, parse, isValid, isFuture } from 'date-fns';
 import { LogEntry, IntervalUnit, NotifyTiming, TaskFile } from '@/lib/types';
-import { getCategoryColors } from '@/lib/colorUtils';
 import { calculateNextDue } from '@/lib/dateUtils';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import clsx from 'clsx';
@@ -74,6 +75,7 @@ export function NewItemSheet({
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [selectedIcon, setSelectedIcon] = useState<string>('ph:list-bullets-fill');
+  const [hasCustomIcon, setHasCustomIcon] = useState(false);
   const [lastDoneInput, setLastDoneInput] = useState('');
   const [lastDoneError, setLastDoneError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -222,6 +224,7 @@ export function NewItemSheet({
       setPendingFiles([]);
       setErrorMessage(null);
       setSelectedIcon('ph:list-bullets-fill');
+      setHasCustomIcon(false);
       animationTimer = setTimeout(() => {
         setIsAnimating(true);
       }, 10);
@@ -243,13 +246,17 @@ export function NewItemSheet({
   useEffect(() => {
     if (smartCategory.selectedCategory) {
       setCategoryId(smartCategory.selectedCategory.id);
-      setSelectedIcon(smartCategory.selectedIcon);
+      // Only auto-update icon if user hasn't manually selected one
+      if (!hasCustomIcon) {
+        setSelectedIcon(smartCategory.selectedIcon);
+      }
     } else if (!title.trim()) {
       // Reset when title is cleared
       setCategoryId('');
       setSelectedIcon('ph:list-bullets-fill');
+      setHasCustomIcon(false);
     }
-  }, [smartCategory.selectedCategory, smartCategory.selectedIcon, title]);
+  }, [smartCategory.selectedCategory, smartCategory.selectedIcon, title, hasCustomIcon]);
 
   // Save draft
   useEffect(() => {
@@ -582,30 +589,70 @@ export function NewItemSheet({
           style={{ scrollbarWidth: 'thin' }}
         >
           <form onSubmit={handleSubmit} className="pb-5">
-            {/* Item Name */}
+            {/* Row 1: Identity (Icon Trigger + Text Input) */}
             <div className="mb-5">
               <label htmlFor="title" className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
                 ITEM NAME
               </label>
-              <input
-                ref={inputRef}
-                type="text"
-                id="title"
-                value={title}
-                onChange={e => setTitle(e.target.value)}
-                placeholder="e.g. Water Plants, Oil Change, Dentist..."
-                className="w-full px-4 py-3.5 text-[17px] outline-none transition-all duration-200"
-                style={{
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'var(--surface-tertiary)',
-                  color: 'var(--text-primary)',
-                  border: '1px solid transparent',
-                }}
-                autoFocus
-              />
+              <div className="flex items-center gap-3">
+                {/* Icon Trigger */}
+                <button
+                  type="button"
+                  onClick={() => setIsIconPickerOpen(true)}
+                  className="flex-shrink-0 relative"
+                  aria-label="Change icon"
+                >
+                  <div
+                    className="w-12 h-12 rounded-lg flex items-center justify-center transition-all hover:scale-105"
+                    style={(() => {
+                      const selectedCategory = categories.find(c => c.id === categoryId);
+                      if (selectedCategory) {
+                        return getSquircleBackground(selectedCategory.name, selectedCategory.color, isDarkMode);
+                      }
+                      return { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' };
+                    })()}
+                  >
+                    <IconRenderer
+                      icon={selectedIcon}
+                      className="text-2xl"
+                      style={(() => {
+                        const selectedCategory = categories.find(c => c.id === categoryId);
+                        if (selectedCategory) {
+                          return getSquircleIconColor(selectedCategory.name, selectedCategory.color, isDarkMode);
+                        }
+                        return { color: isDarkMode ? '#9CA3AF' : '#4B5563' };
+                      })()}
+                    />
+                  </div>
+                  {/* Pencil badge indicator */}
+                  <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#007aff] flex items-center justify-center border-2 border-white dark:border-[#1c1c1e]">
+                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
+                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
+                    </svg>
+                  </div>
+                </button>
+                {/* Text Input */}
+                <input
+                  ref={inputRef}
+                  type="text"
+                  id="title"
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  placeholder="e.g. Water Plants, Oil Change, Dentist..."
+                  className="flex-1 px-4 py-3.5 text-[17px] outline-none transition-all duration-200"
+                  style={{
+                    borderRadius: 'var(--radius-md)',
+                    backgroundColor: 'var(--surface-tertiary)',
+                    color: 'var(--text-primary)',
+                    border: '1px solid transparent',
+                  }}
+                  autoFocus
+                />
+              </div>
             </div>
 
-            {/* Category & Icon Row */}
+            {/* Row 2: Category Selector */}
             <div className="mb-5">
               <label className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
                 CATEGORY
@@ -852,7 +899,10 @@ export function NewItemSheet({
           const category = categories.find(c => c.id === id);
           if (category) {
             smartCategory.selectCategory(category);
-            setSelectedIcon(category.icon || 'ph:list-bullets-fill');
+            // Auto-update icon only if user hasn't manually selected one
+            if (!hasCustomIcon) {
+              setSelectedIcon(category.icon || 'ph:list-bullets-fill');
+            }
           }
         }}
         onCategoryCreated={async (newId) => {
@@ -876,6 +926,7 @@ export function NewItemSheet({
         selectedIcon={selectedIcon}
         onSelect={(icon) => {
           setSelectedIcon(icon);
+          setHasCustomIcon(true);
           smartCategory.selectIcon(icon);
         }}
       />
@@ -888,7 +939,10 @@ export function NewItemSheet({
         selectedCategoryId={categoryId}
         onSelect={(category) => {
           setCategoryId(category.id);
-          setSelectedIcon(category.icon || 'ph:list-bullets-fill');
+          // Auto-update icon only if user hasn't manually selected one
+          if (!hasCustomIcon) {
+            setSelectedIcon(category.icon || 'ph:list-bullets-fill');
+          }
           smartCategory.selectCategory(category);
           if (category.id) {
             recentCategoriesRepo.trackUsage(category.id);

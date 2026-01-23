@@ -2,12 +2,16 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { createPortal } from 'react-dom';
-import { Plus, Trash2, Edit2, X, Check, Palette } from 'lucide-react';
+import { Plus, X, ChevronRight, Trash2 } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import clsx from 'clsx';
 import { Category, DEFAULT_CATEGORY_COLORS } from '@/lib/types';
-import { getCategoryColors, findColorVariant } from '@/lib/colorUtils';
+import { getCategoryColors, findColorVariant, getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
 import { categoriesRepo } from '@/lib/storage/categoriesRepo';
+import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { BackButton } from '@/components/BackButton';
+import { IconRenderer } from '@/components/IconRenderer';
+import { IconPickerModal } from '@/components/IconPickerModal';
 
 interface CategoryManagementSheetProps {
     isOpen: boolean;
@@ -17,6 +21,8 @@ interface CategoryManagementSheetProps {
     items: { categoryId: string }[];
 }
 
+type ViewMode = 'list' | 'edit';
+
 export function CategoryManagementSheet({
     isOpen,
     onClose,
@@ -24,14 +30,17 @@ export function CategoryManagementSheet({
     onCategoryChange,
     items,
 }: CategoryManagementSheetProps) {
-    const [editingId, setEditingId] = useState<string | null>(null);
-    const [editName, setEditName] = useState('');
+    const [viewMode, setViewMode] = useState<ViewMode>('list');
+    const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
     const [isAdding, setIsAdding] = useState(false);
     const [newCatName, setNewCatName] = useState('');
     const [isDarkMode, setIsDarkMode] = useState(false);
-    const [editingColorId, setEditingColorId] = useState<string | null>(null);
-    const [pickerPosition, setPickerPosition] = useState<Record<string, { top: number; left: number; placement: 'top' | 'bottom' }>>({});
-    const colorPickerRefs = useRef<Record<string, HTMLButtonElement | null>>({});
+    const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
+    
+    // Edit state
+    const [editName, setEditName] = useState('');
+    const [editColor, setEditColor] = useState<string>('');
+    const [editIcon, setEditIcon] = useState<string>('');
 
     const [isEntering, setIsEntering] = useState(false);
     const [shouldRender, setShouldRender] = useState(false);
@@ -68,9 +77,24 @@ export function CategoryManagementSheet({
             setIsEntering(false);
             setTimeout(() => {
                 setShouldRender(false);
+                setViewMode('list');
+                setEditingCategoryId(null);
+                setIsAdding(false);
             }, 350);
         }
     }, [isOpen, shouldRender]);
+
+    // Reset edit state when entering edit mode
+    useEffect(() => {
+        if (viewMode === 'edit' && editingCategoryId) {
+            const category = categories.find(c => c.id === editingCategoryId);
+            if (category) {
+                setEditName(category.name);
+                setEditColor(category.color || '');
+                setEditIcon(category.icon || 'ph:list-bullets-fill');
+            }
+        }
+    }, [viewMode, editingCategoryId, categories]);
 
     // Keyboard navigation
     useEffect(() => {
@@ -78,13 +102,18 @@ export function CategoryManagementSheet({
 
         const handleKeyDown = (e: KeyboardEvent) => {
             if (e.key === 'Escape') {
-                onClose();
+                if (viewMode === 'edit') {
+                    setViewMode('list');
+                    setEditingCategoryId(null);
+                } else {
+                    onClose();
+                }
             }
         };
 
         document.addEventListener('keydown', handleKeyDown);
         return () => document.removeEventListener('keydown', handleKeyDown);
-    }, [isOpen, shouldRender, onClose]);
+    }, [isOpen, shouldRender, onClose, viewMode]);
 
     // Swipe-to-close gesture
     const handleTouchStart = useCallback((e: React.TouchEvent) => {
@@ -113,88 +142,16 @@ export function CategoryManagementSheet({
         const velocity = Math.abs(deltaY) / 200;
 
         if (deltaY > 100 || velocity > 0.5) {
-            onClose();
+            if (viewMode === 'edit') {
+                setViewMode('list');
+                setEditingCategoryId(null);
+            } else {
+                onClose();
+            }
         } else if (sheetRef.current) {
             sheetRef.current.style.transform = '';
         }
-    }, [onClose]);
-
-    // Calculate picker position when it opens
-    useEffect(() => {
-        if (editingColorId === null) return;
-
-        const button = colorPickerRefs.current[editingColorId];
-        if (!button) return;
-
-        const calculatePosition = () => {
-            const rect = button.getBoundingClientRect();
-            const viewportHeight = window.innerHeight;
-            const viewportWidth = window.innerWidth;
-            const spaceBelow = viewportHeight - rect.bottom;
-            const spaceAbove = rect.top;
-            const pickerHeight = 180;
-            const pickerWidth = 180;
-            const gap = 8;
-
-            const placement: 'top' | 'bottom' = spaceBelow < pickerHeight && spaceAbove > pickerHeight ? 'top' : 'bottom';
-
-            let top: number;
-            if (placement === 'top') {
-                top = rect.top - pickerHeight - gap;
-            } else {
-                top = rect.bottom + gap;
-            }
-
-            let left = rect.left;
-            const rightEdge = left + pickerWidth;
-            if (rightEdge > viewportWidth) {
-                left = viewportWidth - pickerWidth - 16;
-            }
-            if (left < 16) {
-                left = 16;
-            }
-
-            setPickerPosition(prev => ({
-                ...prev,
-                [editingColorId]: { top, left, placement }
-            }));
-        };
-
-        const timeoutId = setTimeout(calculatePosition, 0);
-        const scrollContainer = button.closest('.overflow-y-auto');
-        const handleScroll = () => calculatePosition();
-        const handleResize = () => calculatePosition();
-
-        if (scrollContainer) {
-            scrollContainer.addEventListener('scroll', handleScroll, true);
-        }
-        window.addEventListener('scroll', handleScroll, true);
-        window.addEventListener('resize', handleResize);
-
-        return () => {
-            clearTimeout(timeoutId);
-            if (scrollContainer) {
-                scrollContainer.removeEventListener('scroll', handleScroll, true);
-            }
-            window.removeEventListener('scroll', handleScroll, true);
-            window.removeEventListener('resize', handleResize);
-        };
-    }, [editingColorId]);
-
-    // Close color picker when clicking outside
-    useEffect(() => {
-        if (editingColorId === null) return;
-
-        const handleClickOutside = (event: MouseEvent) => {
-            const target = event.target as HTMLElement;
-            if (!target.closest('[data-color-picker]')) {
-                setEditingColorId(null);
-            }
-        };
-
-        document.addEventListener('mousedown', handleClickOutside);
-        return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [editingColorId]);
+    }, [onClose, viewMode]);
 
     const handleDeleteCategory = async (id: string) => {
         const itemsInCat = items.filter(i => i.categoryId === id);
@@ -213,23 +170,45 @@ export function CategoryManagementSheet({
             if (!confirm('Delete this category?')) return;
             await categoriesRepo.delete(id);
         }
+        setViewMode('list');
+        setEditingCategoryId(null);
         onCategoryChange();
     };
 
-    const startEdit = (cat: Category) => {
-        setEditingId(cat.id);
-        setEditName(cat.name);
+    const handleRowClick = (cat: Category) => {
+        setEditingCategoryId(cat.id);
+        setViewMode('edit');
     };
 
-    const saveEdit = async (id: string) => {
-        if (editName.trim()) {
-            await categoriesRepo.update(id, { name: editName.trim() });
-            setEditingId(null);
-            onCategoryChange();
+    const handleSaveCategory = async () => {
+        if (!editingCategoryId || !editName.trim()) return;
+
+        const oldCategory = categories.find(c => c.id === editingCategoryId);
+        const iconChanged = oldCategory?.icon !== editIcon;
+
+        // Update category
+        await categoriesRepo.update(editingCategoryId, {
+            name: editName.trim(),
+            color: editColor || undefined,
+            icon: editIcon !== 'ph:list-bullets-fill' ? editIcon : undefined,
+        });
+
+        // If icon changed, propagate to items without custom icons
+        if (iconChanged && editIcon !== 'ph:list-bullets-fill') {
+            const allItems = await itemsRepo.getAll();
+            const categoryItems = allItems.filter(item => item.categoryId === editingCategoryId && !item.icon);
+            
+            for (const item of categoryItems) {
+                await itemsRepo.update(item.id, { icon: editIcon });
+            }
         }
+
+        setViewMode('list');
+        setEditingCategoryId(null);
+        onCategoryChange();
     };
 
-    const addCategory = async () => {
+    const handleAddCategory = async () => {
         if (newCatName.trim()) {
             await categoriesRepo.create(newCatName.trim());
             setNewCatName('');
@@ -238,13 +217,24 @@ export function CategoryManagementSheet({
         }
     };
 
-    const handleColorChange = async (categoryId: string, color: string) => {
-        await categoriesRepo.update(categoryId, { color });
-        onCategoryChange();
-        setEditingColorId(null);
+    const handleColorSelect = (color: string) => {
+        setEditColor(color);
+    };
+
+    const handleIconSelect = (icon: string) => {
+        setEditIcon(icon);
+        setIsIconPickerOpen(false);
     };
 
     if (!shouldRender) return null;
+
+    const editingCategory = editingCategoryId ? categories.find(c => c.id === editingCategoryId) : null;
+    const previewCategory: Category | null = editingCategory ? {
+        ...editingCategory,
+        name: editName || editingCategory.name,
+        color: editColor || editingCategory.color,
+        icon: editIcon || editingCategory.icon || 'ph:list-bullets-fill',
+    } : null;
 
     const sheetContent = (
         <>
@@ -259,7 +249,14 @@ export function CategoryManagementSheet({
                     transitionDuration: '0.3s',
                     transitionTimingFunction: 'ease',
                 }}
-                onClick={onClose}
+                onClick={() => {
+                    if (viewMode === 'edit') {
+                        setViewMode('list');
+                        setEditingCategoryId(null);
+                    } else {
+                        onClose();
+                    }
+                }}
                 aria-hidden="true"
             />
 
@@ -286,7 +283,7 @@ export function CategoryManagementSheet({
                 }}
                 role="dialog"
                 aria-modal="true"
-                aria-label="Manage categories"
+                aria-label={viewMode === 'edit' ? 'Edit category' : 'Manage categories'}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Sheet Handle */}
@@ -302,187 +299,329 @@ export function CategoryManagementSheet({
                     onTouchEnd={handleTouchEnd}
                 />
 
-                {/* Header */}
-                <div className="flex items-center justify-between mb-6">
-                    <div className="flex items-center gap-3">
-                        <BackButton onClick={onClose} className="-ml-2" />
-                        <h2
-                            className="text-xl font-semibold"
-                            style={{ color: isDarkMode ? '#ffffff' : '#000000' }}
-                        >
-                            Categories
-                        </h2>
-                    </div>
-                    <button
-                        onClick={() => setIsAdding(true)}
-                        className="p-2 rounded-full transition-colors text-[#007aff] hover:bg-blue-50 dark:hover:bg-blue-900/20"
-                        aria-label="Add category"
-                    >
-                        <Plus size={22} />
-                    </button>
-                </div>
-
-                {/* Categories List */}
-                <div
-                    className="rounded-xl overflow-hidden"
-                    style={{ background: isDarkMode ? '#2c2c2e' : '#f2f2f7' }}
-                >
-                    {isAdding && (
-                        <div
-                            className="p-3 flex items-center gap-2 animate-in slide-in-from-top-2"
-                            style={{ borderBottom: `1px solid ${isDarkMode ? '#38383a' : '#e5e5ea'}` }}
-                        >
-                            <input
-                                autoFocus
-                                type="text"
-                                value={newCatName}
-                                onChange={e => setNewCatName(e.target.value)}
-                                placeholder="Category name"
-                                className={clsx(
-                                    "flex-1 bg-transparent border-none rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#007aff]",
-                                    isDarkMode ? 'text-white placeholder:text-gray-500' : 'text-black placeholder:text-gray-400'
-                                )}
-                                onKeyDown={e => e.key === 'Enter' && addCategory()}
-                            />
-                            <button onClick={addCategory} className="text-[#007aff] font-medium px-3 text-sm">Add</button>
-                            <button onClick={() => setIsAdding(false)} className="text-gray-400 px-2">
-                                <X size={18} />
+                {viewMode === 'list' ? (
+                    <>
+                        {/* Header */}
+                        <div className="flex items-center justify-between mb-6">
+                            <div className="flex items-center gap-3">
+                                <BackButton onClick={onClose} className="-ml-2" />
+                                <h2
+                                    className="text-xl font-semibold"
+                                    style={{ color: isDarkMode ? '#ffffff' : '#000000' }}
+                                >
+                                    Categories
+                                </h2>
+                            </div>
+                            <button
+                                onClick={() => setIsAdding(true)}
+                                className="p-2 rounded-full transition-colors text-[#007aff] hover:bg-blue-50 dark:hover:bg-blue-900/20"
+                                aria-label="Add category"
+                            >
+                                <Plus size={22} />
                             </button>
                         </div>
-                    )}
 
-                    {[...categories].sort((a, b) => a.name.localeCompare(b.name)).map((cat, index) => (
+                        {/* Categories List */}
                         <div
-                            key={cat.id}
-                            className="p-3 flex items-center gap-3 group"
-                            style={{
-                                borderTop: index > 0 || isAdding ? `1px solid ${isDarkMode ? '#38383a' : '#e5e5ea'}` : 'none'
-                            }}
+                            className="rounded-xl overflow-hidden"
+                            style={{ background: isDarkMode ? '#2c2c2e' : '#f2f2f7' }}
                         >
-                            {editingId === cat.id ? (
-                                <div className="flex-1 flex items-center gap-2">
+                            {isAdding && (
+                                <div
+                                    className="p-3 flex items-center gap-2 animate-in slide-in-from-top-2"
+                                    style={{ borderBottom: `1px solid ${isDarkMode ? '#38383a' : '#e5e5ea'}` }}
+                                >
+                                    <input
+                                        autoFocus
+                                        type="text"
+                                        value={newCatName}
+                                        onChange={e => setNewCatName(e.target.value)}
+                                        placeholder="Category name"
+                                        className={clsx(
+                                            "flex-1 bg-transparent border-none rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#007aff]",
+                                            isDarkMode ? 'text-white placeholder:text-gray-500' : 'text-black placeholder:text-gray-400'
+                                        )}
+                                        onKeyDown={e => e.key === 'Enter' && handleAddCategory()}
+                                    />
+                                    <button onClick={handleAddCategory} className="text-[#007aff] font-medium px-3 text-sm">Add</button>
+                                    <button onClick={() => setIsAdding(false)} className="text-gray-400 px-2">
+                                        <X size={18} />
+                                    </button>
+                                </div>
+                            )}
+
+                            {[...categories].sort((a, b) => a.name.localeCompare(b.name)).map((cat, index) => {
+                                const categoryColors = getCategoryColors(cat.name, cat.color, isDarkMode);
+                                const squircleBg = getSquircleBackground(cat.name, cat.color, isDarkMode);
+                                const iconColor = getSquircleIconColor(cat.name, cat.color, isDarkMode);
+                                const displayIcon = cat.icon || 'ph:list-bullets-fill';
+
+                                return (
+                                    <button
+                                        key={cat.id}
+                                        onClick={() => handleRowClick(cat)}
+                                        className="w-full p-3 flex items-center gap-3 hover:bg-black/5 dark:hover:bg-white/5 transition-colors text-left"
+                                        style={{
+                                            borderTop: index > 0 || isAdding ? `1px solid ${isDarkMode ? '#38383a' : '#e5e5ea'}` : 'none'
+                                        }}
+                                    >
+                                        {/* Squircle Icon */}
+                                        <div className="flex-shrink-0">
+                                            <div
+                                                className="w-12 h-12 rounded-lg flex items-center justify-center"
+                                                style={squircleBg}
+                                            >
+                                                <IconRenderer
+                                                    icon={displayIcon}
+                                                    className="text-2xl"
+                                                    style={iconColor}
+                                                />
+                                            </div>
+                                        </div>
+
+                                        {/* Category Name */}
+                                        <div className="flex-1 min-w-0">
+                                            <span
+                                                className="font-semibold uppercase"
+                                                style={{
+                                                    color: categoryColors.color,
+                                                    fontSize: '15px',
+                                                    letterSpacing: '0.3px',
+                                                }}
+                                            >
+                                                {cat.name}
+                                            </span>
+                                        </div>
+
+                                        {/* Chevron */}
+                                        <ChevronRight
+                                            size={18}
+                                            className="flex-shrink-0 text-gray-400"
+                                        />
+                                    </button>
+                                );
+                            })}
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        {/* Edit View Header */}
+                        <div className="flex items-center justify-between mb-6">
+                            <div className="flex items-center gap-3">
+                                <button
+                                    onClick={() => {
+                                        setViewMode('list');
+                                        setEditingCategoryId(null);
+                                    }}
+                                    className="p-1 -ml-2"
+                                >
+                                    <ChevronRight size={20} className="rotate-180 text-gray-600 dark:text-gray-400" />
+                                </button>
+                                <h2
+                                    className="text-xl font-semibold"
+                                    style={{ color: isDarkMode ? '#ffffff' : '#000000' }}
+                                >
+                                    Edit Category
+                                </h2>
+                            </div>
+                        </div>
+
+                        {previewCategory && (
+                            <div className="space-y-6">
+                                {/* Section 1: Live Preview */}
+                                <div className="p-4 rounded-xl" style={{ background: isDarkMode ? '#2c2c2e' : '#f2f2f7' }}>
+                                    <div className="text-xs uppercase tracking-wider mb-3 opacity-60" style={{ color: isDarkMode ? '#ffffff' : '#000000' }}>
+                                        Preview
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        {/* Squircle Icon */}
+                                        <div className="flex-shrink-0">
+                                            <div
+                                                className="w-12 h-12 rounded-lg flex items-center justify-center"
+                                                style={getSquircleBackground(previewCategory.name, previewCategory.color, isDarkMode)}
+                                            >
+                                                <IconRenderer
+                                                    icon={previewCategory.icon || 'ph:list-bullets-fill'}
+                                                    className="text-2xl"
+                                                    style={getSquircleIconColor(previewCategory.name, previewCategory.color, isDarkMode)}
+                                                />
+                                            </div>
+                                        </div>
+                                        {/* Title and Category Label */}
+                                        <div className="flex-1 min-w-0">
+                                            <h3 className="text-lg font-semibold mb-1" style={{ color: isDarkMode ? '#ffffff' : '#000000' }}>
+                                                Item Name
+                                            </h3>
+                                            <span
+                                                className="font-semibold uppercase"
+                                                style={{
+                                                    color: getCategoryColors(previewCategory.name, previewCategory.color, isDarkMode).color,
+                                                    fontSize: '11px',
+                                                    letterSpacing: '0.3px',
+                                                }}
+                                            >
+                                                {previewCategory.name}
+                                            </span>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                {/* Section 2: Category Name */}
+                                <div>
+                                    <label className="block text-sm font-medium mb-2" style={{ color: isDarkMode ? '#ffffff' : '#000000' }}>
+                                        Category Name
+                                    </label>
                                     <input
                                         type="text"
                                         value={editName}
                                         onChange={e => setEditName(e.target.value)}
                                         className={clsx(
-                                            "flex-1 bg-transparent border-none rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-[#007aff]",
-                                            isDarkMode ? 'text-white' : 'text-black'
+                                            "w-full bg-transparent border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#007aff]",
+                                            isDarkMode
+                                                ? 'text-white border-gray-600'
+                                                : 'text-black border-gray-300'
                                         )}
-                                        onKeyDown={e => e.key === 'Enter' && saveEdit(cat.id)}
+                                        placeholder="Category name"
                                     />
-                                    <button onClick={() => saveEdit(cat.id)} className="text-green-500 p-2">
-                                        <Check size={16} />
-                                    </button>
-                                    <button onClick={() => setEditingId(null)} className="text-gray-400 p-2">
-                                        <X size={16} />
-                                    </button>
                                 </div>
-                            ) : (
-                                <>
-                                    <div className="flex-1 flex items-center gap-3">
-                                        {/* Color picker */}
-                                        <div className="relative" data-color-picker>
-                                            <button
-                                                ref={(el) => { colorPickerRefs.current[cat.id] = el; }}
-                                                type="button"
-                                                onClick={() => setEditingColorId(editingColorId === cat.id ? null : cat.id)}
-                                                className={clsx(
-                                                    "w-8 h-8 rounded-lg border-2 transition-all flex items-center justify-center",
-                                                    "hover:scale-110 hover:shadow-md",
-                                                    editingColorId === cat.id
-                                                        ? "ring-2 ring-[#007aff] ring-offset-2 border-transparent"
-                                                        : isDarkMode ? "border-gray-600" : "border-gray-300"
-                                                )}
-                                                style={getCategoryColors(cat.name, cat.color, isDarkMode)}
-                                                title="Change color"
-                                            >
-                                                {!cat.color && <Palette size={14} className="text-gray-400" />}
-                                            </button>
-                                            {editingColorId === cat.id && pickerPosition[cat.id] && (
-                                                <div
-                                                    className={clsx(
-                                                        "fixed z-[1100] rounded-2xl border shadow-xl p-3 min-w-[180px]",
-                                                        isDarkMode ? 'bg-gray-800 border-gray-700' : 'bg-white border-gray-200'
-                                                    )}
-                                                    style={{
-                                                        top: `${pickerPosition[cat.id].top}px`,
-                                                        left: `${pickerPosition[cat.id].left}px`,
-                                                    }}
-                                                >
-                                                    <div className="grid grid-cols-4 gap-2">
-                                                        {DEFAULT_CATEGORY_COLORS.map((color) => {
-                                                            const variant = findColorVariant(color);
-                                                            const modeColors = variant ? (isDarkMode ? variant.dark : variant.light) : null;
-                                                            return (
-                                                                <button
-                                                                    key={color}
-                                                                    onClick={() => handleColorChange(cat.id, color)}
-                                                                    className={clsx(
-                                                                        "w-8 h-8 rounded-full border-2 transition-transform active:scale-90 relative overflow-hidden",
-                                                                        cat.color === color ? "border-black dark:border-white scale-110 ring-2 ring-offset-1 ring-[#007aff]" : "border-transparent hover:scale-110"
-                                                                    )}
-                                                                    style={modeColors ? {
-                                                                        backgroundColor: modeColors.bg,
-                                                                    } : { backgroundColor: color }}
-                                                                    title={variant ? `${variant.textColor}` : color}
-                                                                >
-                                                                    {modeColors && (
-                                                                        <div
-                                                                            className="absolute inset-0 flex items-center justify-center"
-                                                                            style={{ color: modeColors.text }}
-                                                                        >
-                                                                            <div
-                                                                                className="w-3 h-3 rounded-full"
-                                                                                style={{ backgroundColor: modeColors.text }}
-                                                                            />
-                                                                        </div>
-                                                                    )}
-                                                                </button>
-                                                            );
-                                                        })}
-                                                        <button
-                                                            onClick={() => handleColorChange(cat.id, '')}
-                                                            className={clsx(
-                                                                "w-8 h-8 rounded-full border-2 transition-transform active:scale-90 flex items-center justify-center",
-                                                                isDarkMode ? 'bg-gray-700' : 'bg-gray-100',
-                                                                !cat.color ? "border-black dark:border-white scale-110" : "border-transparent hover:scale-110"
-                                                            )}
-                                                            title="Reset to semantic color"
-                                                        >
-                                                            <X size={14} className="text-gray-500" />
-                                                        </button>
-                                                    </div>
-                                                </div>
+
+                                {/* Section 3: Defaults */}
+                                <div className="space-y-4">
+                                    {/* Icon Selector */}
+                                    <div>
+                                        <label className="block text-sm font-medium mb-2" style={{ color: isDarkMode ? '#ffffff' : '#000000' }}>
+                                            Default Icon
+                                        </label>
+                                        <button
+                                            type="button"
+                                            onClick={() => setIsIconPickerOpen(true)}
+                                            className={clsx(
+                                                "w-full flex items-center gap-3 p-3 rounded-xl border transition-colors",
+                                                isDarkMode
+                                                    ? 'bg-[#2c2c2e] border-gray-600 hover:bg-[#38383a]'
+                                                    : 'bg-[#f2f2f7] border-gray-300 hover:bg-[#e5e5ea]'
                                             )}
+                                        >
+                                            <div
+                                                className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
+                                                style={getSquircleBackground(previewCategory.name, previewCategory.color, isDarkMode)}
+                                            >
+                                                <IconRenderer
+                                                    icon={editIcon || 'ph:list-bullets-fill'}
+                                                    className="text-2xl"
+                                                    style={getSquircleIconColor(previewCategory.name, previewCategory.color, isDarkMode)}
+                                                />
+                                            </div>
+                                            <div className="flex-1 text-left">
+                                                <div className="text-sm font-medium" style={{ color: isDarkMode ? '#ffffff' : '#000000' }}>
+                                                    {editIcon && editIcon !== 'ph:list-bullets-fill' ? editIcon : 'Select Icon'}
+                                                </div>
+                                            </div>
+                                            <ChevronRight size={18} className="text-gray-400" />
+                                        </button>
+                                    </div>
+
+                                    {/* Color Selector */}
+                                    <div>
+                                        <label className="block text-sm font-medium mb-2" style={{ color: isDarkMode ? '#ffffff' : '#000000' }}>
+                                            Color
+                                        </label>
+                                        <div 
+                                            className="flex gap-2 overflow-x-auto pb-2 color-picker-scroll"
+                                            style={{
+                                                paddingRight: 'calc(50% - 20px)',
+                                            }}
+                                        >
+                                            {DEFAULT_CATEGORY_COLORS.map((color) => {
+                                                const variant = findColorVariant(color);
+                                                const modeColors = variant ? (isDarkMode ? variant.dark : variant.light) : null;
+                                                const isSelected = editColor === color;
+                                                
+                                                // Theme-aware colors for halo effect
+                                                const gapColor = isDarkMode ? '#1c1c1e' : '#ffffff';
+                                                const ringColor = isDarkMode ? '#ffffff' : '#000000';
+
+                                                return (
+                                                    <button
+                                                        key={color}
+                                                        type="button"
+                                                        onClick={() => handleColorSelect(color)}
+                                                        className="w-11 h-11 rounded-full transition-all flex-shrink-0 flex items-center justify-center color-picker-swatch"
+                                                        style={{
+                                                            ...(modeColors ? {
+                                                                backgroundColor: modeColors.bg,
+                                                            } : { backgroundColor: color }),
+                                                            ...(isSelected ? {
+                                                                boxShadow: `0 0 0 3px ${gapColor}, 0 0 0 5px ${ringColor}`,
+                                                                transform: 'scale(0.818)', // 36px visual (40px * 0.9)
+                                                            } : {
+                                                                transform: 'scale(0.909)', // 40px visual (44px * 0.909)
+                                                            })
+                                                        }}
+                                                        title={variant ? `${variant.textColor}` : color}
+                                                    >
+                                                    </button>
+                                                );
+                                            })}
+                                            <button
+                                                type="button"
+                                                onClick={() => handleColorSelect('')}
+                                                className={clsx(
+                                                    "w-11 h-11 rounded-full transition-all flex-shrink-0 flex items-center justify-center color-picker-swatch",
+                                                    isDarkMode ? 'bg-gray-700' : 'bg-gray-200'
+                                                )}
+                                                style={{
+                                                    ...(!editColor ? {
+                                                        boxShadow: `0 0 0 3px ${isDarkMode ? '#1c1c1e' : '#ffffff'}, 0 0 0 5px ${isDarkMode ? '#ffffff' : '#000000'}`,
+                                                        transform: 'scale(0.818)', // 36px visual (40px * 0.9)
+                                                    } : {
+                                                        transform: 'scale(0.909)', // 40px visual (44px * 0.909)
+                                                    })
+                                                }}
+                                                title="Reset to semantic color"
+                                            >
+                                                <X size={16} className="text-gray-500" />
+                                            </button>
                                         </div>
-                                        <span
-                                            className="font-medium"
-                                            style={{ color: isDarkMode ? '#ffffff' : '#000000' }}
-                                        >
-                                            {cat.name}
-                                        </span>
                                     </div>
-                                    <div className="flex items-center gap-1 opacity-100 sm:opacity-0 group-hover:opacity-100 transition-opacity">
-                                        <button
-                                            onClick={() => startEdit(cat)}
-                                            className="p-1.5 text-gray-400 hover:text-[#007aff] transition-colors"
-                                        >
-                                            <Edit2 size={16} />
-                                        </button>
-                                        <button
-                                            onClick={() => handleDeleteCategory(cat.id)}
-                                            className="p-1.5 text-gray-400 hover:text-red-500 transition-colors"
-                                        >
-                                            <Trash2 size={16} />
-                                        </button>
-                                    </div>
-                                </>
-                            )}
-                        </div>
-                    ))}
-                </div>
+                                </div>
+
+                                {/* Section 4: Delete Button */}
+                                <button
+                                    type="button"
+                                    onClick={() => editingCategoryId && handleDeleteCategory(editingCategoryId)}
+                                    className="w-full py-3 px-4 rounded-xl bg-red-600 hover:bg-red-700 text-white font-semibold transition-colors"
+                                >
+                                    Delete Category
+                                </button>
+
+                                {/* Save Button */}
+                                <button
+                                    type="button"
+                                    onClick={handleSaveCategory}
+                                    disabled={!editName.trim()}
+                                    className={clsx(
+                                        "w-full py-3 px-4 rounded-xl font-semibold transition-colors",
+                                        editName.trim()
+                                            ? "bg-[#007aff] hover:bg-[#0051d5] text-white"
+                                            : "bg-gray-300 dark:bg-gray-700 text-gray-500 cursor-not-allowed"
+                                    )}
+                                >
+                                    Save
+                                </button>
+                            </div>
+                        )}
+                    </>
+                )}
             </div>
+
+            {/* Icon Picker Modal */}
+            <IconPickerModal
+                isOpen={isIconPickerOpen}
+                onClose={() => setIsIconPickerOpen(false)}
+                selectedIcon={editIcon || 'ph:list-bullets-fill'}
+                onSelect={handleIconSelect}
+            />
         </>
     );
 

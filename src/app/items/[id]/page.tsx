@@ -37,8 +37,10 @@ import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { itemService } from '@/lib/storage/itemService';
 import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo, daysUntilDue, getItemColor, getTaskStatus, getStatusPillClass } from '@/lib/dateUtils';
 import { LogEntry, TaskFile } from '@/lib/types';
-import { getCategoryColors } from '@/lib/colorUtils';
+import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
+import { IconRenderer } from '@/components/IconRenderer';
+import { CATEGORY_DEFAULT_ICONS } from '@/lib/categoryConstants';
 import Link from 'next/link';
 import { Pencil, ChevronRight, Check } from 'lucide-react';
 import { BackButton } from '@/components/BackButton';
@@ -76,6 +78,13 @@ export default function ItemDetailPage() {
     const item = items.find(i => i.id === id);
     const category = categories.find(c => c.id === item?.categoryId);
     const lastLog = logs[0]; // logs are sorted desc by date
+    
+    // Get display icon: item.icon > category.icon > default
+    const getDefaultCategoryIcon = (cat: typeof category): string => {
+        if (!cat) return 'ph:list-bullets-fill';
+        return CATEGORY_DEFAULT_ICONS[cat.id.toLowerCase()] || CATEGORY_DEFAULT_ICONS[cat.name.toLowerCase()] || 'ph:list-bullets-fill';
+    };
+    const displayIcon = item?.icon || category?.icon || getDefaultCategoryIcon(category);
     const today = getTodayDateString();
     const daysAgo = lastLog ? diffDaysDateOnly(today, lastLog.date) : 0;
 
@@ -453,8 +462,23 @@ export default function ItemDetailPage() {
                         </button>
                     </div>
 
-                    <div className="flex justify-between items-start">
-                        <div className="flex-1 min-w-0 pr-4">
+                    <div className="flex justify-between items-start gap-4">
+                        {/* Large Squircle Icon */}
+                        {item && (
+                            <div className="flex-shrink-0">
+                                <div
+                                    className="w-16 h-16 rounded-lg flex items-center justify-center"
+                                    style={category ? getSquircleBackground(category.name, category.color, document.documentElement.classList.contains('dark')) : { backgroundColor: 'rgba(0, 0, 0, 0.1)' }}
+                                >
+                                    <IconRenderer
+                                        icon={displayIcon}
+                                        className="text-4xl"
+                                        style={category ? getSquircleIconColor(category.name, category.color, document.documentElement.classList.contains('dark')) : { color: '#4B5563' }}
+                                    />
+                                </div>
+                            </div>
+                        )}
+                        <div className="flex-1 min-w-0">
                             <h1 className="text-2xl font-bold leading-tight tracking-[-0.3px] text-black dark:text-white mb-1.5 line-clamp-3">
                                 {item.title}
                             </h1>
@@ -794,7 +818,7 @@ export default function ItemDetailPage() {
                             <p className="text-xs text-text-tertiary mt-1">Record your first entry above</p>
                         </div>
                     ) : (
-                        <HistoryList logs={logs} onLogUpdate={() => reloadLogsForItem(id)} onLogClick={handleLogClick} />
+                        <HistoryList logs={logs} category={category} onLogUpdate={() => reloadLogsForItem(id)} onLogClick={handleLogClick} />
                     )}
                 </section>
 

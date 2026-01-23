@@ -204,13 +204,13 @@ export function IconPickerModal({
     <>
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-black/50 dark:bg-black/60 backdrop-blur-sm z-[200] transition-opacity"
+        className="fixed inset-0 bg-black/50 dark:bg-black/60 backdrop-blur-sm z-[2000] transition-opacity"
         onClick={onClose}
       />
 
       {/* Modal Container */}
       <div
-        className="fixed inset-0 z-[201] flex items-end justify-center"
+        className="fixed inset-0 z-[2001] flex items-end justify-center"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="w-full max-w-2xl h-[70vh] max-h-[600px] bg-white dark:bg-[#1C1C1E] rounded-t-2xl overflow-hidden flex flex-col">

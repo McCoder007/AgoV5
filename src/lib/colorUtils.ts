@@ -500,3 +500,48 @@ export function getCategoryColors(
   return getSemanticCategoryColors(categoryName, isDark);
 }
 
+/**
+ * Get squircle background color with 20% opacity for icon containers
+ * @param categoryName - The category name (for semantic color lookup)
+ * @param customColor - Optional custom color from database (cat.color)
+ * @param isDark - Whether dark mode is active
+ * @returns Inline style object with backgroundColor at 20% opacity
+ */
+export function getSquircleBackground(
+  categoryName: string,
+  customColor: string | undefined,
+  isDark: boolean
+): { backgroundColor: string } {
+  const colors = getCategoryColors(categoryName, customColor, isDark);
+  const rgb = hexToRgb(colors.color);
+  
+  if (rgb) {
+    return {
+      backgroundColor: `rgba(${rgb.r}, ${rgb.g}, ${rgb.b}, 0.2)`
+    };
+  }
+  
+  // Fallback
+  return {
+    backgroundColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)'
+  };
+}
+
+/**
+ * Get icon color at full opacity for squircle icons
+ * @param categoryName - The category name (for semantic color lookup)
+ * @param customColor - Optional custom color from database (cat.color)
+ * @param isDark - Whether dark mode is active
+ * @returns Inline style object with color at full opacity
+ */
+export function getSquircleIconColor(
+  categoryName: string,
+  customColor: string | undefined,
+  isDark: boolean
+): { color: string } {
+  const colors = getCategoryColors(categoryName, customColor, isDark);
+  return {
+    color: colors.color
+  };
+}
+

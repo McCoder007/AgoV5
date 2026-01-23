@@ -1,9 +1,12 @@
-import { LogEntry } from '@/lib/types';
+import { LogEntry, Category } from '@/lib/types';
 import { diffDaysDateOnly, formatInterval, parseDateOnly, getTodayDateString, formatTimeAgo } from '@/lib/dateUtils';
 import { logsRepo } from '@/lib/storage/logsRepo';
+import { getCategoryColors } from '@/lib/colorUtils';
+import { useEffect, useState } from 'react';
 
 interface HistoryListProps {
     logs: LogEntry[];
+    category?: Category | null;
     onLogUpdate: () => void;
     onLogClick?: (log: LogEntry) => void;
 }
@@ -77,8 +80,25 @@ function formatTimeFromISO(isoString: string): string {
     }
 }
 
-export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps) {
+export function HistoryList({ logs, category, onLogUpdate, onLogClick }: HistoryListProps) {
     const today = getTodayDateString();
+    const [isDarkMode, setIsDarkMode] = useState(false);
+
+    useEffect(() => {
+        const checkDarkMode = () => {
+            setIsDarkMode(document.documentElement.classList.contains('dark'));
+        };
+        checkDarkMode();
+        const observer = new MutationObserver(checkDarkMode);
+        observer.observe(document.documentElement, {
+            attributes: true,
+            attributeFilter: ['class'],
+        });
+        return () => observer.disconnect();
+    }, []);
+
+    // Get category color for timeline dots
+    const categoryColor = category ? getCategoryColors(category.name, category.color, isDarkMode).color : '#0A84FF';
 
     // Group logs by date to determine if we need to show time
     const logsByDate = new Map<string, LogEntry[]>();
@@ -110,7 +130,8 @@ export function HistoryList({ logs, onLogUpdate, onLogClick }: HistoryListProps)
                         <div className="relative flex flex-col items-center" style={{ width: 24 }}>
                             {/* Dot */}
                             <div
-                                className="w-2.5 h-2.5 rounded-full bg-[#0A84FF] mt-1.5 shrink-0"
+                                className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
+                                style={{ backgroundColor: categoryColor }}
                             />
                             {/* Connecting Line */}
                             {!isLast && (
