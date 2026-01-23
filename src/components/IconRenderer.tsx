@@ -8,6 +8,7 @@ interface IconRendererProps {
   icon: string;
   className?: string;
   size?: string | number;
+  style?: React.CSSProperties;
   ariaLabel?: string;
   ariaHidden?: boolean;
 }
@@ -22,6 +23,7 @@ export function IconRenderer({
   icon,
   className,
   size,
+  style,
   ariaLabel,
   ariaHidden = true,
 }: IconRendererProps) {
@@ -44,6 +46,7 @@ export function IconRenderer({
         fontSize: size,
         width: size,
         height: size,
+        ...style,
       }}
       aria-label={ariaLabel}
       aria-hidden={ariaHidden}
