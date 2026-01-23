@@ -120,9 +120,10 @@ export const CATEGORY_DEFAULT_ICONS: Record<string, string> = {
 
 // Icon metadata for icon picker
 export interface IconMetadata {
-  name: string; // Phosphor icon name (e.g., 'ph:heart-fill')
+  name: string; // Icon name (e.g., 'ph:heart-fill', 'mdi:home')
   category: string; // Category name for grouping
   tags: string[]; // Keywords for search
+  isBundled?: boolean; // Flag indicating if icon is from a bundled set (default: true for ph icons)
 }
 
 export const ICON_LIST: IconMetadata[] = [

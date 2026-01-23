@@ -3,6 +3,7 @@
 import { Icon } from '@iconify/react';
 import { Category } from '@/lib/types';
 import { CATEGORY_STYLES } from '@/lib/categoryConstants';
+import { IconRenderer } from './IconRenderer';
 import clsx from 'clsx';
 
 interface CategoryIconSelectorProps {
@@ -78,7 +79,7 @@ export function CategoryIconSelector({
           styles.iconBg
         )}
       >
-        <Icon icon={displayIcon} className={clsx('text-2xl', styles.iconColor)} />
+        <IconRenderer icon={displayIcon} className={clsx('text-2xl', styles.iconColor)} />
       </button>
 
       {/* Right Section: Category Button */}

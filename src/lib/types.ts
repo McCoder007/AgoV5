@@ -124,3 +124,16 @@ export const DEFAULT_CATEGORY_COLORS = [
   '#8B5CF6', // Violet (light mode text - unique identifier)
   '#B45309', // Bronze (light mode text - unique identifier)
 ];
+
+// Icon system types
+export interface IconSearchResult {
+  name: string;        // Full name like "mdi:home"
+  iconSet: string;     // Set prefix like "mdi"
+  tags?: string[];
+}
+
+export interface CachedIcon {
+  name: string;
+  data: string;        // SVG data
+  cachedAt: number;    // Timestamp
+}
