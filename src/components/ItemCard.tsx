@@ -1,17 +1,19 @@
 'use client';
 
 import React, { useEffect, useState, useRef, useCallback } from 'react';
-import { Item } from '@/lib/types';
+import { Item, Category } from '@/lib/types';
 import { useDataContext } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, ItemColor } from '@/lib/dateUtils';
 import { getCategoryColors } from '@/lib/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
+import { Icon } from '@iconify/react';
 import Link from 'next/link';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemService } from '@/lib/storage/itemService';
 import { formatDueDate, getFriendlyRelativeTime, getExactDate, formatIntervalLong, formatIntervalShort } from '@/lib/dateUtils';
 import { ListViewType } from './SegmentedControl';
+import { CATEGORY_STYLES, CATEGORY_DEFAULT_ICONS } from '@/lib/categoryConstants';
 
 interface ItemCardProps {
     item: Item;
@@ -48,6 +50,69 @@ const categoryColorsE = {
     personal: { dark: '#ec4899', light: '#db2777' },
     talk: { dark: '#f59e0b', light: '#d97706' }
 } as const;
+
+/**
+ * Get squircle background color classes for a category
+ */
+function getSquircleBackground(category: Category | undefined): string {
+    if (!category) return 'bg-gray-200 dark:bg-gray-500/20';
+
+    const categoryId = category.id.toLowerCase();
+    const categoryName = category.name.toLowerCase();
+    const styles = CATEGORY_STYLES[categoryId] || CATEGORY_STYLES[categoryName];
+
+    if (styles) {
+        return `${styles.light.bg} ${styles.dark.bg}`;
+    }
+
+    return 'bg-gray-200 dark:bg-gray-500/20';
+}
+
+/**
+ * Get icon color classes for a category
+ */
+function getIconColor(category: Category | undefined): string {
+    if (!category) return 'text-gray-600 dark:text-gray-500';
+
+    const categoryId = category.id.toLowerCase();
+    const categoryName = category.name.toLowerCase();
+    const styles = CATEGORY_STYLES[categoryId] || CATEGORY_STYLES[categoryName];
+
+    if (styles) {
+        return `${styles.light.icon} ${styles.dark.icon}`;
+    }
+
+    return 'text-gray-600 dark:text-gray-500';
+}
+
+/**
+ * Get category text color classes
+ */
+function getCategoryTextColor(category: Category | undefined): string {
+    if (!category) return 'text-gray-700 dark:text-gray-400';
+
+    const categoryId = category.id.toLowerCase();
+    const categoryName = category.name.toLowerCase();
+    const styles = CATEGORY_STYLES[categoryId] || CATEGORY_STYLES[categoryName];
+
+    if (styles) {
+        return `${styles.light.text} ${styles.dark.text}`;
+    }
+
+    return 'text-gray-700 dark:text-gray-400';
+}
+
+/**
+ * Get default icon for a category based on ID or name
+ */
+function getDefaultCategoryIcon(category: Category | undefined): string {
+    if (!category) return 'ph:list-bullets-fill';
+
+    const categoryId = category.id.toLowerCase();
+    const categoryName = category.name.toLowerCase();
+
+    return CATEGORY_DEFAULT_ICONS[categoryId] || CATEGORY_DEFAULT_ICONS[categoryName] || 'ph:list-bullets-fill';
+}
 
 export function ItemCard({ item, onDone, density, isHighlighted, listViewType }: ItemCardProps) {
     // Use shared context instead of individual DB queries
@@ -97,6 +162,9 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
 
     const category = categories.find(c => c.id === item.categoryId);
     const categoryName = category?.name || 'Uncategorized';
+
+    // Icon resolution: item.icon > category.icon > default icon
+    const displayIcon = item.icon || category?.icon || getDefaultCategoryIcon(category);
 
     // Calculate days since last done
     let daysSince: number | null = null;
@@ -309,44 +377,53 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
 
     // Standard View (Regular density)
     const renderStandardView = () => (
-        <div className="flex flex-col gap-1">
-            {/* Header Row: Title + Status Badge */}
-            <div className="flex items-start justify-between gap-2">
-                <h3 className="text-[20px] font-semibold text-gray-900 dark:text-gray-100 leading-tight line-clamp-2 flex-1">
-                    {item.title}
-                </h3>
-
-                {/* Status Badge - refined styling */}
-                <span
-                    className={`inline-block text-[13px] font-semibold px-2 py-0.5 rounded-[6px] whitespace-nowrap ${statusPillClass}`}
-                >
-                    {statusText}
-                </span>
+        <div className="flex items-start gap-3">
+            {/* Squircle Icon Container */}
+            <div className="flex-shrink-0">
+                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
+                    <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
+                </div>
             </div>
 
-            {/* Category Tag - colored text only, like compact */}
-            <span
-                className="inline-block text-[11px] font-bold uppercase tracking-[0.6px]"
-                style={{
-                    color: categoryColors.color,
-                }}
-            >
-                {categoryName}
-            </span>
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+                <div className="flex flex-col gap-1">
+                    {/* Header Row: Title + Status Badge */}
+                    <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-[20px] font-semibold text-gray-900 dark:text-white leading-tight line-clamp-2 flex-1">
+                            {item.title}
+                        </h3>
 
-            {/* Task Details Row (interval + due date side-by-side) */}
-            <div className="task-details mt-0.5">
-                <span className="task-interval">
-                    {hasReminder
-                        ? `Every ${item.reminder!.interval} ${formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}`
-                        : (daysSince !== null ? `Last: ${formatDisplayDate(lastLog?.date || '')}` : 'No schedule')
-                    }
-                </span>
-                {hasReminder && nextDueStr && (
-                    <span className="task-due">
-                        Due: {formatDisplayDate(nextDueStr)}
+                        {/* Status Badge - refined styling */}
+                        <span
+                            className={`inline-block text-[13px] font-semibold px-2 py-0.5 rounded-[6px] whitespace-nowrap flex-shrink-0 ${statusPillClass}`}
+                        >
+                            {statusText}
+                        </span>
+                    </div>
+
+                    {/* Category Tag - colored text only, like compact */}
+                    <span
+                        className={`inline-block text-[11px] font-bold uppercase tracking-[0.6px] ${getCategoryTextColor(category)}`}
+                    >
+                        {categoryName}
                     </span>
-                )}
+
+                    {/* Task Details Row (interval + due date side-by-side) */}
+                    <div className="task-details mt-0.5">
+                        <span className="task-interval">
+                            {hasReminder
+                                ? `Every ${item.reminder!.interval} ${formatIntervalUnit(item.reminder!.interval, item.reminder!.intervalUnit)}`
+                                : (daysSince !== null ? `Last: ${formatDisplayDate(lastLog?.date || '')}` : 'No schedule')
+                            }
+                        </span>
+                        {hasReminder && nextDueStr && (
+                            <span className="task-due">
+                                Due: {formatDisplayDate(nextDueStr)}
+                            </span>
+                        )}
+                    </div>
+                </div>
             </div>
         </div>
     );
@@ -358,14 +435,14 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             if (color === 'red') {
                 statusDot = (
                     <span
-                        className="w-2 h-2 rounded-full bg-red-500 inline-block ml-2"
+                        className="w-2 h-2 rounded-full bg-red-500 inline-block"
                         style={{ boxShadow: '0 0 6px rgba(239, 68, 68, 0.6)' }}
                     />
                 );
             } else if (color === 'yellow') {
                 statusDot = (
                     <span
-                        className="w-2 h-2 rounded-full bg-amber-500 inline-block ml-2"
+                        className="w-2 h-2 rounded-full bg-amber-500 inline-block"
                         style={{ boxShadow: '0 0 6px rgba(245, 158, 11, 0.6)' }}
                     />
                 );
@@ -373,116 +450,168 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         }
 
         return (
-            <div className="flex flex-col">
-                {/* Header Row: Title + Time Info */}
-                <div className="flex items-start justify-between gap-3 mb-2">
-                    <h3 className="text-[20px] font-semibold text-black dark:text-white leading-[1.2] flex-1">
-                        {item.title}
-                    </h3>
-                    <div className="flex flex-col text-right flex-shrink-0">
-                        <span className="text-[15px] font-semibold text-black dark:text-white whitespace-nowrap">
-                            {daysSince !== null ? getFriendlyRelativeTime(daysSince) : 'Never'}
-                        </span>
-                        {daysSince !== null && (
-                            <span className="text-[13px] font-normal text-[#8e8e93] dark:text-[#666666] mt-[2px] whitespace-nowrap">
-                                {getExactDate(lastLog?.date || '')}
-                            </span>
-                        )}
+            <div className="flex items-start gap-3">
+                {/* Squircle Icon Container */}
+                <div className="flex-shrink-0">
+                    <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
+                        <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
                     </div>
                 </div>
 
-                {/* Bottom Row: Category + Interval */}
-                <div className="flex items-center justify-between gap-4">
-                    <span
-                        className="text-[13px] font-semibold uppercase tracking-[0.5px]"
-                        style={{ color: categoryColors.color }}
-                    >
-                        {categoryName}
-                    </span>
-                    <span className="text-[15px] font-normal text-[#8e8e93] dark:text-[#666666] flex items-center">
-                        {hasReminder
-                            ? formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit)
-                            : ''}
-                        {statusDot}
-                    </span>
+                {/* Content */}
+                <div className="flex-1 min-w-0">
+                    <div className="flex flex-col">
+                        {/* Line 1: Title + Primary Date Only */}
+                        <div className="flex items-start justify-between gap-3 mb-2">
+                            <h3 className="text-[20px] font-semibold text-gray-900 dark:text-white leading-[1.2] flex-1 truncate">
+                                {item.title}
+                            </h3>
+                            <div className="text-right flex-shrink-0">
+                                <span className="text-[15px] font-medium text-gray-900 dark:text-white whitespace-nowrap">
+                                    {daysSince !== null ? getFriendlyRelativeTime(daysSince) : 'Never'}
+                                </span>
+                            </div>
+                        </div>
+
+                        {/* Line 2: Category + Interval (left) | Date + Status Dot (right) */}
+                        <div className="flex items-center justify-between gap-4">
+                            {/* Left Metadata Group: Category + | + Icon + Interval */}
+                            <div className="flex items-center gap-1.5">
+                                <span
+                                    className={`text-[13px] font-semibold uppercase tracking-[0.5px] ${getCategoryTextColor(category)}`}
+                                >
+                                    {categoryName}
+                                </span>
+                                {hasReminder && (
+                                    <>
+                                        <span className="text-gray-500 dark:text-gray-400 opacity-50">|</span>
+                                        <div className="flex items-center gap-0.5 text-gray-500 dark:text-gray-400">
+                                            <span className="text-[11px] inline-block">↻</span>
+                                            <span className="text-[11px]">
+                                                {(() => {
+                                                    const unitMap: Record<string, string> = {
+                                                        days: 'd',
+                                                        weeks: 'w',
+                                                        months: 'mo',
+                                                        years: 'y'
+                                                    };
+                                                    return `${item.reminder!.interval}${unitMap[item.reminder!.intervalUnit] || item.reminder!.intervalUnit}`;
+                                                })()}
+                                            </span>
+                                        </div>
+                                    </>
+                                )}
+                            </div>
+
+                            {/* Right Status Group: Date + Status Dot */}
+                            {daysSince !== null && lastLog ? (
+                                <div className="flex items-center gap-2">
+                                    <span className="text-[13px] font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                        {getExactDate(lastLog.date)}
+                                    </span>
+                                    {statusDot}
+                                </div>
+                            ) : null}
+                        </div>
+                    </div>
                 </div>
             </div>
         );
     };
 
     const renderUpcomingView = () => (
-        <div className="flex flex-col">
-            {/* Header Row: Title + Status Badge */}
-            <div className="flex items-start justify-between gap-3 mb-2">
-                <h3 className="text-[20px] font-semibold text-black dark:text-white leading-[1.2] flex-1">
-                    {item.title}
-                </h3>
-                <span
-                    className={`inline-block text-[15px] font-semibold px-3 py-[6px] rounded-[8px] whitespace-nowrap ${statusPillClass}`}
-                >
-                    {statusText}
-                </span>
+        <div className="flex items-start gap-3">
+            {/* Squircle Icon Container */}
+            <div className="flex-shrink-0">
+                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
+                    <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
+                </div>
             </div>
 
-            {/* Bottom Row: Category + Interval + Last Completion */}
-            <div className="flex items-center justify-between gap-4">
-                <span
-                    className="text-[13px] font-semibold uppercase tracking-[0.5px]"
-                    style={{ color: categoryColors.color }}
-                >
-                    {categoryName}
-                </span>
-                <div className="text-[15px] font-normal text-[#8e8e93] dark:text-[#666666] flex items-center">
-                    <span>{hasReminder ? formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit) : 'No schedule'}</span>
-                    {lastLog && (
-                        <>
-                            <span className="mx-2 text-[#c7c7cc] dark:text-[#444444]">·</span>
-                            <span className="text-[#aeaeb2] dark:text-[#555555]">
-                                Last: {getExactDate(lastLog.date)}
-                            </span>
-                        </>
-                    )}
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+                <div className="flex flex-col">
+                    {/* Header Row: Title + Status Badge */}
+                    <div className="flex items-start justify-between gap-3 mb-2">
+                        <h3 className="text-[20px] font-semibold text-gray-900 dark:text-white leading-[1.2] flex-1 truncate">
+                            {item.title}
+                        </h3>
+                        <span
+                            className={`inline-block text-[15px] font-semibold px-3 py-[6px] rounded-[8px] whitespace-nowrap flex-shrink-0 ${statusPillClass}`}
+                        >
+                            {statusText}
+                        </span>
+                    </div>
+
+                    {/* Bottom Row: Category + Interval + Last Completion */}
+                    <div className="flex items-center justify-between gap-4">
+                        <span
+                            className={`text-[13px] font-semibold uppercase tracking-[0.5px] ${getCategoryTextColor(category)}`}
+                        >
+                            {categoryName}
+                        </span>
+                        <div className="text-[15px] font-normal text-gray-600 dark:text-gray-500 flex items-center">
+                            <span>{hasReminder ? formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit) : 'No schedule'}</span>
+                            {lastLog && (
+                                <>
+                                    <span className="mx-2 text-gray-400 dark:text-gray-600">·</span>
+                                    <span className="text-gray-500 dark:text-gray-500">
+                                        Last: {getExactDate(lastLog.date)}
+                                    </span>
+                                </>
+                            )}
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     );
 
     const renderCompactView = () => (
-        <div className="flex flex-col gap-1">
-            {/* Header Row: Task Title + Status Badge */}
-            <div className="flex items-start justify-between gap-2">
-                <h3 className="text-[16px] font-medium text-gray-900 dark:text-gray-100 leading-tight flex-1">
-                    {item.title}
-                </h3>
-                {/* Upper Right: Status Badge */}
-                <span
-                    className={`text-[11px] font-medium whitespace-nowrap px-2 py-0.5 rounded-md flex-shrink-0 ${statusPillClass}`}
-                >
-                    {statusText}
-                </span>
+        <div className="flex items-start gap-3">
+            {/* Squircle Icon Container */}
+            <div className="flex-shrink-0">
+                <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
+                    <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
+                </div>
             </div>
 
-            {/* Metadata Row: Category + Due Date */}
-            <div className="flex items-center gap-1.5 min-w-0 pr-1">
-                {/* Category Label */}
-                <span
-                    className="inline-block text-[10px] font-bold uppercase tracking-[0.6px] flex-shrink-0"
-                    style={{
-                        color: categoryColors.color
-                    }}
-                >
-                    {categoryName}
-                </span>
-
-                {/* Separator + Due Date (only if has reminder) */}
-                {hasReminder && nextDueStr && (
-                    <>
-                        <span className="text-gray-500 dark:text-gray-600 flex-shrink-0">•</span>
-                        <span className="text-[12px] text-gray-600 dark:text-gray-400 truncate">
-                            Due: {formatDisplayDate(nextDueStr)}
+            {/* Content */}
+            <div className="flex-1 min-w-0">
+                <div className="flex flex-col gap-1">
+                    {/* Header Row: Task Title + Status Badge */}
+                    <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-[16px] font-medium text-gray-900 dark:text-white leading-tight flex-1 truncate">
+                            {item.title}
+                        </h3>
+                        {/* Upper Right: Status Badge */}
+                        <span
+                            className={`text-[11px] font-medium whitespace-nowrap px-2 py-0.5 rounded-md flex-shrink-0 ${statusPillClass}`}
+                        >
+                            {statusText}
                         </span>
-                    </>
-                )}
+                    </div>
+
+                    {/* Metadata Row: Category + Due Date */}
+                    <div className="flex items-center gap-1.5 min-w-0 pr-1">
+                        {/* Category Label */}
+                        <span
+                            className={`inline-block text-[10px] font-bold uppercase tracking-[0.6px] flex-shrink-0 ${getCategoryTextColor(category)}`}
+                        >
+                            {categoryName}
+                        </span>
+
+                        {/* Separator + Due Date (only if has reminder) */}
+                        {hasReminder && nextDueStr && (
+                            <>
+                                <span className="text-gray-500 dark:text-gray-600 flex-shrink-0">•</span>
+                                <span className="text-[12px] text-gray-600 dark:text-gray-400 truncate">
+                                    Due: {formatDisplayDate(nextDueStr)}
+                                </span>
+                            </>
+                        )}
+                    </div>
+                </div>
             </div>
         </div>
     );
@@ -559,7 +688,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             >
                 <div
                     ref={cardRef}
-                    className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing card-bg-neutral ${isCompact ? 'rounded-xl px-3.5 py-2.5' : 'rounded-xl px-3.5 py-3'}`}
+                    className={`group relative overflow-hidden border cursor-grab active:cursor-grabbing bg-white dark:bg-[#1C1C1E] ${isCompact ? 'rounded-xl px-3.5 py-2.5' : 'rounded-xl px-3.5 py-3'}`}
                     style={{
                         borderColor: isDarkMode ? 'rgba(255,255,255,0.05)' : 'rgba(0,0,0,0.1)',
                         transform: isCompleting

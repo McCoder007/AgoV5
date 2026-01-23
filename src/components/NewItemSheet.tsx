@@ -8,6 +8,10 @@ import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
 import { ExpandableSection } from '@/components/ExpandableSection';
 import { VoiceNoteButton } from '@/components/VoiceNoteButton';
 import { PhotosGrid, FilesList } from '@/components/attachments';
+import { CategoryIconSelector } from '@/components/CategoryIconSelector';
+import { IconPickerModal } from '@/components/IconPickerModal';
+import { CategorySelectModal } from '@/components/CategorySelectModal';
+import { useSmartCategory } from '@/hooks/useSmartCategory';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
@@ -69,13 +73,19 @@ export function NewItemSheet({
   const { categories, reload: reloadCategories } = useCategories();
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
+  const [selectedIcon, setSelectedIcon] = useState<string>('ph:list-bullets-fill');
   const [lastDoneInput, setLastDoneInput] = useState('');
   const [lastDoneError, setLastDoneError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isAnimating, setIsAnimating] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
+  const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
+  const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  
+  // Smart category hook
+  const smartCategory = useSmartCategory(title, categories);
 
   // Reminder state
   const [reminderEnabled, setReminderEnabled] = useState(false);
@@ -182,9 +192,16 @@ export function NewItemSheet({
         if (draft) {
           setTitle(draft.title);
           setCategoryId(draft.categoryId);
+          if (draft.categoryId) {
+            const category = categories.find(c => c.id === draft.categoryId);
+            if (category) {
+              setSelectedIcon(category.icon || 'ph:list-bullets-fill');
+            }
+          }
         } else {
           setTitle('');
           setCategoryId('');
+          setSelectedIcon('ph:list-bullets-fill');
         }
         isFirstRender.current = false;
       }
@@ -204,6 +221,7 @@ export function NewItemSheet({
       setPendingPhotos([]);
       setPendingFiles([]);
       setErrorMessage(null);
+      setSelectedIcon('ph:list-bullets-fill');
       animationTimer = setTimeout(() => {
         setIsAnimating(true);
       }, 10);
@@ -220,6 +238,18 @@ export function NewItemSheet({
       clearTimeout(closeTimer);
     };
   }, [isOpen]);
+
+  // Sync smart category with form state
+  useEffect(() => {
+    if (smartCategory.selectedCategory) {
+      setCategoryId(smartCategory.selectedCategory.id);
+      setSelectedIcon(smartCategory.selectedIcon);
+    } else if (!title.trim()) {
+      // Reset when title is cleared
+      setCategoryId('');
+      setSelectedIcon('ph:list-bullets-fill');
+    }
+  }, [smartCategory.selectedCategory, smartCategory.selectedIcon, title]);
 
   // Save draft
   useEffect(() => {
@@ -329,6 +359,7 @@ export function NewItemSheet({
         categoryId: categoryId || '',
         reminder: reminderData,
         notes: notesData,
+        icon: selectedIcon !== 'ph:list-bullets-fill' ? selectedIcon : undefined,
       });
 
       let logEntry: LogEntry | undefined;
@@ -574,44 +605,18 @@ export function NewItemSheet({
               />
             </div>
 
-            {/* Category Row */}
+            {/* Category & Icon Row */}
             <div className="mb-5">
               <label className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
                 CATEGORY
               </label>
-              <button
-                type="button"
-                onClick={() => setIsPickerOpen(true)}
-                className="w-full flex items-center justify-between px-4 py-3.5 transition-all duration-200 cursor-pointer"
-                style={{
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'var(--surface-tertiary)',
-                }}
-              >
-                <div className="flex items-center gap-3">
-                  {selectedCategory ? (
-                    <>
-                      <div
-                        className="rounded-full"
-                        style={{
-                          width: '8px',
-                          height: '8px',
-                          backgroundColor: getCategoryColors(selectedCategory.name, selectedCategory.color, isDarkMode).color,
-                        }}
-                      />
-                      <span className="text-base text-white">{selectedCategory.name}</span>
-                    </>
-                  ) : (
-                    <span className="text-base text-[rgba(255,255,255,0.5)]">Select category</span>
-                  )}
-                </div>
-                <ChevronRight
-                  size={20}
-                  style={{
-                    color: 'rgba(255, 255, 255, 0.4)',
-                  }}
-                />
-              </button>
+              <CategoryIconSelector
+                selectedCategory={smartCategory.selectedCategory}
+                selectedIcon={smartCategory.selectedIcon}
+                shouldAnimate={smartCategory.shouldAnimate}
+                onIconClick={() => setIsIconPickerOpen(true)}
+                onCategoryClick={() => setIsCategoryPickerOpen(true)}
+              />
             </div>
 
             {/* Last Done Date */}
@@ -836,12 +841,20 @@ export function NewItemSheet({
         </div>
       </div>
 
+      {/* Legacy CategoryPicker (kept for backward compatibility) */}
       <CategoryPicker
         isOpen={isPickerOpen}
         onClose={() => setIsPickerOpen(false)}
         categories={categories}
         selectedId={categoryId}
-        onSelect={setCategoryId}
+        onSelect={(id) => {
+          setCategoryId(id);
+          const category = categories.find(c => c.id === id);
+          if (category) {
+            smartCategory.selectCategory(category);
+            setSelectedIcon(category.icon || 'ph:list-bullets-fill');
+          }
+        }}
         onCategoryCreated={async (newId) => {
           // Track the new category as recent first so it appears in the grid
           recentCategoriesRepo.trackUsage(newId);
@@ -853,6 +866,33 @@ export function NewItemSheet({
           setIsPickerOpen(false);
           // Call optional callback from Home
           onCategoryCreated?.();
+        }}
+      />
+
+      {/* Icon Picker Modal */}
+      <IconPickerModal
+        isOpen={isIconPickerOpen}
+        onClose={() => setIsIconPickerOpen(false)}
+        selectedIcon={selectedIcon}
+        onSelect={(icon) => {
+          setSelectedIcon(icon);
+          smartCategory.selectIcon(icon);
+        }}
+      />
+
+      {/* Category Select Modal */}
+      <CategorySelectModal
+        isOpen={isCategoryPickerOpen}
+        onClose={() => setIsCategoryPickerOpen(false)}
+        categories={categories}
+        selectedCategoryId={categoryId}
+        onSelect={(category) => {
+          setCategoryId(category.id);
+          setSelectedIcon(category.icon || 'ph:list-bullets-fill');
+          smartCategory.selectCategory(category);
+          if (category.id) {
+            recentCategoriesRepo.trackUsage(category.id);
+          }
         }}
       />
     </div>

@@ -4,6 +4,8 @@ export interface Category {
   sortOrder: number;
   createdAt: string; // ISO string
   color?: string; // Hex color string
+  icon?: string; // Phosphor icon name (e.g., 'ph:heart-fill')
+  isDefault?: boolean; // Flag for seeded defaults
 }
 
 // Reminder types for interval tracking
@@ -41,6 +43,7 @@ export interface Item {
   createdAt: string; // YYYY-MM-DD
   reminder?: Reminder | null; // Optional reminder configuration
   notes?: Notes | null; // Optional notes
+  icon?: string; // Override category icon (Phosphor icon name)
 }
 
 export interface LogEntry {
@@ -76,6 +79,27 @@ export const DEFAULT_CATEGORIES = [
   'Finance',
   'People',
   'Personal',
+];
+
+// Default category data with icons and colors for seeding
+export interface DefaultCategoryData {
+  name: string;
+  icon: string;
+  color: string;
+}
+
+export const DEFAULT_CATEGORY_DATA: DefaultCategoryData[] = [
+  { name: 'Health', icon: 'ph:heart-fill', color: '#EF4444' },
+  { name: 'Finance', icon: 'ph:credit-card-fill', color: '#10B981' },
+  { name: 'Car', icon: 'ph:car-fill', color: '#3B82F6' },
+  { name: 'Home', icon: 'ph:house-fill', color: '#6366F1' },
+  { name: 'Pets', icon: 'ph:paw-print-fill', color: '#F97316' },
+  { name: 'Tech', icon: 'ph:laptop-fill', color: '#06B6D4' },
+  { name: 'Talk', icon: 'ph:chat-circle-text-fill', color: '#EAB308' },
+  { name: 'People', icon: 'ph:users-fill', color: '#A855F7' },
+  { name: 'Personal', icon: 'ph:smiley-fill', color: '#14B8A6' },
+  { name: 'Work', icon: 'ph:briefcase-fill', color: '#EC4899' },
+  { name: 'Fitness', icon: 'ph:barbell-fill', color: '#8B5CF6' }, // Keep existing
 ];
 
 // Default color palette for categories (16 accessible colors)

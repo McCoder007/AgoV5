@@ -1,5 +1,5 @@
 import { openDB, DBSchema, IDBPDatabase } from 'idb';
-import { Category, Item, LogEntry, UserPreferences, DEFAULT_CATEGORIES, DEFAULT_PREFERENCES, DEFAULT_CATEGORY_COLORS } from '../types';
+import { Category, Item, LogEntry, UserPreferences, DEFAULT_CATEGORIES, DEFAULT_PREFERENCES, DEFAULT_CATEGORY_COLORS, DEFAULT_CATEGORY_DATA } from '../types';
 
 interface AgoDB extends DBSchema {
     categories: {
@@ -24,7 +24,7 @@ interface AgoDB extends DBSchema {
 }
 
 const DB_NAME = 'ago-db';
-const DB_VERSION = 7; // Incremented for reminder field support
+const DB_VERSION = 8; // Incremented for icon field support
 
 let dbPromise: Promise<IDBPDatabase<AgoDB>>;
 
@@ -115,6 +115,23 @@ export function getDB() {
                         }
                     }
                 }
+
+                // Migration: Add default icons to existing categories
+                if (oldVersion < 8 && hasStore('categories')) {
+                    const catStore = transaction.objectStore('categories');
+                    const categories = await catStore.getAll();
+
+                    for (const category of categories) {
+                        if (!category.icon) {
+                            const match = DEFAULT_CATEGORY_DATA.find(
+                                d => d.name.toLowerCase() === category.name.toLowerCase()
+                            );
+                            category.icon = match?.icon || 'ph:list-bullets-fill';
+                            category.isDefault = !!match;
+                            await catStore.put(category);
+                        }
+                    }
+                }
             },
             blocked() {
                 console.warn('Database upgrade blocked');
@@ -145,13 +162,15 @@ export async function seedDefaults() {
 
     if (count === 0) {
         const now = new Date().toISOString();
-        for (const [index, name] of DEFAULT_CATEGORIES.entries()) {
+        for (const [index, categoryData] of DEFAULT_CATEGORY_DATA.entries()) {
             await catStore.add({
                 id: crypto.randomUUID(),
-                name,
+                name: categoryData.name,
                 sortOrder: index,
                 createdAt: now,
-                color: DEFAULT_CATEGORY_COLORS[index] || '#6B7280',
+                color: categoryData.color,
+                icon: categoryData.icon,
+                isDefault: true,
             });
         }
     }
