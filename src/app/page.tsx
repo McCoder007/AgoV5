@@ -200,7 +200,7 @@ export default function Home() {
 
     let filtered = items;
 
-    // Apply search filter (matches title, category name, and log notes)
+    // Apply search filter (matches title, category name, item notes, and log notes)
     if (debouncedSearchQuery.trim()) {
       const query = debouncedSearchQuery.toLowerCase().trim();
       filtered = filtered.filter(item => {
@@ -209,13 +209,16 @@ export default function Home() {
         const titleMatch = item.title.toLowerCase().includes(query);
         const categoryMatch = categoryName.toLowerCase().includes(query);
 
+        // Search in item notes
+        const itemNotesMatch = item.notes?.text?.toLowerCase().includes(query) || false;
+
         // Search in log notes
         const itemLogs = allLogs[item.id] || [];
         const noteMatch = itemLogs.some(log =>
           log.note?.toLowerCase().includes(query)
         );
 
-        return titleMatch || categoryMatch || noteMatch;
+        return titleMatch || categoryMatch || itemNotesMatch || noteMatch;
       });
     }
 

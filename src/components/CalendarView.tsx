@@ -141,9 +141,10 @@ export function CalendarView({
                 const categoryName = category?.name || '';
                 const titleMatch = item.title.toLowerCase().includes(query);
                 const categoryMatch = categoryName.toLowerCase().includes(query);
+                const itemNotesMatch = item.notes?.text?.toLowerCase().includes(query) || false;
                 const itemLogs = allLogs[item.id] || [];
                 const noteMatch = itemLogs.some(log => log.note?.toLowerCase().includes(query));
-                if (!titleMatch && !categoryMatch && !noteMatch) continue;
+                if (!titleMatch && !categoryMatch && !itemNotesMatch && !noteMatch) continue;
             }
 
             const lastLog = allLogs[item.id]?.[0];
