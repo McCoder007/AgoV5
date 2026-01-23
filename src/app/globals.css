@@ -418,6 +418,59 @@ body {
   letter-spacing: -0.08px !important;
 }
 
+/* ========================================
+   Text-Only Status Colors (No Backgrounds)
+   Uses exact same color values as status pills above
+   ======================================== */
+
+/* Light Mode Status Text */
+.status-text-red {
+  color: rgba(215, 0, 21, 1) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
+}
+
+.status-text-yellow {
+  color: rgba(178, 142, 0, 1) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
+}
+
+.status-text-green {
+  color: #34c759 !important;
+  font-weight: 500 !important;
+}
+
+.status-text-neutral {
+  color: rgba(60, 60, 67, 0.85) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.08px !important;
+}
+
+/* Dark Mode Status Text */
+.dark .status-text-red {
+  color: rgba(255, 79, 68, 1) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
+}
+
+.dark .status-text-yellow {
+  color: rgba(255, 214, 10, 1) !important;
+  font-weight: 600 !important;
+  letter-spacing: -0.08px !important;
+}
+
+.dark .status-text-green {
+  color: #34c759 !important;
+  font-weight: 500 !important;
+}
+
+.dark .status-text-neutral {
+  color: rgba(235, 235, 245, 0.85) !important;
+  font-weight: 500 !important;
+  letter-spacing: -0.08px !important;
+}
+
 /* Legacy hero badges - kept for backward compatibility */
 .hero-red {
   background-color: rgba(255, 59, 48, 0.1) !important;

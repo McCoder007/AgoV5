@@ -114,6 +114,24 @@ function getDefaultCategoryIcon(category: Category | undefined): string {
     return CATEGORY_DEFAULT_ICONS[categoryId] || CATEGORY_DEFAULT_ICONS[categoryName] || 'ph:list-bullets-fill';
 }
 
+/**
+ * Get text-only status CSS class based on item color
+ * Uses the same color system as status pills but without backgrounds
+ */
+function getStatusTextClass(color: ItemColor): string {
+    switch (color) {
+        case 'red':
+            return 'status-text-red';
+        case 'yellow':
+            return 'status-text-yellow';
+        case 'green':
+            return 'status-text-green';
+        case 'neutral':
+        default:
+            return 'status-text-neutral';
+    }
+}
+
 export function ItemCard({ item, onDone, density, isHighlighted, listViewType }: ItemCardProps) {
     // Use shared context instead of individual DB queries
     const { categories, allLogs, reloadLogsForItem } = useDataContext();
@@ -531,36 +549,56 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             {/* Content */}
             <div className="flex-1 min-w-0">
                 <div className="flex flex-col">
-                    {/* Header Row: Title + Status Badge */}
+                    {/* Line 1: Title + Status Text Only */}
                     <div className="flex items-start justify-between gap-3 mb-2">
                         <h3 className="text-[20px] font-semibold text-gray-900 dark:text-white leading-[1.2] flex-1 truncate">
                             {item.title}
                         </h3>
-                        <span
-                            className={`inline-block text-[15px] font-semibold px-3 py-[6px] rounded-[8px] whitespace-nowrap flex-shrink-0 ${statusPillClass}`}
-                        >
-                            {statusText}
-                        </span>
+                        <div className="text-right flex-shrink-0">
+                            <span className={`text-[15px] font-medium whitespace-nowrap ${getStatusTextClass(color)}`}>
+                                {statusText}
+                            </span>
+                        </div>
                     </div>
 
-                    {/* Bottom Row: Category + Interval + Last Completion */}
+                    {/* Line 2: Category + Recurrence (left) | Due Date (right) */}
                     <div className="flex items-center justify-between gap-4">
-                        <span
-                            className={`text-[13px] font-semibold uppercase tracking-[0.5px] ${getCategoryTextColor(category)}`}
-                        >
-                            {categoryName}
-                        </span>
-                        <div className="text-[15px] font-normal text-gray-600 dark:text-gray-500 flex items-center">
-                            <span>{hasReminder ? formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit) : 'No schedule'}</span>
-                            {lastLog && (
+                        {/* Left Metadata Group: Category + Recurrence */}
+                        <div className="flex items-center gap-1.5">
+                            <span
+                                className={`text-[13px] font-semibold uppercase tracking-[0.5px] ${getCategoryTextColor(category)}`}
+                            >
+                                {categoryName}
+                            </span>
+                            {hasReminder && (
                                 <>
-                                    <span className="mx-2 text-gray-400 dark:text-gray-600">·</span>
-                                    <span className="text-gray-500 dark:text-gray-500">
-                                        Last: {getExactDate(lastLog.date)}
-                                    </span>
+                                    <span className="text-gray-500 dark:text-gray-400 opacity-50">|</span>
+                                    <div className="flex items-center gap-0.5 text-gray-500 dark:text-gray-400">
+                                        <span className="text-[11px] inline-block">↻</span>
+                                        <span className="text-[11px]">
+                                            {(() => {
+                                                const unitMap: Record<string, string> = {
+                                                    days: 'd',
+                                                    weeks: 'w',
+                                                    months: 'mo',
+                                                    years: 'y'
+                                                };
+                                                return `${item.reminder!.interval}${unitMap[item.reminder!.intervalUnit] || item.reminder!.intervalUnit}`;
+                                            })()}
+                                        </span>
+                                    </div>
                                 </>
                             )}
                         </div>
+
+                        {/* Right Group: Due Date */}
+                        {nextDueStr && (
+                            <div className="flex items-center gap-2">
+                                <span className="text-[13px] font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                    {getExactDate(nextDueStr)}
+                                </span>
+                            </div>
+                        )}
                     </div>
                 </div>
             </div>
