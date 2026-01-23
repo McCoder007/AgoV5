@@ -395,7 +395,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
 
     // Standard View (Regular density)
     const renderStandardView = () => (
-        <div className="flex items-start gap-3">
+        <div className="flex items-center gap-3">
             {/* Squircle Icon Container */}
             <div className="flex-shrink-0">
                 <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
@@ -468,145 +468,115 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         }
 
         return (
-            <div className="flex items-start gap-3">
-                {/* Squircle Icon Container */}
+            <div className="flex items-center gap-3">
+                {/* 1. Icon Container */}
                 <div className="flex-shrink-0">
                     <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
                         <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
                     </div>
                 </div>
 
-                {/* Content */}
-                <div className="flex-1 min-w-0">
-                    <div className="flex flex-col">
-                        {/* Line 1: Title + Primary Date Only */}
-                        <div className="flex items-start justify-between gap-3 mb-2">
-                            <h3 className="text-[20px] font-semibold text-gray-900 dark:text-white leading-[1.2] flex-1 truncate">
-                                {item.title}
-                            </h3>
-                            <div className="text-right flex-shrink-0">
-                                <span className="text-[15px] font-medium text-gray-900 dark:text-white whitespace-nowrap">
-                                    {daysSince !== null ? getFriendlyRelativeTime(daysSince) : 'Never'}
-                                </span>
-                            </div>
-                        </div>
+                {/* 2. Text Container - Centered Block */}
+                <div className="flex flex-col justify-center flex-1 min-w-0">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-tight truncate">
+                        {item.title}
+                    </h3>
 
-                        {/* Line 2: Category + Interval (left) | Date + Status Dot (right) */}
-                        <div className="flex items-center justify-between gap-4">
-                            {/* Left Metadata Group: Category + | + Icon + Interval */}
-                            <div className="flex items-center gap-1.5">
-                                <span
-                                    className={`text-[13px] font-semibold uppercase tracking-[0.5px] ${getCategoryTextColor(category)}`}
-                                >
-                                    {categoryName}
-                                </span>
-                                {hasReminder && (
-                                    <>
-                                        <span className="text-gray-500 dark:text-gray-400 opacity-50">|</span>
-                                        <div className="flex items-center gap-0.5 text-gray-500 dark:text-gray-400">
-                                            <span className="text-[11px] inline-block">↻</span>
-                                            <span className="text-[11px]">
-                                                {(() => {
-                                                    const unitMap: Record<string, string> = {
-                                                        days: 'd',
-                                                        weeks: 'w',
-                                                        months: 'mo',
-                                                        years: 'y'
-                                                    };
-                                                    return `${item.reminder!.interval}${unitMap[item.reminder!.intervalUnit] || item.reminder!.intervalUnit}`;
-                                                })()}
-                                            </span>
-                                        </div>
-                                    </>
-                                )}
-                            </div>
+                    {/* Category Line with Separator */}
+                    <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                        <span className={`text-xs font-medium tracking-wide truncate uppercase ${getCategoryTextColor(category)}`}>
+                            {categoryName}
+                        </span>
 
-                            {/* Right Status Group: Date + Status Dot */}
-                            {daysSince !== null && lastLog ? (
-                                <div className="flex items-center gap-2">
-                                    <span className="text-[13px] font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                                        {getExactDate(lastLog.date)}
+                        {hasReminder && (
+                            <>
+                                <span className="text-gray-300 dark:text-gray-600 flex-shrink-0 mx-0.5">•</span>
+                                <div className="flex items-center gap-0.5 text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
+
+                                    <span>
+                                        {formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit)}
                                     </span>
-                                    {statusDot}
                                 </div>
-                            ) : null}
-                        </div>
+                            </>
+                        )}
                     </div>
+                </div>
+
+                {/* 3. Right Side Content */}
+                <div className="flex flex-col items-end justify-center gap-0.5 flex-shrink-0 pl-2">
+                    {/* Top Right: Relative Time */}
+                    <span className="text-sm font-medium text-gray-900 dark:text-white whitespace-nowrap">
+                        {daysSince !== null ? getFriendlyRelativeTime(daysSince) : 'Never'}
+                    </span>
+
+                    {/* Bottom Right: Date + Status Dot */}
+                    {(daysSince !== null && lastLog) && (
+                        <div className="flex items-center gap-1.5">
+                            <span className="text-xs font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                                {getExactDate(lastLog.date)}
+                            </span>
+                            {statusDot}
+                        </div>
+                    )}
                 </div>
             </div>
         );
     };
 
     const renderUpcomingView = () => (
-        <div className="flex items-start gap-3">
-            {/* Squircle Icon Container */}
+        <div className="flex items-center gap-3">
+            {/* 1. Icon Container */}
             <div className="flex-shrink-0">
                 <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
                     <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
                 </div>
             </div>
 
-            {/* Content */}
-            <div className="flex-1 min-w-0">
-                <div className="flex flex-col">
-                    {/* Line 1: Title + Status Text Only */}
-                    <div className="flex items-start justify-between gap-3 mb-2">
-                        <h3 className="text-[20px] font-semibold text-gray-900 dark:text-white leading-[1.2] flex-1 truncate">
-                            {item.title}
-                        </h3>
-                        <div className="text-right flex-shrink-0">
-                            <span className={`text-[15px] font-medium whitespace-nowrap ${getStatusTextClass(color)}`}>
-                                {statusText}
-                            </span>
-                        </div>
-                    </div>
+            {/* 2. Text Container - Centered Block */}
+            <div className="flex flex-col justify-center flex-1 min-w-0">
+                <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-tight truncate">
+                    {item.title}
+                </h3>
 
-                    {/* Line 2: Category + Recurrence (left) | Due Date (right) */}
-                    <div className="flex items-center justify-between gap-4">
-                        {/* Left Metadata Group: Category + Recurrence */}
-                        <div className="flex items-center gap-1.5">
-                            <span
-                                className={`text-[13px] font-semibold uppercase tracking-[0.5px] ${getCategoryTextColor(category)}`}
-                            >
-                                {categoryName}
-                            </span>
-                            {hasReminder && (
-                                <>
-                                    <span className="text-gray-500 dark:text-gray-400 opacity-50">|</span>
-                                    <div className="flex items-center gap-0.5 text-gray-500 dark:text-gray-400">
-                                        <span className="text-[11px] inline-block">↻</span>
-                                        <span className="text-[11px]">
-                                            {(() => {
-                                                const unitMap: Record<string, string> = {
-                                                    days: 'd',
-                                                    weeks: 'w',
-                                                    months: 'mo',
-                                                    years: 'y'
-                                                };
-                                                return `${item.reminder!.interval}${unitMap[item.reminder!.intervalUnit] || item.reminder!.intervalUnit}`;
-                                            })()}
-                                        </span>
-                                    </div>
-                                </>
-                            )}
-                        </div>
+                {/* Category Line with Recurrence */}
+                <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
+                    <span className={`text-xs font-medium tracking-wide truncate uppercase ${getCategoryTextColor(category)}`}>
+                        {categoryName}
+                    </span>
 
-                        {/* Right Group: Due Date */}
-                        {nextDueStr && (
-                            <div className="flex items-center gap-2">
-                                <span className="text-[13px] font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                                    {getExactDate(nextDueStr)}
+                    {hasReminder && (
+                        <>
+                            <span className="text-gray-300 dark:text-gray-600 flex-shrink-0 mx-0.5">•</span>
+                            <div className="flex items-center gap-0.5 text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
+
+                                <span>
+                                    {formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit)}
                                 </span>
                             </div>
-                        )}
-                    </div>
+                        </>
+                    )}
                 </div>
+            </div>
+
+            {/* 3. Right Side Content */}
+            <div className="flex flex-col items-end justify-center gap-0.5 flex-shrink-0 pl-2">
+                {/* Top Right: Status Text */}
+                <span className={`text-sm font-medium whitespace-nowrap ${getStatusTextClass(color)}`}>
+                    {statusText}
+                </span>
+
+                {/* Bottom Right: Due Date */}
+                {nextDueStr && (
+                    <span className="text-xs font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap">
+                        {getExactDate(nextDueStr)}
+                    </span>
+                )}
             </div>
         </div>
     );
 
     const renderCompactView = () => (
-        <div className="flex items-start gap-3">
+        <div className="flex items-center gap-3">
             {/* Squircle Icon Container */}
             <div className="flex-shrink-0">
                 <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
