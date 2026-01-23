@@ -468,109 +468,93 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         }
 
         return (
-            <div className="flex items-center gap-3">
-                {/* 1. Icon Container */}
+            <div className="flex items-start gap-3">
+                {/* Icon Container */}
                 <div className="flex-shrink-0">
                     <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
                         <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
                     </div>
                 </div>
 
-                {/* 2. Text Container - Centered Block */}
-                <div className="flex flex-col justify-center flex-1 min-w-0">
-                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-tight truncate">
-                        {item.title}
-                    </h3>
-
-                    {/* Category Line with Separator */}
-                    <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
-                        <span className={`text-xs font-medium tracking-wide truncate uppercase ${getCategoryTextColor(category)}`}>
-                            {categoryName}
+                {/* Content Area - two rows, aligned to top */}
+                <div className="flex flex-col flex-1 min-w-0 py-0.5">
+                    {/* Row 1: Title (left) + Relative Time (right) */}
+                    <div className="flex items-baseline justify-between gap-2">
+                        <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-tight truncate">
+                            {item.title}
+                        </h3>
+                        <span className="text-sm font-medium text-gray-900 dark:text-white whitespace-nowrap flex-shrink-0">
+                            {daysSince !== null ? getFriendlyRelativeTime(daysSince) : 'Never'}
                         </span>
+                    </div>
 
-                        {hasReminder && (
-                            <>
-                                <span className="text-gray-300 dark:text-gray-600 flex-shrink-0 mx-0.5">•</span>
-                                <div className="flex items-center gap-0.5 text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
-
-                                    <span>
+                    {/* Row 2: Category+Recurrence (left) + Date+Dot (right) - fixed height for consistency */}
+                    <div className="flex items-center justify-between gap-2 mt-1 h-4">
+                        <div className="flex items-center gap-1.5 min-w-0">
+                            <span className={`text-xs font-medium tracking-wide uppercase leading-4 ${getCategoryTextColor(category)}`}>
+                                {categoryName}
+                            </span>
+                            {hasReminder && (
+                                <>
+                                    <span className="text-gray-300 dark:text-gray-600 leading-4">•</span>
+                                    <span className="text-xs text-gray-500 dark:text-gray-400 leading-4">
                                         {formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit)}
                                     </span>
-                                </div>
-                            </>
-                        )}
-                    </div>
-                </div>
-
-                {/* 3. Right Side Content */}
-                <div className="flex flex-col items-end justify-center gap-0.5 flex-shrink-0 pl-2">
-                    {/* Top Right: Relative Time */}
-                    <span className="text-sm font-medium text-gray-900 dark:text-white whitespace-nowrap">
-                        {daysSince !== null ? getFriendlyRelativeTime(daysSince) : 'Never'}
-                    </span>
-
-                    {/* Bottom Right: Date + Status Dot */}
-                    {(daysSince !== null && lastLog) && (
-                        <div className="flex items-center gap-1.5">
-                            <span className="text-xs font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                                {getExactDate(lastLog.date)}
+                                </>
+                            )}
+                        </div>
+                        <div className="flex items-center gap-1.5 flex-shrink-0">
+                            <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap leading-4">
+                                {daysSince !== null && lastLog ? getExactDate(lastLog.date) : ''}
                             </span>
                             {statusDot}
                         </div>
-                    )}
+                    </div>
                 </div>
             </div>
         );
     };
 
     const renderUpcomingView = () => (
-        <div className="flex items-center gap-3">
-            {/* 1. Icon Container */}
+        <div className="flex items-start gap-3">
+            {/* Icon Container */}
             <div className="flex-shrink-0">
                 <div className={`w-12 h-12 rounded-lg flex items-center justify-center ${getSquircleBackground(category)}`}>
                     <Icon icon={displayIcon} className={`text-2xl ${getIconColor(category)}`} aria-hidden="true" />
                 </div>
             </div>
 
-            {/* 2. Text Container - Centered Block */}
-            <div className="flex flex-col justify-center flex-1 min-w-0">
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-tight truncate">
-                    {item.title}
-                </h3>
-
-                {/* Category Line with Recurrence */}
-                <div className="flex items-center gap-1.5 mt-0.5 min-w-0">
-                    <span className={`text-xs font-medium tracking-wide truncate uppercase ${getCategoryTextColor(category)}`}>
-                        {categoryName}
+            {/* Content Area - two rows, aligned to top */}
+            <div className="flex flex-col flex-1 min-w-0 py-0.5">
+                {/* Row 1: Title (left) + Status Text (right) */}
+                <div className="flex items-baseline justify-between gap-2">
+                    <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-tight truncate">
+                        {item.title}
+                    </h3>
+                    <span className={`text-sm font-medium whitespace-nowrap flex-shrink-0 ${getStatusTextClass(color)}`}>
+                        {statusText}
                     </span>
+                </div>
 
-                    {hasReminder && (
-                        <>
-                            <span className="text-gray-300 dark:text-gray-600 flex-shrink-0 mx-0.5">•</span>
-                            <div className="flex items-center gap-0.5 text-xs text-gray-500 dark:text-gray-400 flex-shrink-0">
-
-                                <span>
+                {/* Row 2: Category+Recurrence (left) + Due Date (right) - fixed height for consistency */}
+                <div className="flex items-center justify-between gap-2 mt-1 h-4">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                        <span className={`text-xs font-medium tracking-wide uppercase leading-4 ${getCategoryTextColor(category)}`}>
+                            {categoryName}
+                        </span>
+                        {hasReminder && (
+                            <>
+                                <span className="text-gray-300 dark:text-gray-600 leading-4">•</span>
+                                <span className="text-xs text-gray-500 dark:text-gray-400 leading-4">
                                     {formatIntervalShort(item.reminder!.interval, item.reminder!.intervalUnit)}
                                 </span>
-                            </div>
-                        </>
-                    )}
-                </div>
-            </div>
-
-            {/* 3. Right Side Content */}
-            <div className="flex flex-col items-end justify-center gap-0.5 flex-shrink-0 pl-2">
-                {/* Top Right: Status Text */}
-                <span className={`text-sm font-medium whitespace-nowrap ${getStatusTextClass(color)}`}>
-                    {statusText}
-                </span>
-
-                {/* Bottom Right: Due Date */}
-                {nextDueStr && (
-                    <span className="text-xs font-normal text-gray-500 dark:text-gray-400 whitespace-nowrap">
-                        {getExactDate(nextDueStr)}
+                            </>
+                        )}
+                    </div>
+                    <span className="text-xs text-gray-500 dark:text-gray-400 whitespace-nowrap flex-shrink-0 leading-4">
+                        {nextDueStr ? getExactDate(nextDueStr) : ''}
                     </span>
-                )}
+                </div>
             </div>
         </div>
     );
