@@ -36,7 +36,6 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
     const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
     const [isDeleting, setIsDeleting] = useState(false);
     const [voiceError, setVoiceError] = useState<string | null>(null);
-    const [noteExpanded, setNoteExpanded] = useState(false);
     const [attachmentsExpanded, setAttachmentsExpanded] = useState(false);
 
     const dateInputRef = useRef<HTMLInputElement>(null);
@@ -80,7 +79,6 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
             setPhotos(log.photos || []);
             setFiles(log.files || []);
             // Set expandable sections based on content
-            setNoteExpanded(!!(log.note && log.note.trim()));
             setAttachmentsExpanded(!!((log.photos && log.photos.length > 0) || (log.files && log.files.length > 0)));
             animationTimer = setTimeout(() => {
                 setIsAnimating(true);
@@ -489,39 +487,22 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                 </div>
 
                                 {/* Note Field */}
-                                <ExpandableSection
-                                    icon={<Plus size={20} />}
-                                    label="Add Note"
-                                    expanded={noteExpanded}
-                                    onToggle={() => setNoteExpanded(!noteExpanded)}
-                                >
-                                    <div>
+                                <div className="mb-5">
+                                    <div className="relative">
                                         <textarea
                                             id="edit-note"
                                             placeholder="Add details, observations, or reminders..."
                                             value={note}
                                             onChange={e => setNote(e.target.value)}
-                                            className="w-full px-4 py-3 text-base rounded-xl border-none outline-none transition-all duration-200 resize-y placeholder:opacity-50"
+                                            className="w-full pl-4 pr-4 py-3 pb-16 text-base rounded-xl border-none outline-none transition-all duration-200 resize-y placeholder:opacity-50"
                                             style={{
-                                                minHeight: '100px',
-                                                backgroundColor: 'rgba(55, 65, 81, 0.6)',
+                                                minHeight: '225px',
+                                                backgroundColor: 'var(--surface-tertiary)',
                                                 color: 'var(--text-primary)',
                                                 borderRadius: 'var(--radius-md)'
                                             }}
                                         />
-                                        {voiceError && (
-                                            <div className="mt-2">
-                                                <span
-                                                    className="text-red-500 dark:text-red-400 text-sm animate-fade-out"
-                                                    style={{
-                                                        fontSize: '13px'
-                                                    }}
-                                                >
-                                                    {voiceError}
-                                                </span>
-                                            </div>
-                                        )}
-                                        <div className="mt-4 flex justify-center">
+                                        <div className="absolute bottom-3 right-3">
                                             <VoiceNoteButton
                                                 onTranscribed={handleTranscribed}
                                                 onError={handleVoiceError}
@@ -529,7 +510,19 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                             />
                                         </div>
                                     </div>
-                                </ExpandableSection>
+                                    {voiceError && (
+                                        <div className="mt-2">
+                                            <span
+                                                className="text-red-500 dark:text-red-400 text-sm animate-fade-out"
+                                                style={{
+                                                    fontSize: '13px'
+                                                }}
+                                            >
+                                                {voiceError}
+                                            </span>
+                                        </div>
+                                    )}
+                                </div>
 
                                 {/* Add Photos & Files Section */}
                                 {photos.length === 0 && files.length === 0 ? (
@@ -539,18 +532,18 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                             onClick={handlePhotosAndFilesClick}
                                             className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer"
                                             style={{
-                                                backgroundColor: 'rgba(55, 65, 81, 0.4)',
+                                                backgroundColor: 'var(--surface-tertiary)',
                                             }}
                                         >
                                             <div className="flex items-center gap-3">
-                                                <div style={{ color: '#3B82F6' }}>
+                                                <div style={{ color: 'var(--color-primary)' }}>
                                                     <Plus size={20} />
                                                 </div>
                                                 <span
                                                     className="font-medium"
                                                     style={{
                                                         fontSize: '16px',
-                                                        color: '#3B82F6',
+                                                        color: 'var(--color-primary)',
                                                     }}
                                                 >
                                                     Add Photos & Files
@@ -559,7 +552,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                             <ChevronRight
                                                 size={20}
                                                 style={{
-                                                    color: 'rgba(255, 255, 255, 0.4)',
+                                                    color: 'var(--text-tertiary)',
                                                 }}
                                             />
                                         </button>

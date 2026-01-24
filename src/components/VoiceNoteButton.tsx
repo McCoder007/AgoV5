@@ -17,9 +17,10 @@ interface VoiceNoteButtonProps {
     onError?: (message: string) => void;
     onProcessingChange?: (isProcessing: boolean) => void;
     disabled?: boolean;
+    compact?: boolean;
 }
 
-export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, disabled = false }: VoiceNoteButtonProps) {
+export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, disabled = false, compact = false }: VoiceNoteButtonProps) {
     const { state: recordingState, error: recordingError, elapsedSeconds, startRecording, stopRecording, processRecording, clearError } = useVoiceRecorder();
     const autoProcessingRef = useRef(false);
     const recordingStateRef = useRef(recordingState);
@@ -122,9 +123,13 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
         return `${mins}:${secs.toString().padStart(2, '0')}`;
     };
 
+    const buttonSize = compact ? 32 : 44;
+    const iconSize = compact ? 14 : 16;
+    const stopIconSize = compact ? 10 : 14;
+
     return (
         <div className="flex items-center gap-2">
-            {recordingState === 'recording' && (
+            {!compact && recordingState === 'recording' && (
                 <span
                     className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
                     style={{
@@ -136,7 +141,7 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
                     {formatTime(elapsedSeconds)} / {formatTime(MAX_DURATION_SECONDS)}
                 </span>
             )}
-            {recordingState === 'processing' && (
+            {!compact && recordingState === 'processing' && (
                 <span className="shimmer-text">
                     {PROCESSING_MESSAGES[processingMessageIndex]}
                 </span>
@@ -153,9 +158,9 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
                     recordingState === 'recording' && "animate-pulse"
                 )}
                 style={{
-                    width: '44px',
-                    height: '44px',
-                    borderRadius: '22px',
+                    width: `${buttonSize}px`,
+                    height: `${buttonSize}px`,
+                    borderRadius: `${buttonSize / 2}px`,
                     backgroundColor: recordingState === 'recording'
                         ? '#FF3B30'
                         : recordingState === 'processing'
@@ -172,11 +177,11 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
                 }
             >
                 {recordingState === 'recording' ? (
-                    <Square size={14} color="#fff" fill="#fff" />
+                    <Square size={stopIconSize} color="#fff" fill="#fff" />
                 ) : recordingState === 'processing' ? (
-                    <Loader2 size={16} color="#fff" className="animate-spin" />
+                    <Loader2 size={iconSize} color="#fff" className="animate-spin" />
                 ) : (
-                    <Mic size={16} color="#3B82F6" />
+                    <Mic size={iconSize} color="#3B82F6" />
                 )}
             </button>
         </div>

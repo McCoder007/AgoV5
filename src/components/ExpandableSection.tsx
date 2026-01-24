@@ -27,18 +27,18 @@ export function ExpandableSection({
         onClick={onToggle}
         className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer"
         style={{
-          backgroundColor: 'rgba(55, 65, 81, 0.4)',
+          backgroundColor: 'var(--surface-tertiary)',
         }}
       >
         <div className="flex items-center gap-3">
-          <div style={{ color: '#3B82F6' }}>
+          <div style={{ color: 'var(--color-primary)' }}>
             {icon}
           </div>
           <span
             className="font-medium"
             style={{
               fontSize: '16px',
-              color: '#3B82F6',
+              color: 'var(--color-primary)',
             }}
           >
             {label}
@@ -48,7 +48,7 @@ export function ExpandableSection({
           size={20}
           className="transition-transform duration-300"
           style={{
-            color: 'rgba(255, 255, 255, 0.4)',
+            color: 'var(--text-tertiary)',
             transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)',
           }}
         />
