@@ -14,6 +14,7 @@ export default function NotesEditorPage() {
 
     const [noteText, setNoteText] = useState('');
     const [isSaving, setIsSaving] = useState(false);
+    const [voiceError, setVoiceError] = useState<string | null>(null);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const hasUnsavedChanges = useRef(false);
     const initialTextRef = useRef<string>('');
@@ -98,8 +99,10 @@ export default function NotesEditorPage() {
     };
 
     const handleVoiceError = (message: string) => {
-        // Voice errors are handled by the VoiceNoteButton component
-        console.error('Voice error:', message);
+        if (message.includes('speech') || message.includes('detected')) {
+            setVoiceError('No speech detected');
+            setTimeout(() => setVoiceError(null), 3000);
+        }
     };
 
     if (!item) {
@@ -125,18 +128,22 @@ export default function NotesEditorPage() {
                 }}
             >
                 <BackButton onClick={handleBack} />
-                <h1
-                    className="text-black dark:text-white"
-                    style={{
-                        fontSize: '17px',
-                        fontWeight: 600,
-                        position: 'absolute',
-                        left: '50%',
-                        transform: 'translateX(-50%)'
-                    }}
-                >
-                    Notes
-                </h1>
+                <div className="flex flex-col items-center" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>
+                    <h1
+                        className="text-black dark:text-white"
+                        style={{
+                            fontSize: '17px',
+                            fontWeight: 600,
+                        }}
+                    >
+                        Notes
+                    </h1>
+                    {voiceError && (
+                        <span className="text-xs font-medium text-red-500 mt-0.5">
+                            {voiceError}
+                        </span>
+                    )}
+                </div>
                 <div>
                     <VoiceNoteButton
                         onTranscribed={handleTranscribed}

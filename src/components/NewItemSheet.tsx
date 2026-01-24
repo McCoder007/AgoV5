@@ -85,7 +85,7 @@ export function NewItemSheet({
   const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
   const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
-  
+
   // Smart category hook
   const smartCategory = useSmartCategory(title, categories);
 
@@ -106,6 +106,7 @@ export function NewItemSheet({
   const [pendingPhotos, setPendingPhotos] = useState<string[]>([]);
   const [pendingFiles, setPendingFiles] = useState<TaskFile[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [voiceError, setVoiceError] = useState<string | null>(null);
 
   // Constants for file handling
   const MAX_PHOTOS = 6;
@@ -525,6 +526,14 @@ export function NewItemSheet({
     });
   };
 
+  // Handle voice recording errors (silence detection, etc.)
+  const handleVoiceError = (message: string) => {
+    if (message.includes('speech') || message.includes('detected')) {
+      setVoiceError('No speech detected');
+      setTimeout(() => setVoiceError(null), 3000);
+    }
+  };
+
   // Handle Escape key
   useEffect(() => {
     if (!isOpen) return;
@@ -772,10 +781,15 @@ export function NewItemSheet({
                     backgroundColor: 'rgba(55, 65, 81, 0.6)',
                   }}
                 />
-                <div className="mt-4 flex justify-center">
+                <div className="mt-4 flex flex-col items-center gap-2">
+                  {voiceError && (
+                    <span className="text-sm font-medium text-red-500">
+                      {voiceError}
+                    </span>
+                  )}
                   <VoiceNoteButton
                     onTranscribed={handleVoiceTranscribed}
-                    onError={(msg) => console.error('Voice error:', msg)}
+                    onError={handleVoiceError}
                     disabled={false}
                   />
                 </div>

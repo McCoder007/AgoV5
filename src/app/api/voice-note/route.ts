@@ -75,17 +75,69 @@ export async function POST(request: NextRequest) {
 
     // Check for common Whisper artifacts on silent/near-silent audio
     const whisperArtifacts = [
+      // English sign-off hallucinations
       /^thank you\.?$/i,
+      /^thanks\.?$/i,
       /^thanks for watching\.?$/i,
       /^thanks for listening\.?$/i,
+      /^thanks for your attention\.?$/i,
+      /^thank you for watching\.?$/i,
+      /^thank you for listening\.?$/i,
       /^bye\.?$/i,
       /^goodbye\.?$/i,
       /^see you\.?$/i,
-      /^\.+$/,  // Just periods
-      /^,+$/,   // Just commas
+      /^see you (next time|later|soon)\.?$/i,
+      /^take care\.?$/i,
+      /^have a (great|good|nice) (day|one)\.?$/i,
+
+      // Turkish hallucinations (very common with Whisper)
+      /izlediğiniz için teşekkür/i,
+      /teşekkür ederim/i,
+      /teşekkürler/i,
+      /hoşçakalın/i,
+      /hoşça kalın/i,
+      /görüşürüz/i,
+
+      // Other common languages
+      /^(你好|謝謝|再見)\.?$/,              // Chinese
+      /^(안녕하세요|감사합니다)\.?$/,         // Korean
+      /^(ありがとう|さようなら)\.?$/,        // Japanese
+      /^(merci|bonjour|au revoir)\.?$/i,    // French
+      /^(gracias|hola|adiós)\.?$/i,         // Spanish
+      /^(danke|auf wiedersehen)\.?$/i,      // German
+
+      // Music/video content hallucinations  
+      /^♪.*♪?$/,                  // Music notes
+      /^\[.*\]$/,                 // Bracketed descriptions like [Music]
+      /^\(.*\)$/,                 // Parenthetical descriptions
+      /^music$/i,
+      /^applause$/i,
+      /^silence$/i,
+
+      // YouTube/video prompts
+      /subscribe/i,
+      /like (and|&) subscribe/i,
+      /hit the bell/i,
+
+      // Punctuation-only
+      /^\.+$/,   // Just periods
+      /^,+$/,    // Just commas
+      /^!+$/,    // Just exclamation marks
+      /^-+$/,    // Just dashes
+      /^\.\.\.$/,  // Ellipsis
     ];
 
     if (whisperArtifacts.some(p => p.test(trimmedTranscript))) {
+      return NextResponse.json(
+        { error: 'No speech detected in audio' },
+        { status: 400 }
+      );
+    }
+
+    // Check for highly repetitive content (another hallucination pattern)
+    const wordList = trimmedTranscript.toLowerCase().split(/\s+/);
+    const uniqueWords = new Set(wordList);
+    if (wordList.length >= 4 && uniqueWords.size <= 2) {
       return NextResponse.json(
         { error: 'No speech detected in audio' },
         { status: 400 }
