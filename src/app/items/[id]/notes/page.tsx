@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
+import clsx from 'clsx';
 import { useDataContext } from '@/contexts/DataContext';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { VoiceNoteButton } from '@/components/VoiceNoteButton';
@@ -15,6 +16,7 @@ export default function NotesEditorPage() {
     const [noteText, setNoteText] = useState('');
     const [isSaving, setIsSaving] = useState(false);
     const [voiceError, setVoiceError] = useState<string | null>(null);
+    const [isProcessing, setIsProcessing] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const hasUnsavedChanges = useRef(false);
     const initialTextRef = useRef<string>('');
@@ -120,7 +122,10 @@ export default function NotesEditorPage() {
 
             {/* Navigation Bar */}
             <div
-                className="flex items-center justify-between px-5 relative bg-white dark:bg-black border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)]"
+                className={clsx(
+                    "flex items-center justify-between px-5 relative bg-white dark:bg-black border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)]",
+                    isProcessing && "processing"
+                )}
                 style={{
                     minHeight: '44px',
                     paddingTop: '10px',
@@ -130,7 +135,7 @@ export default function NotesEditorPage() {
                 <BackButton onClick={handleBack} />
                 <div className="flex flex-col items-center" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>
                     <h1
-                        className="text-black dark:text-white"
+                        className="header-title text-black dark:text-white"
                         style={{
                             fontSize: '17px',
                             fontWeight: 600,
@@ -144,10 +149,11 @@ export default function NotesEditorPage() {
                         </span>
                     )}
                 </div>
-                <div>
+                <div className="status-text-container">
                     <VoiceNoteButton
                         onTranscribed={handleTranscribed}
                         onError={handleVoiceError}
+                        onProcessingChange={setIsProcessing}
                         disabled={isSaving}
                     />
                 </div>

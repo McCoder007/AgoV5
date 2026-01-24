@@ -1,20 +1,29 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import clsx from 'clsx';
 import { Mic, Square, Loader2 } from 'lucide-react';
 import { useVoiceRecorder, MAX_DURATION_SECONDS } from '@/hooks/useVoiceRecorder';
 
+const PROCESSING_MESSAGES = [
+    'Uploading audio...',
+    'Transcribing speech...',
+    'Summarizing key points...',
+    'Finalizing...',
+];
+
 interface VoiceNoteButtonProps {
     onTranscribed: (bullets: string) => void;
     onError?: (message: string) => void;
+    onProcessingChange?: (isProcessing: boolean) => void;
     disabled?: boolean;
 }
 
-export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: VoiceNoteButtonProps) {
+export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, disabled = false }: VoiceNoteButtonProps) {
     const { state: recordingState, error: recordingError, elapsedSeconds, startRecording, stopRecording, processRecording, clearError } = useVoiceRecorder();
     const autoProcessingRef = useRef(false);
     const recordingStateRef = useRef(recordingState);
+    const [processingMessageIndex, setProcessingMessageIndex] = useState(0);
 
     // Show toast on recording error
     useEffect(() => {
@@ -28,6 +37,11 @@ export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: Vo
     useEffect(() => {
         recordingStateRef.current = recordingState;
     }, [recordingState]);
+
+    // Notify parent of processing state changes
+    useEffect(() => {
+        onProcessingChange?.(recordingState === 'processing');
+    }, [recordingState, onProcessingChange]);
 
     // Stop recording when disabled
     useEffect(() => {
@@ -68,6 +82,20 @@ export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: Vo
         }
     }, [recordingState, elapsedSeconds, stopRecording, processRecording, onTranscribed]);
 
+    // Cycle through processing messages every 2 seconds (synced with shimmer animation)
+    useEffect(() => {
+        if (recordingState === 'processing') {
+            const interval = setInterval(() => {
+                setProcessingMessageIndex((prev) => (prev + 1) % PROCESSING_MESSAGES.length);
+            }, 2000);
+
+            return () => {
+                clearInterval(interval);
+                setProcessingMessageIndex(0);
+            };
+        }
+    }, [recordingState]);
+
     const handleVoiceNote = async () => {
         if (disabled || recordingState === 'processing') return;
 
@@ -106,6 +134,11 @@ export function VoiceNoteButton({ onTranscribed, onError, disabled = false }: Vo
                     }}
                 >
                     {formatTime(elapsedSeconds)} / {formatTime(MAX_DURATION_SECONDS)}
+                </span>
+            )}
+            {recordingState === 'processing' && (
+                <span className="shimmer-text">
+                    {PROCESSING_MESSAGES[processingMessageIndex]}
                 </span>
             )}
             <button
