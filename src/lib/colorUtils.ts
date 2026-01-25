@@ -176,6 +176,44 @@ export function adjustColorForDarkText(color: string): string {
 }
 
 /**
+ * Adjust color for light mode text (on white/light background)
+ * Ensures at least 4.5:1 contrast ratio against a white background
+ * This prevents white or too-bright text in light mode
+ */
+export function adjustColorForLightText(color: string): string {
+  const LIGHT_BG = '#FFFFFF'; // Reference light background
+  const MIN_CONTRAST = 4.5;
+
+  let colorOnLightContrast = getContrastRatio(color, LIGHT_BG);
+  if (colorOnLightContrast >= MIN_CONTRAST) {
+    return color;
+  }
+
+  // Binary search for optimal brightness that meets contrast
+  // We want the BRIGHTEST color that still meets 4.5:1 contrast (to maintain maximum saturation)
+  let minFactor = 0.1; // Very dark
+  let maxFactor = 1.0; // Original brightness
+  let bestColor = color;
+
+  for (let i = 0; i < 12; i++) {
+    const brightnessFactor = (minFactor + maxFactor) / 2;
+    const adjustedColor = adjustBrightness(color, brightnessFactor);
+    const contrast = getContrastRatio(adjustedColor, LIGHT_BG);
+
+    if (contrast >= MIN_CONTRAST) {
+      // Dark enough, try to go brighter to maintain saturation
+      bestColor = adjustedColor;
+      minFactor = brightnessFactor;
+    } else {
+      // Still too bright, need to go darker
+      maxFactor = brightnessFactor;
+    }
+  }
+
+  return bestColor;
+}
+
+/**
  * Get the best text color (white or black) for a background color
  */
 export function getContrastColor(
@@ -284,16 +322,13 @@ export function getCategoryStyles(
     };
   }
 
-  // In light mode, we want a light background and dark text
-  const whiteContrast = getContrastRatio('#FFFFFF', baseColor);
-  
-  // If the color itself is dark enough to be text, use it as text on light gray?
-  // No, let's stick to the traditional light mode pill: light background, dark text
-  const textColor = getContrastColor(baseColor, false);
+  // In light mode, we want a light background and dark (colored) text
+  // Never use white text - always darken the color to ensure adequate contrast
+  const textColor = adjustColorForLightText(baseColor);
   
   return {
     backgroundColor: baseColor + '20', // ~12% opacity
-    color: textColor === 'white' ? '#FFFFFF' : baseColor, // Use color as text if it's dark enough, or just white text if background is dark
+    color: textColor,
   };
 }
 
