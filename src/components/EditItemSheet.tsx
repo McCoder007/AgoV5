@@ -48,7 +48,9 @@ export function EditItemSheet({
   const [title, setTitle] = useState(initialTitle);
   const [categoryId, setCategoryId] = useState(initialCategoryId);
   const [selectedIcon, setSelectedIcon] = useState<string>('ph:list-bullets-fill');
+  const [initialIcon, setInitialIcon] = useState<string>('ph:list-bullets-fill');
   const [hasCustomIcon, setHasCustomIcon] = useState(false);
+  const [initialHasCustomIcon, setInitialHasCustomIcon] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
@@ -101,13 +103,18 @@ export function EditItemSheet({
       if (item) {
         const category = categories.find(c => c.id === item.categoryId);
         const defaultIcon = category?.icon || (category ? (CATEGORY_DEFAULT_ICONS[category.id.toLowerCase()] || CATEGORY_DEFAULT_ICONS[category.name.toLowerCase()] || 'ph:list-bullets-fill') : 'ph:list-bullets-fill');
-        setSelectedIcon(item.icon || defaultIcon);
+        const iconToUse = item.icon || defaultIcon;
+        setSelectedIcon(iconToUse);
+        setInitialIcon(iconToUse);
         setHasCustomIcon(!!item.icon);
+        setInitialHasCustomIcon(!!item.icon);
       } else {
         const category = categories.find(c => c.id === initialCategoryId);
         const defaultIcon = category?.icon || (category ? (CATEGORY_DEFAULT_ICONS[category.id.toLowerCase()] || CATEGORY_DEFAULT_ICONS[category.name.toLowerCase()] || 'ph:list-bullets-fill') : 'ph:list-bullets-fill');
         setSelectedIcon(defaultIcon);
+        setInitialIcon(defaultIcon);
         setHasCustomIcon(false);
+        setInitialHasCustomIcon(false);
       }
 
       // Initialize reminder state from props
@@ -174,7 +181,8 @@ export function EditItemSheet({
     );
   }, [initialReminder, reminderEnabled, reminderInterval, reminderUnit, notifyTiming]);
 
-  const isChanged = title.trim() !== initialTitle || categoryId !== initialCategoryId || isReminderChanged;
+  const isIconChanged = selectedIcon !== initialIcon || hasCustomIcon !== initialHasCustomIcon;
+  const isChanged = title.trim() !== initialTitle || categoryId !== initialCategoryId || isReminderChanged || isIconChanged;
 
   // Scroll to bottom when reminder is enabled
   useEffect(() => {
