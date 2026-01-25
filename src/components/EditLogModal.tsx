@@ -445,15 +445,14 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                             }}
                                             placeholder="mm/dd/yyyy"
                                             className={clsx(
-                                                "w-full pl-4 pr-12 py-3.5 text-base rounded-xl border-none outline-none transition-all duration-200 placeholder:opacity-50",
+                                                "w-full pl-4 pr-12 py-3.5 text-base rounded-xl outline-none transition-all duration-200 placeholder:opacity-50",
+                                                "bg-white dark:bg-[var(--surface-tertiary)] border border-[#e5e5e5] dark:border-transparent",
                                                 dateError
-                                                    ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
-                                                    : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
+                                                    ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15)]"
+                                                    : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15)]"
                                             )}
                                             style={{
-                                                backgroundColor: 'var(--surface-tertiary)',
                                                 color: 'var(--text-primary)',
-                                                boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)',
                                                 borderRadius: 'var(--radius-md)'
                                             }}
                                         />
@@ -494,10 +493,9 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                             placeholder="Add details, observations, or reminders..."
                                             value={note}
                                             onChange={e => setNote(e.target.value)}
-                                            className="w-full pl-4 pr-4 py-3 pb-16 text-base rounded-xl border-none outline-none transition-all duration-200 resize-y placeholder:opacity-50"
+                                            className="w-full pl-4 pr-4 py-3 pb-16 text-base rounded-xl outline-none transition-all duration-200 resize-y bg-white dark:bg-[var(--surface-tertiary)] border border-[#e5e5e5] dark:border-transparent placeholder:text-[#999999] dark:placeholder:opacity-50"
                                             style={{
                                                 minHeight: '225px',
-                                                backgroundColor: 'var(--surface-tertiary)',
                                                 color: 'var(--text-primary)',
                                                 borderRadius: 'var(--radius-md)'
                                             }}
@@ -530,7 +528,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                         <button
                                             type="button"
                                             onClick={handlePhotosAndFilesClick}
-                                            className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer bg-white dark:bg-[var(--surface-tertiary)] border border-[#e5e5e5] dark:border-transparent"
+                                            className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer bg-white dark:bg-[var(--surface-tertiary)] border-y border-[#e5e5e5] dark:border-y-0 dark:border-transparent"
                                         >
                                             <div className="flex items-center gap-3">
                                                 <div style={{ color: 'var(--color-primary)' }}>
