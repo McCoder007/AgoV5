@@ -155,20 +155,16 @@ export function CategoryManagementSheet({
     const handleDeleteCategory = async (id: string) => {
         const itemsInCat = items.filter(i => i.categoryId === id);
         if (itemsInCat.length > 0) {
-            if (!confirm(`This category has ${itemsInCat.length} items. They will be moved to "Uncategorized". Continue?`)) {
+            if (!confirm(`This category has ${itemsInCat.length} items. They will be marked as "Uncategorized". Continue?`)) {
                 return;
             }
-
-            let fallback = categories.find(c => c.name === 'Uncategorized');
-            if (!fallback) {
-                fallback = await categoriesRepo.create('Uncategorized');
-            }
-
-            await categoriesRepo.delete(id, fallback.id);
         } else {
             if (!confirm('Delete this category?')) return;
-            await categoriesRepo.delete(id);
         }
+        
+        // Delete the category - items will have their categoryId cleared
+        // and will display as "Uncategorized" in the UI
+        await categoriesRepo.delete(id);
         setViewMode('list');
         setEditingCategoryId(null);
         onCategoryChange();

@@ -72,22 +72,16 @@ export const categoriesRepo = {
         const catStore = tx.objectStore('categories');
         const itemStore = tx.objectStore('items');
 
-        // Reassign items if replacement provided
-        if (replacementCategoryId) {
-            const index = itemStore.index('by-category');
-            let cursor = await index.openCursor(IDBKeyRange.only(id));
-            while (cursor) {
-                const item = cursor.value;
-                item.categoryId = replacementCategoryId;
-                await cursor.update(item);
-                cursor = await cursor.continue();
-            }
-        } else {
-            // If no replacement, standard behavior might be to delete items or assign to fallback. 
-            // User spec says: "reassigned to a fallback category ... creating it automatically if needed"
-            // Handling that logic here might be complex if we need to CREATE a category inside a delete transaction.
-            // For now, we assume the UI/Hooks handles finding/creating the replacement ID before calling delete.
-            // Or we just strictly follow the args. 
+        // Always update items that belong to this category
+        // If replacementCategoryId is provided, reassign to that category
+        // Otherwise, clear the categoryId (items will display as "Uncategorized" in UI)
+        const index = itemStore.index('by-category');
+        let cursor = await index.openCursor(IDBKeyRange.only(id));
+        while (cursor) {
+            const item = cursor.value;
+            item.categoryId = replacementCategoryId || '';
+            await cursor.update(item);
+            cursor = await cursor.continue();
         }
 
         await catStore.delete(id);
