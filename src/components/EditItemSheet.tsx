@@ -261,13 +261,10 @@ export function EditItemSheet({
     setIsSubmitting(true);
     try {
       await itemsRepo.delete(itemId);
-      reloadItems();
-      onClose();
       router.replace('/');
+      reloadItems();
     } catch (error) {
       console.error(error);
-    } finally {
-      setIsSubmitting(false);
     }
   };
 
