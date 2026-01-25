@@ -4,9 +4,10 @@ import { useState, useEffect, useRef } from 'react';
 import { useCategories, useItems } from '@/hooks/useData';
 import { useDataContext } from '@/contexts/DataContext';
 import { categoriesRepo } from '@/lib/storage/categoriesRepo';
+import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { clearDatabase } from '@/lib/storage/db';
 import { prefsRepo } from '@/lib/storage/prefsRepo';
-import { Moon, Sun, Monitor, Type, AlignJustify, Plus, Trash2, Edit2, AlertTriangle, X, Check, Tag, Palette } from 'lucide-react';
+import { Moon, Sun, Monitor, Type, AlignJustify, Plus, Trash2, Edit2, AlertTriangle, X, Check, Tag, Palette, RotateCcw } from 'lucide-react';
 import clsx from 'clsx';
 import { DEFAULT_CATEGORY_COLORS } from '@/lib/types';
 import { getCategoryColors, getCategoryStyles, CATEGORY_COLOR_VARIANTS, findColorVariant } from '@/lib/colorUtils';
@@ -20,7 +21,7 @@ interface SettingsSheetProps {
 export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
   const { prefs, updatePrefs } = useDataContext();
   const { categories, reload: reloadCats } = useCategories();
-  const { items } = useItems();
+  const { items, reload: reloadItems } = useItems();
 
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editName, setEditName] = useState('');
@@ -426,6 +427,38 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
                     )}
                   </div>
                 ))}
+              </div>
+            </section>
+
+            {/* Developer Tools */}
+            <section>
+              <h2 className="text-sm font-semibold text-gray-500 dark:text-gray-400 uppercase tracking-wider mb-3">Developer</h2>
+
+              <div className="bg-white dark:bg-gray-900 rounded-2xl border border-gray-100 dark:border-gray-800 overflow-hidden">
+                <div className="p-4">
+                  <div className="flex items-start gap-3">
+                    <RotateCcw className="text-blue-500 mt-0.5 flex-shrink-0" size={20} />
+                    <div className="flex-1">
+                      <h3 className="font-medium text-gray-900 dark:text-white">Reset Category Icons</h3>
+                      <p className="text-sm text-gray-500 dark:text-gray-400 mt-1">
+                        Restore default category icons and colors. Also clears any per-item icon overrides.
+                      </p>
+                      <button
+                        onClick={async () => {
+                          if (confirm('Reset all default category icons and clear item icon overrides?')) {
+                            await categoriesRepo.resetDefaultCategoryIcons();
+                            await itemsRepo.clearAllItemIcons();
+                            reloadCats();
+                            reloadItems();
+                          }
+                        }}
+                        className="mt-3 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-medium rounded-lg transition-colors"
+                      >
+                        Reset Icons
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
             </section>
 

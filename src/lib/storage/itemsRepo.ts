@@ -54,5 +54,20 @@ export const itemsRepo = {
         // Delete item
         await tx.objectStore('items').delete(id);
         await tx.done;
+    },
+
+    async clearAllItemIcons(): Promise<void> {
+        const db = await getDB();
+        const tx = db.transaction('items', 'readwrite');
+        const store = tx.objectStore('items');
+        const all = await store.getAll();
+
+        for (const item of all) {
+            if (item.icon) {
+                const { icon, ...rest } = item;
+                await store.put(rest);
+            }
+        }
+        await tx.done;
     }
 };

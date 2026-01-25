@@ -1,5 +1,5 @@
 import { getDB } from './db';
-import { Category } from '../types';
+import { Category, DEFAULT_CATEGORY_DATA } from '../types';
 
 export const categoriesRepo = {
     async list(): Promise<Category[]> {
@@ -91,6 +91,29 @@ export const categoriesRepo = {
         }
 
         await catStore.delete(id);
+        await tx.done;
+    },
+
+    async resetDefaultCategoryIcons(): Promise<void> {
+        const db = await getDB();
+        const tx = db.transaction('categories', 'readwrite');
+        const store = tx.objectStore('categories');
+        const all = await store.getAll();
+
+        for (const cat of all) {
+            // Match by name (case-insensitive) to find default categories
+            const defaultData = DEFAULT_CATEGORY_DATA.find(
+                d => d.name.toLowerCase() === cat.name.toLowerCase()
+            );
+            if (defaultData) {
+                await store.put({ 
+                    ...cat, 
+                    icon: defaultData.icon, 
+                    color: defaultData.color,
+                    isDefault: true  // Set flag for future use
+                });
+            }
+        }
         await tx.done;
     }
 };

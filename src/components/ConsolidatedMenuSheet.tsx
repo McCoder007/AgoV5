@@ -11,6 +11,8 @@ import { CategoryManagementSheet } from './CategoryManagementSheet';
 import { ClearDataDialog } from './ClearDataDialog';
 import { BackupRestoreSheet } from './BackupRestoreSheet';
 import { ToggleSwitch } from './ToggleSwitch';
+import { categoriesRepo } from '@/lib/storage/categoriesRepo';
+import { itemsRepo } from '@/lib/storage/itemsRepo';
 
 export type SortMethod = 'recently-done' | 'oldest-first' | 'alphabetical' | 'never-done';
 export type ViewType = 'list' | 'calendar';
@@ -546,6 +548,27 @@ export function ConsolidatedMenuSheet({
                             }}
                         >
                             <span className="text-base font-normal">Backup & Restore</span>
+                            <ChevronRight size={20} style={{ color: '#8e8e93' }} />
+                        </button>
+
+                        <button
+                            onClick={async () => {
+                                if (confirm('Reset all default category icons and clear item icon overrides?')) {
+                                    await categoriesRepo.resetDefaultCategoryIcons();
+                                    await itemsRepo.clearAllItemIcons();
+                                    onCategoryCreated(); // Refresh categories
+                                    onClose();
+                                    // Force a soft reload to refresh items
+                                    window.location.reload();
+                                }
+                            }}
+                            className="py-4 px-5 flex justify-between items-center transition-all cursor-pointer text-left"
+                            style={{
+                                borderTop: `1px solid ${isDarkMode ? '#38383a' : '#e5e5ea'}`,
+                                color: isDarkMode ? '#ffffff' : '#000000',
+                            }}
+                        >
+                            <span className="text-base font-normal">Reset Category Icons</span>
                             <ChevronRight size={20} style={{ color: '#8e8e93' }} />
                         </button>
 
