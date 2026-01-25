@@ -2,7 +2,8 @@ import { LogEntry, Category } from '@/lib/types';
 import { diffDaysDateOnly, formatInterval, parseDateOnly, getTodayDateString, formatTimeAgo } from '@/lib/dateUtils';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { getCategoryColors } from '@/lib/colorUtils';
-import { useEffect, useState } from 'react';
+import { useEffect, useState, useRef } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface HistoryListProps {
     logs: LogEntry[];
@@ -83,6 +84,12 @@ function formatTimeFromISO(isoString: string): string {
 export function HistoryList({ logs, category, onLogUpdate, onLogClick }: HistoryListProps) {
     const today = getTodayDateString();
     const [isDarkMode, setIsDarkMode] = useState(false);
+    
+    // Track initial log IDs to skip animation on first render
+    const initialLogIds = useRef<Set<string> | null>(null);
+    if (initialLogIds.current === null) {
+        initialLogIds.current = new Set(logs.map(log => log.id));
+    }
 
     useEffect(() => {
         const checkDarkMode = () => {
@@ -110,6 +117,7 @@ export function HistoryList({ logs, category, onLogUpdate, onLogClick }: History
 
     return (
         <div className="relative">
+            <AnimatePresence initial={false}>
             {logs.map((log, index) => {
                 const dateLogs = logsByDate.get(log.date) || [];
                 const hasMultipleOnDate = dateLogs.length > 1;
@@ -124,8 +132,23 @@ export function HistoryList({ logs, category, onLogUpdate, onLogClick }: History
                 const daysAgo = diffDaysDateOnly(today, log.date);
                 const agoText = daysAgo === 0 ? 'Today' : formatTimeAgo(daysAgo);
 
+                // Only animate items that weren't present on initial render
+                const isNewItem = !initialLogIds.current?.has(log.id);
+
                 return (
-                    <div key={log.id} className="flex gap-4 mb-6 last:mb-0">
+                    <motion.div
+                        key={log.id}
+                        layout
+                        initial={isNewItem ? { opacity: 0, y: -20, scale: 0.95 } : false}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={{ opacity: 0, scale: 0.95 }}
+                        transition={{
+                            type: "spring",
+                            stiffness: 500,
+                            damping: 30,
+                        }}
+                        className="flex gap-4 mb-6 last:mb-0"
+                    >
                         {/* Dot Container */}
                         <div className="relative flex flex-col items-center" style={{ width: 24 }}>
                             {/* Dot */}
@@ -140,8 +163,11 @@ export function HistoryList({ logs, category, onLogUpdate, onLogClick }: History
                         </div>
 
                         {/* Content Card */}
-                        <div
-                            className="flex-1 p-3.5 rounded-xl bg-[#fafafa] dark:bg-[#1c1c1e] cursor-pointer active:opacity-80 transition-opacity"
+                        <motion.div
+                            initial={isNewItem ? { backgroundColor: 'rgba(46, 204, 113, 0.3)' } : false}
+                            animate={isNewItem ? { backgroundColor: isDarkMode ? '#1c1c1e' : '#fafafa' } : undefined}
+                            transition={isNewItem ? { duration: 0.6, ease: "easeOut" } : undefined}
+                            className={`flex-1 p-3.5 rounded-xl cursor-pointer active:opacity-80 transition-opacity ${!isNewItem ? 'bg-[#fafafa] dark:bg-[#1c1c1e]' : ''}`}
                             onClick={() => onLogClick?.(log)}
                         >
                             <div className="flex items-center justify-between">
@@ -200,10 +226,11 @@ export function HistoryList({ logs, category, onLogUpdate, onLogClick }: History
                             {log.note && (
                                 <NoteDisplay note={log.note} />
                             )}
-                        </div>
-                    </div>
+                        </motion.div>
+                    </motion.div>
                 );
             })}
+            </AnimatePresence>
         </div>
     );
 }
