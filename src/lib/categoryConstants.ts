@@ -49,57 +49,150 @@ export const CATEGORY_STYLES: Record<string, { light: { bg: string; icon: string
 // Keyword mapping for fuzzy matching with priorities (lower = better)
 export const KEYWORD_MAP: Record<string, { keywords: string[]; priority: number }> = {
   health: {
-    keywords: ['doctor', 'meds', 'gym', 'workout', 'pill', 'sick', 'hospital', 
-               'dentist', 'physical', 'checkup', 'prescription', 'therapy', 'vaccine',
-               'medicine', 'medical', 'health', 'fitness'],
+    keywords: [
+      'doctor', 'dr', 'meds', 'medication', 'pill', 'tablet', 'prescription', 'rx', 'pharmacy', 
+      'refill', 'sick', 'ill', 'flu', 'cold', 'fever', 'covid', 'vaccine', 'shot', 'booster', 
+      'hospital', 'clinic', 'urgent care', 'er', 'emergency', 'ambulance', 'dentist', 'dental', 
+      'tooth', 'teeth', 'cleaning', 'cavity', 'filling', 'braces', 'orthodontist', 'vision', 
+      'eye', 'optometrist', 'glasses', 'contacts', 'lenses', 'therapy', 'therapist', 'counseling', 
+      'psychologist', 'psychiatrist', 'mental health', 'checkup', 'physical', 'exam', 'blood work', 
+      'lab', 'dermatologist', 'skin', 'vitamin', 'supplement', 'pain', 'headache', 'migraine', 
+      'injury', 'recover', 'surgery', 'operation', 'insurance', 'hsa', 'fsa'
+    ],
+    priority: 3
+  },
+  fitness: {
+    keywords: [
+      'gym', 'workout', 'exercise', 'train', 'training', 'lift', 'weights', 'strength', 'cardio', 
+      'run', 'runner', 'jog', 'sprint', 'treadmill', 'walk', 'hike', 'swim', 'pool', 'lap', 
+      'bike', 'cycle', 'cycling', 'spin', 'peloton', 'yoga', 'pilates', 'stretch', 'flexibility', 
+      'hiit', 'crossfit', 'bootcamp', 'class', 'sport', 'soccer', 'basketball', 'tennis', 'golf', 
+      'dance', 'climb', 'boulder', 'row', 'rowing', 'active', 'steps', 'calories', 'apple watch', 
+      'fitbit', 'garmin', 'strava', 'nike', 'protein', 'pre-workout', 'creatine', 'coach', 
+      'trainer', 'pt', 'barbell', 'dumbbell', 'kettlebell'
+    ],
     priority: 3
   },
   pets: {
-    keywords: ['dog', 'cat', 'vet', 'food', 'kibble', 'puppy', 'kitten', 'groom', 
-               'flea', 'shots', 'vaccination', 'pet', 'animal'],
+    keywords: [
+      'dog', 'pup', 'puppy', 'canine', 'cat', 'kitten', 'kitty', 'feline', 'pet', 'animal', 
+      'vet', 'veterinarian', 'flea', 'tick', 'heartworm', 'shot', 'vaccination', 'rabies', 
+      'groom', 'groomer', 'bath', 'nail', 'trim', 'brush', 'walk', 'walker', 'sitter', 
+      'boarding', 'kennel', 'daycare', 'food', 'kibble', 'treat', 'litter', 'box', 'poop', 
+      'scoop', 'leash', 'collar', 'harness', 'toy', 'bed', 'cage', 'crate', 'tank', 'aquarium', 
+      'fish', 'bird', 'hamster', 'guinea pig', 'rabbit', 'bunny', 'reptile', 'turtle'
+    ],
     priority: 2
   },
   car: {
-    keywords: ['oil', 'tire', 'service', 'wash', 'gas', 'brake', 'smog', 
-               'registration', 'insurance', 'inspection', 'alignment', 'battery',
-               'mechanic', 'auto', 'vehicle'],
+    keywords: [
+      'car', 'auto', 'vehicle', 'truck', 'suv', 'van', 'motorcycle', 'bike', 'drive', 'ride', 
+      'gas', 'fuel', 'petrol', 'diesel', 'charge', 'ev', 'tesla', 'oil', 'change', 'lube', 
+      'filter', 'tire', 'wheel', 'rotate', 'rotation', 'alignment', 'balance', 'flat', 'air', 
+      'pressure', 'wash', 'detail', 'wax', 'vacuum', 'clean', 'interior', 'exterior', 'repair', 
+      'mechanic', 'shop', 'service', 'maintenance', 'brake', 'pad', 'rotor', 'fluid', 'wiper', 
+      'battery', 'jump', 'inspection', 'smog', 'emissions', 'registration', 'tab', 'tag', 
+      'license', 'dmv', 'renewal', 'insurance', 'geico', 'progressive', 'aaa', 'tow', 
+      'parking', 'ticket', 'toll', 'fastrak', 'ezpass'
+    ],
     priority: 2
   },
   home: {
-    keywords: ['plants', 'water', 'clean', 'trash', 'repair', 'lawn', 'gutter', 
-               'hvac', 'filter', 'paint', 'roof', 'plumbing', 'yard', 'house',
-               'home', 'chore'],
+    keywords: [
+      'home', 'house', 'apartment', 'condo', 'flat', 'room', 'living', 'kitchen', 'bath', 
+      'bedroom', 'garage', 'basement', 'attic', 'clean', 'tidy', 'organize', 'declutter', 
+      'chore', 'dust', 'vacuum', 'sweep', 'mop', 'scrub', 'wash', 'laundry', 'clothes', 
+      'fold', 'iron', 'dry clean', 'trash', 'garbage', 'rubbish', 'recycle', 'bin', 'compost', 
+      'dish', 'dishwasher', 'plant', 'water', 'garden', 'yard', 'lawn', 'mow', 'grass', 
+      'weed', 'rake', 'leaf', 'snow', 'shovel', 'plow', 'gutter', 'roof', 'paint', 'wall', 
+      'decor', 'furniture', 'assemble', 'repair', 'fix', 'tool', 'hardware', 'depot', 'lowes', 
+      'ikea', 'appliance', 'fridge', 'oven', 'stove', 'microwave', 'heater', 'ac', 'hvac', 
+      'filter', 'furnace', 'plumbing', 'leak', 'clog', 'sink', 'toilet', 'shower', 'drain', 
+      'electric', 'bulb', 'light', 'battery', 'smoke detector', 'filter'
+    ],
     priority: 5
   },
   finance: {
-    keywords: ['bill', 'rent', 'tax', 'pay', 'mortgage', 'loan', 'credit', 
-               'statement', 'budget', 'invoice', 'debt', 'money', 'bank'],
+    keywords: [
+      'money', 'cash', 'card', 'credit', 'debit', 'visa', 'amex', 'mastercard', 'bank', 
+      'account', 'checking', 'savings', 'transfer', 'deposit', 'withdraw', 'atm', 'balance', 
+      'budget', 'expense', 'spend', 'cost', 'price', 'bill', 'pay', 'payment', 'due', 
+      'rent', 'mortgage', 'lease', 'loan', 'debt', 'interest', 'fee', 'fine', 'tax', 
+      'irs', 'refund', 'audit', 'cpa', 'accountant', 'turbotax', 'invest', 'stock', 
+      'share', 'market', 'trade', 'crypto', 'bitcoin', 'eth', 'wallet', 'portfolio', 
+      '401k', 'ira', 'roth', 'retirement', 'wealth', 'net worth', 'statement', 'invoice', 
+      'receipt', 'subscription', 'renew', 'membership', 'dues', 'utility', 'electric', 
+      'water', 'gas', 'sewer', 'internet', 'cable', 'comcast', 'verizon', 'att', 't-mobile'
+    ],
     priority: 4
   },
-  talk: {
-    keywords: ['call', 'email', 'text', 'mom', 'dad', 'friend', 'schedule', 
-               'meeting', 'catch up', 'zoom', 'phone', 'message', 'chat'],
-    priority: 3
+  work: {
+    keywords: [
+      'work', 'job', 'career', 'office', 'remote', 'wfh', 'company', 'corp', 'business', 
+      'startup', 'client', 'customer', 'boss', 'manager', 'lead', 'ceo', 'cto', 'colleague', 
+      'coworker', 'team', 'staff', 'employee', 'recruit', 'hire', 'interview', 'resume', 
+      'cv', 'linkedin', 'apply', 'application', 'offer', 'contract', 'salary', 'wage', 
+      'payroll', 'paystub', 'bonus', 'raise', 'promotion', 'meeting', 'sync', 'standup', 
+      'review', 'performance', 'quarterly', 'q1', 'q2', 'q3', 'q4', 'deadline', 'due', 
+      'project', 'task', 'jira', 'trello', 'asana', 'slack', 'zoom', 'teams', 'email', 
+      'presentation', 'slide', 'deck', 'powerpoint', 'keynote', 'spreadsheet', 'excel', 
+      'sheet', 'report', 'doc', 'proposal', 'timesheet', 'expense', 'reimburse'
+    ],
+    priority: 4
   },
   tech: {
-    keywords: ['computer', 'laptop', 'wifi', 'router', 'internet', 'backup', 
-               'update', 'software', 'gaming', 'console', 'setup', 'tech'],
+    keywords: [
+      'tech', 'technology', 'computer', 'pc', 'mac', 'macbook', 'laptop', 'desktop', 
+      'screen', 'monitor', 'display', 'keyboard', 'mouse', 'trackpad', 'hardware', 'software', 
+      'app', 'program', 'code', 'coding', 'dev', 'developer', 'bug', 'debug', 'git', 
+      'github', 'terminal', 'server', 'cloud', 'aws', 'azure', 'google', 'drive', 'dropbox', 
+      'icloud', 'backup', 'restore', 'update', 'upgrade', 'install', 'download', 'upload', 
+      'wifi', 'internet', 'network', 'router', 'modem', 'connection', 'bluetooth', 'pair', 
+      'device', 'gadget', 'phone', 'mobile', 'smartphone', 'iphone', 'android', 'pixel', 
+      'samsung', 'tablet', 'ipad', 'kindle', 'ereader', 'watch', 'wearable', 'headphones', 
+      'earbuds', 'airpods', 'speaker', 'printer', 'ink', 'toner', 'scan', 'battery', 
+      'charge', 'charger', 'cable', 'usb', 'hdmi', 'game', 'gaming', 'console', 'ps5', 
+      'xbox', 'nintendo', 'switch', 'steam'
+    ],
     priority: 4
   },
   people: {
-    keywords: ['family', 'kids', 'school', 'parent', 'child', 'teacher', 
-               'student', 'group', 'team', 'people'],
+    keywords: [
+      'people', 'person', 'human', 'family', 'parent', 'mom', 'dad', 'mother', 'father', 
+      'child', 'kid', 'baby', 'toddler', 'son', 'daughter', 'brother', 'sister', 'sibling', 
+      'grandma', 'grandpa', 'cousin', 'aunt', 'uncle', 'niece', 'nephew', 'spouse', 
+      'partner', 'husband', 'wife', 'boyfriend', 'girlfriend', 'friend', 'buddy', 'pal', 
+      'bestie', 'neighbor', 'guest', 'visitor', 'group', 'crowd', 'school', 'teacher', 
+      'student', 'classmate', 'principal', 'daycare', 'nanny', 'babysitter', 'wedding', 
+      'bride', 'groom', 'funeral', 'party', 'birthday', 'anniversary', 'shower', 'reunion', 
+      'gathering', 'dinner', 'lunch', 'brunch', 'date', 'social', 'event', 'meetup'
+    ],
+    priority: 3
+  },
+  talk: {
+    keywords: [
+      'talk', 'speak', 'chat', 'discuss', 'conversation', 'gossip', 'catch up', 'hang out', 
+      'call', 'phone', 'ring', 'dial', 'facetime', 'video', 'skype', 'whatsapp', 'signal', 
+      'telegram', 'messenger', 'dm', 'pm', 'text', 'sms', 'message', 'email', 'mail', 
+      'inbox', 'reply', 'respond', 'answer', 'contact', 'reach out', 'write', 'letter', 
+      'card', 'post', 'note', 'thank you', 'invite', 'rsvp', 'announce', 'share', 'tell', 
+      'ask', 'question', 'feedback', 'review'
+    ],
     priority: 3
   },
   personal: {
-    keywords: ['goal', 'journal', 'meditate', 'hobby', 'read', 'learn', 
-               'habit', 'routine', 'self', 'wellness', 'personal'],
+    keywords: [
+      'personal', 'self', 'me', 'myself', 'care', 'wellness', 'mindfulness', 'meditate', 
+      'meditation', 'headspace', 'calm', 'journal', 'diary', 'write', 'blog', 'reflect', 
+      'goal', 'habit', 'routine', 'morning', 'evening', 'sleep', 'nap', 'rest', 'relax', 
+      'hobby', 'interest', 'passion', 'learn', 'study', 'course', 'class', 'lesson', 
+      'skill', 'read', 'book', 'novel', 'library', 'listen', 'podcast', 'music', 'art', 
+      'draw', 'paint', 'sketch', 'craft', 'knit', 'sew', 'diy', 'cook', 'bake', 'recipe', 
+      'chef', 'hair', 'haircut', 'barber', 'salon', 'trim', 'dye', 'style', 'shave', 
+      'beard', 'wax', 'nails', 'manicure', 'pedicure', 'mani', 'pedi', 'spa', 'massage', 
+      'facial', 'makeup', 'beauty', 'skin'
+    ],
     priority: 5
-  },
-  work: {
-    keywords: ['project', 'deadline', 'presentation', 'report', 'client', 
-               'office', 'career', 'job', 'meeting', 'work'],
-    priority: 4
   }
 };
 

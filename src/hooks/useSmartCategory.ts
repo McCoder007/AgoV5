@@ -1,7 +1,7 @@
-import { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Category } from '@/lib/types';
 import { KEYWORD_MAP } from '@/lib/categoryConstants';
-import { isMatch } from '@/lib/fuzzyMatch';
+import { isExactWordMatch, isStartsOrEndsWith, isFuzzyMatch } from '@/lib/fuzzyMatch';
 
 interface SmartCategoryState {
   selectedCategory: Category | null;
@@ -9,47 +9,108 @@ interface SmartCategoryState {
   hasManualSelection: boolean;
 }
 
+// ============================================================================
+// Category History (localStorage-based learning)
+// ============================================================================
+
+const HISTORY_KEY = 'smart_category_history';
+
 /**
- * Find the best matching category based on item name keywords
- * Uses priority-based matching with fuzzy tolerance
+ * Get the category history from localStorage
+ * @returns Record mapping lowercase item names to category IDs
+ */
+function getHistory(): Record<string, string> {
+  if (typeof window === 'undefined') return {};
+  try {
+    const raw = localStorage.getItem(HISTORY_KEY);
+    return raw ? JSON.parse(raw) : {};
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * Save the category history to localStorage
+ */
+function setHistory(history: Record<string, string>): void {
+  if (typeof window === 'undefined') return;
+  try {
+    localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  } catch {
+    // Silently fail if localStorage is unavailable
+  }
+}
+
+// ============================================================================
+// Scoring System
+// ============================================================================
+
+// Point values for different match types
+const SCORE_EXACT_WORD = 10;
+const SCORE_STARTS_ENDS = 5;
+const SCORE_FUZZY = 2;
+
+/**
+ * Find the best matching category based on item name keywords.
+ * Uses a scoring system with history-based learning.
+ * 
+ * Priority order:
+ * 1. Exact match from history (user previously selected this category)
+ * 2. Cumulative score from keyword matching
+ * 3. Priority field as tiebreaker
  */
 function findBestMatch(itemName: string, categories: Category[]): Category | null {
-  if (!itemName.trim()) return null;
+  const normalizedName = itemName.toLowerCase().trim();
+  if (!normalizedName) return null;
   
-  const words = itemName.toLowerCase().split(/\s+/);
-  const matches: Array<{ category: Category; priority: number; keyword: string }> = [];
+  // 1. Check history FIRST (max confidence - user explicitly chose this before)
+  const history = getHistory();
+  const historyCategoryId = history[normalizedName];
+  if (historyCategoryId) {
+    const historyMatch = categories.find(c => c.id === historyCategoryId);
+    if (historyMatch) return historyMatch;
+  }
   
-  // Check each word against all keywords
-  for (const word of words) {
-    for (const [categoryId, data] of Object.entries(KEYWORD_MAP)) {
-      const matchedKeyword = data.keywords.find(kw => isMatch(word, kw));
-      
-      if (matchedKeyword) {
-        // Try to find category by name (case-insensitive)
-        const category = categories.find(c => 
-          c.name.toLowerCase() === categoryId
-        );
-        if (category) {
-          matches.push({
-            category,
-            priority: data.priority,
-            keyword: matchedKeyword
-          });
+  // 2. Score each category based on keyword matches
+  const words = normalizedName.split(/\s+/);
+  const scores: Map<string, { score: number; priority: number }> = new Map();
+  
+  for (const [categoryId, data] of Object.entries(KEYWORD_MAP)) {
+    let totalScore = 0;
+    
+    for (const word of words) {
+      for (const keyword of data.keywords) {
+        // Check match types in order of specificity (highest points first)
+        if (isExactWordMatch(word, keyword)) {
+          totalScore += SCORE_EXACT_WORD;
+        } else if (isStartsOrEndsWith(word, keyword)) {
+          totalScore += SCORE_STARTS_ENDS;
+        } else if (isFuzzyMatch(word, keyword)) {
+          totalScore += SCORE_FUZZY;
         }
       }
     }
+    
+    if (totalScore > 0) {
+      scores.set(categoryId, { score: totalScore, priority: data.priority });
+    }
   }
   
-  if (matches.length === 0) return null;
-  if (matches.length === 1) return matches[0].category;
+  // 3. Find winner (highest score wins, priority as tiebreaker)
+  let winner: { id: string; score: number; priority: number } | null = null;
   
-  // Sort by priority (lower = better), then by keyword length (longer = more specific)
-  matches.sort((a, b) => {
-    if (a.priority !== b.priority) return a.priority - b.priority;
-    return b.keyword.length - a.keyword.length;
-  });
+  for (const [id, { score, priority }] of scores) {
+    if (!winner || 
+        score > winner.score || 
+        (score === winner.score && priority < winner.priority)) {
+      winner = { id, score, priority };
+    }
+  }
   
-  return matches[0].category;
+  if (!winner) return null;
+  
+  // Find the category by matching the categoryId from KEYWORD_MAP to category name
+  return categories.find(c => c.name.toLowerCase() === winner!.id) || null;
 }
 
 /**
@@ -127,6 +188,22 @@ export function useSmartCategory(itemName: string, categories: Category[]) {
     });
   };
   
+  /**
+   * Learn from user's category selection.
+   * Call this when the user submits the form to remember their choice.
+   * 
+   * @param itemName - The item name (will be normalized to lowercase)
+   * @param categoryId - The category ID the user selected
+   */
+  const learnCategory = useCallback((itemName: string, categoryId: string) => {
+    const normalizedName = itemName.toLowerCase().trim();
+    if (!normalizedName || !categoryId) return;
+    
+    const history = getHistory();
+    history[normalizedName] = categoryId;
+    setHistory(history);
+  }, []);
+  
   return {
     selectedCategory: state.selectedCategory,
     selectedIcon: state.selectedIcon,
@@ -134,6 +211,7 @@ export function useSmartCategory(itemName: string, categories: Category[]) {
     selectCategory,
     selectIcon,
     hasManualSelection: state.hasManualSelection,
-    reset
+    reset,
+    learnCategory
   };
 }
