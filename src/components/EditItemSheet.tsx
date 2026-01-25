@@ -138,7 +138,7 @@ export function EditItemSheet({
       clearTimeout(animationTimer);
       clearTimeout(closeTimer);
     };
-    }, [isOpen, initialTitle, initialCategoryId, initialReminder, items, categories, itemId]);
+  }, [isOpen, initialTitle, initialCategoryId, initialReminder, items, categories, itemId]);
 
   // Focus management
   useEffect(() => {
@@ -330,10 +330,10 @@ export function EditItemSheet({
           <div className="pb-5">
             {/* Row 1: Identity (Icon Trigger + Text Input) */}
             <div className="mb-5">
-              <label htmlFor="edit-title" className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
+              <label htmlFor="edit-title" className="block text-[11px] font-semibold uppercase mb-2 text-[#999999] dark:text-[var(--text-label)]" style={{ letterSpacing: '0.5px' }}>
                 ITEM NAME
               </label>
-              <div className="flex items-center gap-3">
+              <div className="flex items-center gap-3 p-4 bg-white dark:bg-transparent border border-[#e5e5e5] dark:border-transparent rounded-xl">
                 {/* Icon Trigger */}
                 <button
                   type="button"
@@ -342,7 +342,7 @@ export function EditItemSheet({
                   aria-label="Change icon"
                 >
                   <div
-                    className="w-12 h-12 rounded-lg flex items-center justify-center transition-all hover:scale-105"
+                    className="w-10 h-10 rounded-[10px] flex items-center justify-center transition-all hover:scale-105"
                     style={selectedCategory ? getSquircleBackground(selectedCategory.name, selectedCategory.color, isDarkMode) : { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }}
                   >
                     <IconRenderer
@@ -352,7 +352,7 @@ export function EditItemSheet({
                     />
                   </div>
                   {/* Pencil badge indicator */}
-                  <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#007aff] flex items-center justify-center border-2 border-white dark:border-[#1c1c1e]">
+                  <div className="absolute -top-1 -right-1 w-[18px] h-[18px] rounded-[9px] bg-[#007aff] flex items-center justify-center border-2 border-white dark:border-[#1c1c1e]">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -366,13 +366,11 @@ export function EditItemSheet({
                   id="edit-title"
                   value={title}
                   onChange={e => setTitle(e.target.value)}
-                  className="flex-1 px-4 py-3.5 text-[17px] outline-none transition-all duration-200"
+                  className="flex-1 text-[15px] outline-none bg-transparent"
                   style={{
-                    borderRadius: 'var(--radius-md)',
-                    backgroundColor: 'var(--surface-tertiary)',
-                    color: 'var(--text-primary)',
-                    border: '1px solid transparent',
+                    color: isDarkMode ? 'var(--text-primary)' : '#1a1a1a',
                   }}
+                  placeholder="Enter item name"
                   autoFocus
                 />
               </div>
@@ -380,39 +378,35 @@ export function EditItemSheet({
 
             {/* Category Row */}
             <div className="mb-5">
-              <label className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
+              <label className="block text-[11px] font-semibold uppercase mb-2 text-[#999999] dark:text-[var(--text-label)]" style={{ letterSpacing: '0.5px' }}>
                 CATEGORY
               </label>
               <button
                 type="button"
                 onClick={() => setIsPickerOpen(true)}
-                className="w-full flex items-center justify-between px-4 py-3.5 transition-all duration-200 cursor-pointer"
-                style={{
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'var(--surface-tertiary)',
-                }}
+                className="w-full flex items-center justify-between px-4 py-3.5 transition-all duration-200 cursor-pointer bg-white dark:bg-transparent border border-[#e5e5e5] dark:border-transparent rounded-xl"
               >
-                <div className="flex items-center gap-3">
+                <div className="flex items-center gap-2">
                   {selectedCategory ? (
                     <>
                       <div
                         className="rounded-full"
                         style={{
-                          width: '8px',
-                          height: '8px',
+                          width: '10px',
+                          height: '10px',
                           backgroundColor: getCategoryColors(selectedCategory.name, selectedCategory.color, isDarkMode).color,
                         }}
                       />
-                      <span className="text-base" style={{ color: 'var(--text-primary)' }}>{selectedCategory.name}</span>
+                      <span className="text-[15px]" style={{ color: isDarkMode ? 'var(--text-primary)' : '#1a1a1a' }}>{selectedCategory.name}</span>
                     </>
                   ) : (
-                    <span className="text-base" style={{ color: 'var(--text-secondary)' }}>Select category</span>
+                    <span className="text-[15px]" style={{ color: 'var(--text-secondary)' }}>Select category</span>
                   )}
                 </div>
                 <ChevronRight
-                  size={20}
+                  size={18}
                   style={{
-                    color: 'var(--text-tertiary)',
+                    color: '#c7c7cc',
                   }}
                 />
               </button>
@@ -444,12 +438,11 @@ export function EditItemSheet({
             />
 
             {/* Save Changes Button */}
-            <div className="mt-6">
+            <div className="mt-2">
               <button
                 onClick={handleSubmit}
                 disabled={isSubmitting || !title.trim() || !categoryId || !isChanged}
-                className="w-full py-4 px-4 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed bg-[#3b82f6] text-white hover:bg-[#2563eb] hover:-translate-y-0.5 hover:shadow-[0_6px_16px_rgba(59,130,246,0.4)]"
-                style={{ boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)' }}
+                className="w-full py-3.5 px-6 rounded-xl text-[15px] font-semibold border-none cursor-pointer transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed bg-[#007AFF] text-white hover:bg-[#0051D5] active:bg-[#004FC4]"
               >
                 {isSubmitting ? 'Saving...' : 'Save Changes'}
               </button>

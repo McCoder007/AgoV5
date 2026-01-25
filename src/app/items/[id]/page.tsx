@@ -502,55 +502,52 @@ export default function ItemDetailPage() {
                     {hasReminder && (
                         <button
                             onClick={() => setIsEditSheetOpen(true)}
-                            className={`w-full mt-5 p-4 rounded-2xl bg-[#f2f2f7] dark:bg-[#1c1c1e] border border-border-color dark:border-border-color text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70 ${cardPulseAnimation === 'done' ? 'animate-card-pulse' :
+                            className={`w-full mt-5 p-4 rounded-xl bg-white dark:bg-[#1c1c1e] border border-[#e5e5e5] dark:border-transparent text-left cursor-pointer transition-colors hover:opacity-90 active:opacity-70 ${cardPulseAnimation === 'done' ? 'animate-card-pulse' :
                                 cardPulseAnimation === 'undo' ? 'animate-card-undo' : ''
                                 }`}
                             aria-label="Edit interval"
                         >
                             {/* Top Row: Interval Text + Chevron */}
-                            <div className="flex items-center justify-between gap-3">
-                                <p className="text-[24px] font-bold leading-[1.2] text-black dark:text-white mb-3">
+                            <div className="flex items-center justify-between mb-2">
+                                <p className="text-[20px] font-semibold leading-[1.2] text-[#1a1a1a] dark:text-white">
                                     {formatIntervalDisplay()}
                                 </p>
                                 <ChevronRight
-                                    size={20}
-                                    className="text-[#636366] flex-shrink-0 opacity-50"
-                                    style={{ fontWeight: 600 }}
+                                    size={18}
+                                    className="flex-shrink-0"
+                                    style={{ color: '#c7c7cc' }}
                                 />
                             </div>
 
-                            {/* Status Badge */}
+                            {/* Status Badge (Overdue) */}
                             {taskStatus && (
-                                <div className="mb-4">
+                                <div className="mb-3">
                                     <span
-                                        className={`inline-block px-3 py-1.5 rounded-lg text-[13px] font-semibold whitespace-nowrap status-pill-animated ${getStatusPillClass(taskStatus.color)}`}
+                                        className={`text-[13px] font-semibold ${taskStatus.color === 'red' ? 'text-[#FF3B30]' : ''} status-pill-animated`}
                                     >
                                         {taskStatus.statusText}
                                     </span>
                                 </div>
                             )}
 
-                            {/* Divider */}
-                            <div className="h-px my-0 bg-[rgba(0,0,0,0.1)] dark:bg-[rgba(255,255,255,0.1)]" />
-
                             {/* Date Row */}
-                            <div className="flex justify-between gap-4 mt-[14px]">
+                            <div className="flex gap-4">
                                 {/* Last Date Column */}
-                                <div className="flex flex-col gap-0.5">
-                                    <span className="text-[11px] uppercase tracking-[0.3px] font-medium text-[#999] dark:text-[#666]">
+                                <div className="flex-1 flex flex-col gap-1">
+                                    <span className="text-[11px] uppercase tracking-[0.5px] font-semibold text-[#999999] dark:text-[#666]">
                                         LAST
                                     </span>
-                                    <span className="text-[14px] font-normal text-black dark:text-white">
+                                    <span className="text-[15px] font-medium text-[#1a1a1a] dark:text-white">
                                         {lastLog ? formatFooterDate(lastLog.date) : '—'}
                                     </span>
                                 </div>
 
                                 {/* Due Date Column */}
-                                <div className="flex flex-col gap-0.5">
-                                    <span className="text-[11px] uppercase tracking-[0.3px] font-medium text-[#999] dark:text-[#666]">
+                                <div className="flex-1 flex flex-col gap-1">
+                                    <span className="text-[11px] uppercase tracking-[0.5px] font-semibold text-[#999999] dark:text-[#666]">
                                         DUE
                                     </span>
-                                    <span className="text-[14px] font-normal text-black dark:text-white">
+                                    <span className="text-[15px] font-medium text-[#1a1a1a] dark:text-white">
                                         {item?.reminder?.nextDue ? formatFooterDate(item.reminder.nextDue) : '—'}
                                     </span>
                                 </div>
@@ -569,12 +566,12 @@ export default function ItemDetailPage() {
                     >
                         {/* Label */}
                         <div
-                            className="uppercase dark:text-[rgba(255,255,255,0.5)] text-[rgba(0,0,0,0.5)]"
+                            className="uppercase text-[#999999] dark:text-[rgba(255,255,255,0.5)]"
                             style={{
-                                fontSize: '13px',
-                                fontWeight: 500,
+                                fontSize: '11px',
+                                fontWeight: 600,
                                 letterSpacing: '0.5px',
-                                marginBottom: '6px',
+                                marginBottom: '8px',
                             }}
                         >
                             LAST COMPLETED
@@ -582,7 +579,7 @@ export default function ItemDetailPage() {
 
                         {/* Date */}
                         <div
-                            className="dark:text-white text-black"
+                            className="text-[#1a1a1a] dark:text-white"
                             style={{
                                 fontSize: '20px',
                                 fontWeight: 600,
@@ -594,7 +591,7 @@ export default function ItemDetailPage() {
 
                         {/* Relative time */}
                         <div
-                            className="dark:text-[rgba(255,255,255,0.6)] text-[rgba(0,0,0,0.6)]"
+                            className="text-[#666666] dark:text-[rgba(255,255,255,0.6)]"
                             style={{
                                 fontSize: '15px',
                             }}
@@ -676,18 +673,19 @@ export default function ItemDetailPage() {
                                                 <>
                                                     <div
                                                         style={{
-                                                            fontSize: '17px',
-                                                            fontWeight: 500,
-                                                            color: 'var(--text-primary)',
+                                                            fontSize: '15px',
+                                                            fontWeight: 400,
+                                                            color: '#1a1a1a',
                                                             marginBottom: '2px'
                                                         }}
+                                                        className="dark:!text-white"
                                                     >
                                                         Notes
                                                     </div>
                                                     <div
                                                         style={{
-                                                            fontSize: '15px',
-                                                            color: '#8e8e93',
+                                                            fontSize: '13px',
+                                                            color: '#999999',
                                                             whiteSpace: 'nowrap',
                                                             overflow: 'hidden',
                                                             textOverflow: 'ellipsis'
@@ -699,7 +697,7 @@ export default function ItemDetailPage() {
                                             ) : (
                                                 <div
                                                     style={{
-                                                        fontSize: '17px',
+                                                        fontSize: '15px',
                                                         fontWeight: 400,
                                                         color: '#007aff'
                                                     }}
@@ -714,7 +712,7 @@ export default function ItemDetailPage() {
                                     <ChevronRight
                                         size={18}
                                         className="flex-shrink-0 ml-3"
-                                        style={{ color: '#8e8e93' }}
+                                        style={{ color: '#c7c7cc' }}
                                     />
                                 </button>
 
@@ -770,10 +768,11 @@ export default function ItemDetailPage() {
                                         {/* Label */}
                                         <div
                                             style={{
-                                                fontSize: '17px',
-                                                fontWeight: hasAttachments ? 500 : 400,
-                                                color: hasAttachments ? 'var(--text-primary)' : '#007aff'
+                                                fontSize: '15px',
+                                                fontWeight: hasAttachments ? 400 : 400,
+                                                color: hasAttachments ? '#1a1a1a' : '#007aff'
                                             }}
+                                            className={hasAttachments ? "dark:!text-white" : ""}
                                         >
                                             {hasAttachments ? 'Photos & Files' : 'Add Photos & Files'}
                                         </div>
@@ -797,7 +796,7 @@ export default function ItemDetailPage() {
                                         )}
                                         <ChevronRight
                                             size={18}
-                                            style={{ color: '#8e8e93' }}
+                                            style={{ color: '#c7c7cc' }}
                                         />
                                     </div>
                                 </button>
@@ -823,54 +822,58 @@ export default function ItemDetailPage() {
                 </section>
 
                 {/* Floating Action Button (FAB) */}
-                {!isAnyModalOpen ? (
-                    <button
-                        onClick={handleDone}
-                        className={`fixed z-10 flex items-center justify-center transition-all cursor-pointer ${fabBouncing ? 'animate-fab-success' : ''}`}
-                        style={{
-                            bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
-                            right: '32px',
-                            width: '56px',
-                            height: '56px',
-                            borderRadius: '50%',
-                            background: 'var(--accent-green)',
-                            boxShadow: '0 4px 12px rgba(48, 209, 88, 0.4)',
-                            zIndex: 999
-                        }}
-                        onMouseEnter={(e) => {
-                            // Don't apply hover transform during animation
-                            if (fabBouncing) return;
-                            e.currentTarget.style.transform = 'scale(1.05)';
-                            e.currentTarget.style.boxShadow = '0 6px 16px rgba(48, 209, 88, 0.5)';
-                        }}
-                        onMouseLeave={(e) => {
-                            // Don't apply hover transform during animation
-                            if (fabBouncing) return;
-                            e.currentTarget.style.transform = 'scale(1)';
-                            e.currentTarget.style.boxShadow = '0 4px 12px rgba(48, 209, 88, 0.4)';
-                        }}
-                        onMouseDown={(e) => {
-                            // Don't apply press transform during animation
-                            if (fabBouncing) return;
-                            e.currentTarget.style.transform = 'scale(0.95)';
-                        }}
-                        onMouseUp={(e) => {
-                            // Don't apply release transform during animation
-                            if (fabBouncing) return;
-                            e.currentTarget.style.transform = 'scale(1.05)';
-                        }}
-                    >
-                        <Check size={28} color="white" />
-                    </button>
-                ) : null}
-            </main>
+                {
+                    !isAnyModalOpen ? (
+                        <button
+                            onClick={handleDone}
+                            className={`fixed z-10 flex items-center justify-center transition-all cursor-pointer ${fabBouncing ? 'animate-fab-success' : ''}`}
+                            style={{
+                                bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
+                                right: '32px',
+                                width: '56px',
+                                height: '56px',
+                                borderRadius: '50%',
+                                background: 'var(--accent-green)',
+                                boxShadow: '0 4px 12px rgba(48, 209, 88, 0.4)',
+                                zIndex: 999
+                            }}
+                            onMouseEnter={(e) => {
+                                // Don't apply hover transform during animation
+                                if (fabBouncing) return;
+                                e.currentTarget.style.transform = 'scale(1.05)';
+                                e.currentTarget.style.boxShadow = '0 6px 16px rgba(48, 209, 88, 0.5)';
+                            }}
+                            onMouseLeave={(e) => {
+                                // Don't apply hover transform during animation
+                                if (fabBouncing) return;
+                                e.currentTarget.style.transform = 'scale(1)';
+                                e.currentTarget.style.boxShadow = '0 4px 12px rgba(48, 209, 88, 0.4)';
+                            }}
+                            onMouseDown={(e) => {
+                                // Don't apply press transform during animation
+                                if (fabBouncing) return;
+                                e.currentTarget.style.transform = 'scale(0.95)';
+                            }}
+                            onMouseUp={(e) => {
+                                // Don't apply release transform during animation
+                                if (fabBouncing) return;
+                                e.currentTarget.style.transform = 'scale(1.05)';
+                            }}
+                        >
+                            <Check size={28} color="white" />
+                        </button>
+                    ) : null
+                }
+            </main >
 
             {/* Toast */}
-            {toastMessage && (
-                <div className="fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl bg-black/80 dark:bg-white/90 text-white dark:text-black text-sm font-medium z-50 animate-fade-in">
-                    {toastMessage}
-                </div>
-            )}
+            {
+                toastMessage && (
+                    <div className="fixed bottom-24 left-1/2 -translate-x-1/2 px-6 py-3 rounded-xl bg-black/80 dark:bg-white/90 text-white dark:text-black text-sm font-medium z-50 animate-fade-in">
+                        {toastMessage}
+                    </div>
+                )
+            }
 
             {/* Edit Log Modal */}
             <EditLogModal
@@ -950,6 +953,6 @@ export default function ItemDetailPage() {
                 file={previewingFile}
             />
 
-        </div>
+        </div >
     );
 }

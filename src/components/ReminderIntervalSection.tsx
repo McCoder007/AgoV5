@@ -81,10 +81,10 @@ export function ReminderIntervalSection({
     return (
         <div className="mb-6">
             {/* Section Label */}
-            <label className="block text-[13px] font-medium uppercase mb-3 text-[rgba(255,255,255,0.6)] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
+            <label className="block text-[11px] font-semibold uppercase mb-3 text-[#999999] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
                 {hideNotifyOptions ? 'INTERVAL (OPTIONAL)' : (
                     <>
-                        REMINDER INTERVAL <span className="font-normal">(OPTIONAL)</span>
+                        INTERVAL <span className="font-normal">(OPTIONAL)</span>
                     </>
                 )}
             </label>
@@ -94,16 +94,15 @@ export function ReminderIntervalSection({
                 onClick={disabled ? undefined : handleToggle}
                 className={`
           flex items-center justify-between px-4 py-3.5 rounded-xl
+          bg-white dark:bg-[rgba(55,65,81,0.4)]
+          border border-[#e5e5e5] dark:border-transparent
           ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
           transition-colors duration-200
         `}
-                style={{
-                    backgroundColor: 'rgba(55, 65, 81, 0.4)',
-                }}
                 title={disabled ? disabledReason : undefined}
             >
                 <div className="flex-1 min-w-0">
-                    <div className="text-base font-medium text-white">
+                    <div className="text-[15px] font-medium text-[#1a1a1a] dark:text-white">
                         Set an interval
                     </div>
                 </div>
@@ -122,7 +121,7 @@ export function ReminderIntervalSection({
           ${enabled ? 'max-h-[600px] opacity-100 mt-4' : 'max-h-0 opacity-0 mt-0'}
         `}
             >
-                <div className="rounded-xl p-4" style={{ backgroundColor: 'rgba(55, 65, 81, 0.6)' }}>
+                <div className="rounded-xl p-4 bg-[#fafafa] dark:bg-[rgba(55,65,81,0.6)]">
                     {/* REPEAT EVERY Section */}
                     <div className={hideNotifyOptions ? '' : 'mb-6'}>
                         <div className="flex gap-3 items-center">
@@ -137,15 +136,16 @@ export function ReminderIntervalSection({
                                 onBlur={handleIntervalBlur}
                                 className="
                   px-4 py-3 text-center text-base font-semibold
-                  text-white
-                  border-none outline-none
-                  focus:ring-2 focus:ring-[#3B82F6] focus:ring-opacity-50
+                  text-[#1a1a1a] dark:text-white
+                  bg-white dark:bg-[rgba(55,65,81,0.6)]
+                  border border-[#e5e5e5] dark:border-transparent
+                  outline-none
+                  focus:ring-2 focus:ring-[#007AFF] focus:ring-opacity-50
                   transition-shadow duration-200
+                  rounded-[10px]
                 "
                                 style={{
                                     width: '80px',
-                                    backgroundColor: 'rgba(55, 65, 81, 0.6)',
-                                    borderRadius: '10px',
                                 }}
                             />
 
@@ -156,15 +156,14 @@ export function ReminderIntervalSection({
                                     onChange={(e) => onIntervalUnitChange(e.target.value as IntervalUnit)}
                                     className="
                     w-full appearance-none px-4 py-3 pr-10 text-base
-                    text-white
-                    border-none outline-none cursor-pointer
-                    focus:ring-2 focus:ring-[#3B82F6] focus:ring-opacity-50
+                    text-[#1a1a1a] dark:text-white
+                    bg-white dark:bg-[rgba(55,65,81,0.6)]
+                    border border-[#e5e5e5] dark:border-transparent
+                    outline-none cursor-pointer
+                    focus:ring-2 focus:ring-[#007AFF] focus:ring-opacity-50
                     transition-shadow duration-200
+                    rounded-[10px]
                   "
-                                    style={{
-                                        backgroundColor: 'rgba(55, 65, 81, 0.6)',
-                                        borderRadius: '10px',
-                                    }}
                                 >
                                     {UNIT_OPTIONS.map(opt => (
                                         <option key={opt.value} value={opt.value}>{opt.label}</option>
@@ -172,7 +171,7 @@ export function ReminderIntervalSection({
                                 </select>
                                 <ChevronDown
                                     size={16}
-                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[rgba(255,255,255,0.4)] pointer-events-none"
+                                    className="absolute right-3 top-1/2 -translate-y-1/2 text-[#c7c7cc] dark:text-[rgba(255,255,255,0.4)] pointer-events-none"
                                 />
                             </div>
                         </div>
