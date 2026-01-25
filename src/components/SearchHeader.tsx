@@ -58,6 +58,39 @@ export function SearchHeader({
 
   return (
     <div className="flex items-center gap-3 w-full">
+      {/* Smart Menu Button */}
+      <button
+        onClick={onMenuClick}
+        className={clsx(
+          'flex-shrink-0 relative h-11 w-11 rounded-xl flex items-center justify-center transition-all border-none cursor-pointer',
+          isDarkMode
+            ? 'bg-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.15)] active:bg-[rgba(255,255,255,0.2)]'
+            : 'bg-[rgba(0,0,0,0.05)] hover:bg-[rgba(0,0,0,0.08)] active:bg-[rgba(0,0,0,0.12)]'
+        )}
+        aria-label="View and filter options"
+        aria-expanded={false}
+        aria-haspopup="dialog"
+      >
+        <span
+          className="text-[20px] font-semibold"
+          style={{
+            color: isDarkMode ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 0, 0, 0.7)',
+          }}
+        >
+          ≡
+        </span>
+        {hasActiveFilters && (
+          <span
+            className="absolute top-2 right-2 w-2 h-2 rounded-full"
+            style={{
+              background: '#007AFF',
+              border: `2px solid ${isDarkMode ? '#000000' : '#ffffff'}`,
+              boxShadow: isDarkMode ? 'none' : '0 0 0 1px rgba(0, 0, 0, 0.05)',
+            }}
+          />
+        )}
+      </button>
+
       {/* Ago Logo/Title */}
       <div className="flex-shrink-0">
         <h1 className="text-2xl font-bold tracking-tight text-gray-900 dark:text-white whitespace-nowrap">
@@ -102,39 +135,6 @@ export function SearchHeader({
           )}
         </div>
       </div>
-
-      {/* Smart Menu Button */}
-      <button
-        onClick={onMenuClick}
-        className={clsx(
-          'flex-shrink-0 relative h-11 w-11 rounded-xl flex items-center justify-center transition-all border-none cursor-pointer',
-          isDarkMode
-            ? 'bg-[rgba(255,255,255,0.1)] hover:bg-[rgba(255,255,255,0.15)] active:bg-[rgba(255,255,255,0.2)]'
-            : 'bg-[rgba(0,0,0,0.05)] hover:bg-[rgba(0,0,0,0.08)] active:bg-[rgba(0,0,0,0.12)]'
-        )}
-        aria-label="View and filter options"
-        aria-expanded={false}
-        aria-haspopup="dialog"
-      >
-        <span
-          className="text-[20px] font-semibold"
-          style={{
-            color: isDarkMode ? 'rgba(255, 255, 255, 0.8)' : 'rgba(0, 0, 0, 0.7)',
-          }}
-        >
-          ≡
-        </span>
-        {hasActiveFilters && (
-          <span
-            className="absolute top-2 right-2 w-2 h-2 rounded-full"
-            style={{
-              background: '#007AFF',
-              border: `2px solid ${isDarkMode ? '#000000' : '#ffffff'}`,
-              boxShadow: isDarkMode ? 'none' : '0 0 0 1px rgba(0, 0, 0, 0.05)',
-            }}
-          />
-        )}
-      </button>
     </div>
   );
 }
