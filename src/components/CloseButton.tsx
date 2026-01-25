@@ -25,10 +25,9 @@ export function CloseButton({ onClick, className, size = 'md' }: CloseButtonProp
             type="button"
             onClick={onClick}
             className={clsx(
-                'flex items-center justify-center rounded-full transition-opacity',
+                'flex items-center justify-center transition-opacity',
                 'min-w-[44px] min-h-[44px]', // 44px touch target for accessibility
-                'bg-[rgba(0,0,0,0.06)] dark:bg-[rgba(255,255,255,0.1)]',
-                'hover:opacity-80 active:opacity-60',
+                'hover:opacity-70 active:opacity-50',
                 sizeClasses,
                 className
             )}
@@ -43,7 +42,7 @@ export function CloseButton({ onClick, className, size = 'md' }: CloseButtonProp
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeLinejoin="round"
-                className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
+                className="text-[rgba(0,0,0,0.45)] dark:text-[rgba(255,255,255,0.55)]"
             >
                 <line x1="18" y1="6" x2="6" y2="18" />
                 <line x1="6" y1="6" x2="18" y2="18" />

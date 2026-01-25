@@ -25,12 +25,17 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
     const autoProcessingRef = useRef(false);
     const recordingStateRef = useRef(recordingState);
     const [processingMessageIndex, setProcessingMessageIndex] = useState(0);
+    const [inlineError, setInlineError] = useState<string | null>(null);
 
-    // Show toast on recording error
+    // Show error inline and notify parent
     useEffect(() => {
-        if (recordingError && onError) {
-            onError(recordingError);
+        if (recordingError) {
+            setInlineError(recordingError);
+            onError?.(recordingError);
             clearError();
+            // Auto-clear inline error after 3 seconds
+            const timeout = setTimeout(() => setInlineError(null), 3000);
+            return () => clearTimeout(timeout);
         }
     }, [recordingError, onError, clearError]);
 
@@ -124,7 +129,7 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
     };
 
     const buttonSize = compact ? 32 : 44;
-    const iconSize = compact ? 14 : 16;
+    const iconSize = compact ? 18 : 22;
     const stopIconSize = compact ? 10 : 14;
 
     return (
@@ -146,6 +151,17 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
                     {PROCESSING_MESSAGES[processingMessageIndex]}
                 </span>
             )}
+            {!compact && recordingState === 'idle' && inlineError && (
+                <span
+                    className="text-red-500 dark:text-red-400"
+                    style={{
+                        fontSize: '13px',
+                        fontWeight: 500,
+                    }}
+                >
+                    {inlineError}
+                </span>
+            )}
             <button
                 type="button"
                 onClick={handleVoiceNote}
@@ -165,7 +181,7 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
                         ? '#FF3B30'
                         : recordingState === 'processing'
                             ? '#8E8E93'
-                            : 'rgba(118, 118, 128, 0.24)',
+                            : 'transparent',
                     border: 'none',
                 }}
                 aria-label={

@@ -303,7 +303,7 @@ export function FilePreviewModal({ isOpen, onClose, file }: FilePreviewModalProp
                         {/* Close Button */}
                         <button
                             onClick={onClose}
-                            className="flex items-center justify-center min-w-[44px] min-h-[44px] bg-[rgba(0,0,0,0.05)] dark:bg-[rgba(255,255,255,0.1)] hover:opacity-80 transition-opacity rounded-full"
+                            className="flex items-center justify-center min-w-[44px] min-h-[44px] hover:opacity-70 active:opacity-50 transition-opacity"
                             aria-label="Close"
                         >
                             <svg
@@ -312,10 +312,10 @@ export function FilePreviewModal({ isOpen, onClose, file }: FilePreviewModalProp
                                 viewBox="0 0 24 24"
                                 fill="none"
                                 stroke="currentColor"
-                                strokeWidth="2"
+                                strokeWidth="2.5"
                                 strokeLinecap="round"
                                 strokeLinejoin="round"
-                                className="text-[rgba(0,0,0,0.6)] dark:text-[rgba(255,255,255,0.8)]"
+                                className="text-[rgba(0,0,0,0.45)] dark:text-[rgba(255,255,255,0.55)]"
                             >
                                 <line x1="18" y1="6" x2="6" y2="18" />
                                 <line x1="6" y1="6" x2="18" y2="18" />
