@@ -310,7 +310,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
                       value={newCatName}
                       onChange={e => setNewCatName(e.target.value)}
                       placeholder="Category name"
-                      className="flex-1 bg-gray-50 dark:bg-gray-800 border-none rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500"
+                      className="flex-1 bg-gray-50 dark:bg-gray-800 border-none rounded-lg px-3 py-2 text-base focus:ring-2 focus:ring-blue-500"
                       onKeyDown={e => e.key === 'Enter' && addCategory()}
                     />
                     <button onClick={addCategory} className="text-blue-600 font-medium px-3 text-sm">Add</button>
@@ -328,7 +328,7 @@ export function SettingsSheet({ isOpen, onClose }: SettingsSheetProps) {
                           type="text"
                           value={editName}
                           onChange={e => setEditName(e.target.value)}
-                          className="flex-1 bg-gray-50 dark:bg-gray-800 border-none rounded-lg px-3 py-1.5 text-sm focus:ring-2 focus:ring-blue-500"
+                          className="flex-1 bg-gray-50 dark:bg-gray-800 border-none rounded-lg px-3 py-1.5 text-base focus:ring-2 focus:ring-blue-500"
                           onKeyDown={e => e.key === 'Enter' && saveEdit(cat.id)}
                         />
                         <button onClick={() => saveEdit(cat.id)} className="text-green-600 p-2">

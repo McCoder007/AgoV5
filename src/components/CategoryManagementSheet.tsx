@@ -324,7 +324,7 @@ export function CategoryManagementSheet({
                                         onChange={e => setNewCatName(e.target.value)}
                                         placeholder="Category name"
                                         className={clsx(
-                                            "flex-1 bg-transparent border-none rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#007aff]",
+                                            "flex-1 bg-transparent border-none rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-[#007aff]",
                                             isDarkMode ? 'text-white placeholder:text-gray-500' : 'text-black placeholder:text-gray-400'
                                         )}
                                         onKeyDown={e => e.key === 'Enter' && handleAddCategory()}
@@ -462,7 +462,7 @@ export function CategoryManagementSheet({
                                         value={editName}
                                         onChange={e => setEditName(e.target.value)}
                                         className={clsx(
-                                            "w-full bg-transparent border rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-[#007aff]",
+                                            "w-full bg-transparent border rounded-lg px-3 py-2 text-base focus:outline-none focus:ring-2 focus:ring-[#007aff]",
                                             isDarkMode
                                                 ? 'text-white border-gray-600'
                                                 : 'text-black border-gray-300'

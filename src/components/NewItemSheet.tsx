@@ -671,7 +671,7 @@ export function NewItemSheet({
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   placeholder="e.g. Water Plants, Oil Change, Dentist"
-                  className="flex-1 text-[15px] outline-none bg-transparent text-[#1a1a1a] dark:text-white placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]"
+                  className="flex-1 text-base outline-none bg-transparent text-[#1a1a1a] dark:text-white placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]"
                   autoFocus
                 />
               </div>
@@ -744,7 +744,7 @@ export function NewItemSheet({
                   }}
                   placeholder="mm/dd/yyyy"
                   className={clsx(
-                    "w-full pl-4 pr-12 py-3.5 text-[15px] rounded-xl outline-none transition-all duration-200",
+                            "w-full pl-4 pr-12 py-3.5 text-base rounded-xl outline-none transition-all duration-200",
                     "bg-white dark:bg-[rgba(55,65,81,0.4)]",
                     "border border-[#e5e5e5] dark:border-transparent",
                     "text-[#1a1a1a] dark:text-white",
@@ -863,8 +863,8 @@ export function NewItemSheet({
                   value={noteText}
                   onChange={e => setNoteText(e.target.value)}
                   placeholder="Add details, observations, or reminders..."
-                  className={clsx(
-                    "w-full px-4 py-3 text-[15px] rounded-xl outline-none transition-all duration-200 resize-y",
+                        className={clsx(
+                          "w-full px-4 py-3 text-base rounded-xl outline-none transition-all duration-200 resize-y",
                     "bg-white dark:bg-[rgba(55,65,81,0.6)]",
                     "text-[#1a1a1a] dark:text-white",
                     "placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]",

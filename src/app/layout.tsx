@@ -33,6 +33,9 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
+  minimumScale: 1,
+  maximumScale: 1,
+  userScalable: false,
   viewportFit: "cover",
   themeColor: [
     { media: "(prefers-color-scheme: light)", color: "#ffffff" },
@@ -74,7 +77,7 @@ export default function RootLayout({
         <ThemeProvider>
           <DataProvider>
             <FilterProvider>
-              <main className="max-w-md mx-auto min-h-[100dvh] bg-background dark:bg-background shadow-2xl relative flex flex-col">
+              <main className="max-w-md mx-auto min-h-[100dvh] bg-background dark:bg-background shadow-2xl relative flex flex-col overflow-x-hidden">
                 {children}
               </main>
             </FilterProvider>

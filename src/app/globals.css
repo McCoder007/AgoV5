@@ -136,6 +136,13 @@
   --shimmer-shine: #FFFFFF;
 }
 
+/* Prevent horizontal overflow and zoom on iOS */
+html {
+  overflow-x: hidden;
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -147,7 +154,12 @@ body {
   -webkit-tap-highlight-color: transparent;
   /* Smooth transition for theme switching */
   transition: background-color 0.3s ease;
+  /* Prevent horizontal overflow */
+  overflow-x: hidden;
+  /* Prevent pull-to-refresh and overscroll bounce causing layout issues */
+  overscroll-behavior: none;
 }
+
 
 /* Smooth reveal class for scroll restoration */
 .reveal-content {
