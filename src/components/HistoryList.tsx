@@ -18,20 +18,20 @@ interface HistoryListProps {
  */
 function formatNoteWithBullets(noteText: string): string {
     if (!noteText || !noteText.trim()) return noteText;
-    
+
     // Split by bullet character, but preserve the bullet in the split
     const parts = noteText.split('•');
-    
+
     // If no bullets found, return original text
     if (parts.length === 1) return noteText.trim();
-    
+
     // Process each part
     const formattedParts: string[] = [];
-    
+
     parts.forEach((part, index) => {
         const trimmed = part.trim();
         if (!trimmed) return; // Skip empty parts
-        
+
         // First part might not have a bullet prefix (if text starts before first bullet)
         if (index === 0 && !noteText.trim().startsWith('•')) {
             formattedParts.push(trimmed);
@@ -40,7 +40,7 @@ function formatNoteWithBullets(noteText: string): string {
             formattedParts.push(`• ${trimmed}`);
         }
     });
-    
+
     return formattedParts.join('\n');
 }
 
@@ -49,7 +49,7 @@ function formatNoteWithBullets(noteText: string): string {
  */
 function NoteDisplay({ note }: { note: string }) {
     const formattedNote = formatNoteWithBullets(note);
-    
+
     return (
         <div className="mt-2">
             <div
@@ -113,11 +113,11 @@ export function HistoryList({ logs, category, onLogUpdate, onLogClick }: History
             {logs.map((log, index) => {
                 const dateLogs = logsByDate.get(log.date) || [];
                 const hasMultipleOnDate = dateLogs.length > 1;
-                
+
                 const formattedDate = parseDateOnly(log.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });
                 const formattedTime = hasMultipleOnDate ? formatTimeFromISO(log.createdAt) : '';
                 const displayDate = hasMultipleOnDate ? `${formattedDate} at ${formattedTime}` : formattedDate;
-                
+
                 const isLast = index === logs.length - 1;
 
                 // Calculate ago text using unified time formatting
@@ -141,7 +141,7 @@ export function HistoryList({ logs, category, onLogUpdate, onLogClick }: History
 
                         {/* Content Card */}
                         <div
-                            className="flex-1 p-3.5 rounded-xl bg-[#f2f2f7] dark:bg-[#1c1c1e] cursor-pointer active:opacity-80 transition-opacity"
+                            className="flex-1 p-3.5 rounded-xl bg-[#fafafa] dark:bg-[#1c1c1e] cursor-pointer active:opacity-80 transition-opacity"
                             onClick={() => onLogClick?.(log)}
                         >
                             <div className="flex items-center justify-between">

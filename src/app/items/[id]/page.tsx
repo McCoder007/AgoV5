@@ -78,7 +78,7 @@ export default function ItemDetailPage() {
     const item = items.find(i => i.id === id);
     const category = categories.find(c => c.id === item?.categoryId);
     const lastLog = logs[0]; // logs are sorted desc by date
-    
+
     // Get display icon: item.icon > category.icon > default
     const getDefaultCategoryIcon = (cat: typeof category): string => {
         if (!cat) return 'ph:list-bullets-fill';
@@ -564,7 +564,7 @@ export default function ItemDetailPage() {
                 {/* Last Completed Card - Only for items without interval/reminder */}
                 {!hasReminder && lastLog && (
                     <div
-                        className="mt-5 mb-4 rounded-xl bg-[#f2f2f7] dark:bg-[#1c1c1e]"
+                        className="mt-5 mb-4 rounded-xl bg-white dark:bg-[#1c1c1e] border border-[#e5e5e5] dark:border-transparent"
                         style={{ padding: '16px' }}
                     >
                         {/* Label */}
@@ -625,7 +625,7 @@ export default function ItemDetailPage() {
 
                     return (
                         <section className="pt-6 mb-5">
-                            <div className="rounded-xl overflow-hidden bg-[#f2f2f7] dark:bg-[#1c1c1e]">
+                            <div className="rounded-xl overflow-hidden bg-white dark:bg-[#1c1c1e] border border-[#e5e5e5] dark:border-transparent">
                                 {/* Notes Row */}
                                 <button
                                     onClick={() => router.push(`/items/${id}/notes`)}
@@ -720,7 +720,7 @@ export default function ItemDetailPage() {
 
                                 {/* Separator */}
                                 <div
-                                    className="h-px bg-[rgba(0,0,0,0.1)] dark:bg-[rgba(255,255,255,0.1)]"
+                                    className="h-[0.5px] bg-[#e5e5e5] dark:bg-[rgba(255,255,255,0.1)]"
                                 />
 
                                 {/* Photos & Files Row */}

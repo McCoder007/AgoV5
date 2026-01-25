@@ -530,10 +530,7 @@ export function EditLogModal({ isOpen, onClose, log, onSave, onDelete, onShowToa
                                         <button
                                             type="button"
                                             onClick={handlePhotosAndFilesClick}
-                                            className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer"
-                                            style={{
-                                                backgroundColor: 'var(--surface-tertiary)',
-                                            }}
+                                            className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer bg-white dark:bg-[var(--surface-tertiary)] border border-[#e5e5e5] dark:border-transparent"
                                         >
                                             <div className="flex items-center gap-3">
                                                 <div style={{ color: 'var(--color-primary)' }}>
