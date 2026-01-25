@@ -59,6 +59,7 @@ export function EditItemSheet({
   const [isAnimating, setIsAnimating] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [isInputFocused, setIsInputFocused] = useState(false);
 
   // Reminder state
   const [reminderEnabled, setReminderEnabled] = useState(false);
@@ -285,6 +286,12 @@ export function EditItemSheet({
       role="dialog"
       aria-modal="true"
     >
+      {/* Placeholder styling for input */}
+      <style>{`
+        #edit-title::placeholder {
+          color: ${isDarkMode ? '#98989d' : '#6b7280'};
+        }
+      `}</style>
       <div
         className={clsx(
           "fixed inset-0 transition-opacity",
@@ -336,47 +343,91 @@ export function EditItemSheet({
           style={{ scrollbarWidth: 'thin' }}
         >
           <div className="pb-5">
-            {/* Row 1: Identity (Icon Trigger + Text Input) */}
+            {/* Icon Row */}
             <div className="mb-5">
-              <label htmlFor="edit-title" className="block text-[11px] font-semibold uppercase mb-2 text-[#999999] dark:text-[var(--text-label)]" style={{ letterSpacing: '0.5px' }}>
-                ITEM NAME
+              <label className="block text-[11px] font-semibold uppercase mb-2" style={{ letterSpacing: '0.5px', color: isDarkMode ? '#98989d' : '#6b7280' }}>
+                ICON
               </label>
-              <div className="flex items-center gap-3 p-4 bg-white dark:bg-transparent border border-[#e5e5e5] dark:border-transparent rounded-xl">
-                {/* Icon Trigger */}
-                <button
-                  type="button"
-                  onClick={() => setIsIconPickerOpen(true)}
-                  className="flex-shrink-0 relative"
-                  aria-label="Change icon"
-                >
+              <button
+                type="button"
+                onClick={() => setIsIconPickerOpen(true)}
+                className="w-full flex items-center justify-between cursor-pointer transition-colors active:opacity-80"
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: '12px',
+                  backgroundColor: isDarkMode ? '#2c2c2e' : '#f3f4f6',
+                  border: isDarkMode ? '1px solid #3a3a3c' : '1px solid #e5e7eb',
+                }}
+                aria-label="Change icon"
+              >
+                <div className="flex items-center gap-3">
+                  {/* Icon Display */}
                   <div
-                    className="w-10 h-10 rounded-[10px] flex items-center justify-center transition-all hover:scale-105"
-                    style={selectedCategory ? getSquircleBackground(selectedCategory.name, selectedCategory.color, isDarkMode) : { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' }}
+                    className="flex items-center justify-center"
+                    style={{
+                      width: '32px',
+                      height: '32px',
+                      borderRadius: '8px',
+                      backgroundColor: isDarkMode ? '#3a3a3c' : '#e5e7eb',
+                    }}
                   >
                     <IconRenderer
                       icon={selectedIcon}
-                      className="text-2xl"
-                      style={selectedCategory ? getSquircleIconColor(selectedCategory.name, selectedCategory.color, isDarkMode) : { color: isDarkMode ? '#9CA3AF' : '#4B5563' }}
+                      style={{
+                        fontSize: '18px',
+                        ...(selectedCategory ? getSquircleIconColor(selectedCategory.name, selectedCategory.color, isDarkMode) : { color: isDarkMode ? '#9CA3AF' : '#4B5563' })
+                      }}
                     />
                   </div>
-                  {/* Pencil badge indicator */}
-                  <div className="absolute -top-1 -right-1 w-[18px] h-[18px] rounded-[9px] bg-[#007aff] flex items-center justify-center border-2 border-white dark:border-[#1c1c1e]">
-                    <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
-                      <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
-                      <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
-                    </svg>
-                  </div>
-                </button>
-                {/* Text Input */}
+                  {/* Tap to change text */}
+                  <span
+                    style={{
+                      fontSize: '16px',
+                      fontWeight: 400,
+                      fontStyle: 'italic',
+                      color: isDarkMode ? '#98989d' : '#6b7280',
+                    }}
+                  >
+                    Tap to change
+                  </span>
+                </div>
+                {/* Chevron */}
+                <ChevronRight
+                  size={14}
+                  style={{ color: isDarkMode ? '#636366' : '#9ca3af' }}
+                />
+              </button>
+            </div>
+
+            {/* Item Name Input */}
+            <div className="mb-5">
+              <label htmlFor="edit-title" className="block text-[11px] font-semibold uppercase mb-2" style={{ letterSpacing: '0.5px', color: isDarkMode ? '#98989d' : '#6b7280' }}>
+                ITEM NAME
+              </label>
+              <div
+                className="transition-all duration-200"
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: '12px',
+                  backgroundColor: isDarkMode ? '#2c2c2e' : '#f3f4f6',
+                  border: isInputFocused 
+                    ? '1px solid #0a84ff' 
+                    : isDarkMode ? '1px solid #3a3a3c' : '1px solid #e5e7eb',
+                }}
+              >
                 <input
                   ref={inputRef}
                   type="text"
                   id="edit-title"
                   value={title}
                   onChange={e => setTitle(e.target.value)}
-                  className="flex-1 text-[15px] outline-none bg-transparent"
+                  onFocus={() => setIsInputFocused(true)}
+                  onBlur={() => setIsInputFocused(false)}
+                  className="w-full outline-none bg-transparent"
                   style={{
-                    color: isDarkMode ? 'var(--text-primary)' : '#1a1a1a',
+                    fontSize: '16px',
+                    fontWeight: 400,
+                    color: isDarkMode ? '#ffffff' : '#1c1c1e',
                   }}
                   placeholder="Enter item name"
                   autoFocus
@@ -386,36 +437,40 @@ export function EditItemSheet({
 
             {/* Category Row */}
             <div className="mb-5">
-              <label className="block text-[11px] font-semibold uppercase mb-2 text-[#999999] dark:text-[var(--text-label)]" style={{ letterSpacing: '0.5px' }}>
+              <label className="block text-[11px] font-semibold uppercase mb-2" style={{ letterSpacing: '0.5px', color: isDarkMode ? '#98989d' : '#6b7280' }}>
                 CATEGORY
               </label>
               <button
                 type="button"
                 onClick={() => setIsPickerOpen(true)}
-                className="w-full flex items-center justify-between px-4 py-3.5 transition-all duration-200 cursor-pointer bg-white dark:bg-transparent border border-[#e5e5e5] dark:border-transparent rounded-xl"
+                className="w-full flex items-center justify-between cursor-pointer transition-colors active:opacity-80"
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: '12px',
+                  backgroundColor: isDarkMode ? '#2c2c2e' : '#f3f4f6',
+                  border: isDarkMode ? '1px solid #3a3a3c' : '1px solid #e5e7eb',
+                }}
               >
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-3">
                   {selectedCategory ? (
                     <>
                       <div
-                        className="rounded-full"
                         style={{
-                          width: '10px',
-                          height: '10px',
+                          width: '12px',
+                          height: '12px',
+                          borderRadius: '6px',
                           backgroundColor: getCategoryColors(selectedCategory.name, selectedCategory.color, isDarkMode).color,
                         }}
                       />
-                      <span className="text-[15px]" style={{ color: isDarkMode ? 'var(--text-primary)' : '#1a1a1a' }}>{selectedCategory.name}</span>
+                      <span style={{ fontSize: '16px', fontWeight: 400, color: isDarkMode ? '#ffffff' : '#1c1c1e' }}>{selectedCategory.name}</span>
                     </>
                   ) : (
-                    <span className="text-[15px]" style={{ color: 'var(--text-secondary)' }}>Select category</span>
+                    <span style={{ fontSize: '16px', fontWeight: 400, color: isDarkMode ? '#98989d' : '#6b7280' }}>Select category</span>
                   )}
                 </div>
                 <ChevronRight
-                  size={18}
-                  style={{
-                    color: '#c7c7cc',
-                  }}
+                  size={14}
+                  style={{ color: isDarkMode ? '#636366' : '#9ca3af' }}
                 />
               </button>
             </div>

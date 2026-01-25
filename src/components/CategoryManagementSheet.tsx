@@ -8,7 +8,6 @@ import clsx from 'clsx';
 import { Category, DEFAULT_CATEGORY_COLORS } from '@/lib/types';
 import { getCategoryColors, findColorVariant, getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
 import { categoriesRepo } from '@/lib/storage/categoriesRepo';
-import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { BackButton } from '@/components/BackButton';
 import { IconRenderer } from '@/components/IconRenderer';
 import { IconPickerModal } from '@/components/IconPickerModal';
@@ -183,25 +182,12 @@ export function CategoryManagementSheet({
     const handleSaveCategory = async () => {
         if (!editingCategoryId || !editName.trim()) return;
 
-        const oldCategory = categories.find(c => c.id === editingCategoryId);
-        const iconChanged = oldCategory?.icon !== editIcon;
-
-        // Update category
+        // Update category - items without custom icons automatically inherit this
         await categoriesRepo.update(editingCategoryId, {
             name: editName.trim(),
             color: editColor || undefined,
             icon: editIcon !== 'ph:list-bullets-fill' ? editIcon : undefined,
         });
-
-        // If icon changed, propagate to items without custom icons
-        if (iconChanged && editIcon !== 'ph:list-bullets-fill') {
-            const allItems = await itemsRepo.getAll();
-            const categoryItems = allItems.filter(item => item.categoryId === editingCategoryId && !item.icon);
-            
-            for (const item of categoryItems) {
-                await itemsRepo.update(item.id, { icon: editIcon });
-            }
-        }
 
         setViewMode('list');
         setEditingCategoryId(null);

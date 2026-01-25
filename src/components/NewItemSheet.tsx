@@ -367,7 +367,7 @@ export function NewItemSheet({
         categoryId: categoryId || '',
         reminder: reminderData,
         notes: notesData,
-        icon: selectedIcon !== 'ph:list-bullets-fill' ? selectedIcon : undefined,
+        icon: selectedIcon !== 'ph:list-bullets-fill' && hasCustomIcon ? selectedIcon : undefined,
       });
 
       let logEntry: LogEntry | undefined;
