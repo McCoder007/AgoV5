@@ -232,23 +232,31 @@ export default function Home() {
       const logB = lastLogs[b.id];
 
       switch (sortMethod) {
-        case 'recently-done':
+        case 'recently-done': {
           // Newest First: lastDone desc; Never Done items at bottom
           if (!logA && !logB) return a.title.localeCompare(b.title); // Both never done, alphabetical
           if (!logA) return 1;  // A never done, goes to bottom
           if (!logB) return -1; // B never done, goes to bottom
           // Both have logs, sort by date desc (newest first)
-          return logB.date.localeCompare(logA.date);
+          const recentDateCompare = logB.date.localeCompare(logA.date);
+          if (recentDateCompare !== 0) return recentDateCompare;
+          // Same date, sort by createdAt desc (most recently completed first)
+          return logB.createdAt.localeCompare(logA.createdAt);
+        }
 
-        case 'oldest-first':
+        case 'oldest-first': {
           // Oldest First: lastDone asc; Never Done items at bottom
           if (!logA && !logB) return a.title.localeCompare(b.title); // Both never done, alphabetical
           if (!logA) return 1;  // A never done, goes to bottom
           if (!logB) return -1; // B never done, goes to bottom
           // Both have logs, sort by date asc (oldest first)
-          return logA.date.localeCompare(logB.date);
+          const oldestDateCompare = logA.date.localeCompare(logB.date);
+          if (oldestDateCompare !== 0) return oldestDateCompare;
+          // Same date, sort by createdAt asc (earliest completed first)
+          return logA.createdAt.localeCompare(logB.createdAt);
+        }
 
-        case 'alphabetical':
+        case 'alphabetical': {
           // Alphabetical: title asc; secondary stable sort by lastDone desc
           const titleCompare = a.title.localeCompare(b.title);
           if (titleCompare !== 0) return titleCompare;
@@ -256,15 +264,23 @@ export default function Home() {
           if (!logA && !logB) return 0;
           if (!logA) return 1;
           if (!logB) return -1;
-          return logB.date.localeCompare(logA.date);
+          const alphDateCompare = logB.date.localeCompare(logA.date);
+          if (alphDateCompare !== 0) return alphDateCompare;
+          // Same date, sort by createdAt desc (most recently completed first)
+          return logB.createdAt.localeCompare(logA.createdAt);
+        }
 
-        case 'never-done':
+        case 'never-done': {
           // Never Done: Never Done items first; then lastDone desc
           if (!logA && !logB) return a.title.localeCompare(b.title); // Both never done, alphabetical
           if (!logA) return -1; // A never done, goes first
           if (!logB) return 1;  // B never done, goes first
           // Both have logs, sort by date desc
-          return logB.date.localeCompare(logA.date);
+          const neverDoneDateCompare = logB.date.localeCompare(logA.date);
+          if (neverDoneDateCompare !== 0) return neverDoneDateCompare;
+          // Same date, sort by createdAt desc (most recently completed first)
+          return logB.createdAt.localeCompare(logA.createdAt);
+        }
 
         default:
           return a.title.localeCompare(b.title);
