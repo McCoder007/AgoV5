@@ -15,7 +15,7 @@ import { useSmartCategory } from '@/hooks/useSmartCategory';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
-import { useCategories } from '@/hooks/useData';
+import { useDataContext } from '@/contexts/DataContext';
 import { format, parse, isValid, isFuture } from 'date-fns';
 import { LogEntry, IntervalUnit, NotifyTiming, TaskFile } from '@/lib/types';
 import { calculateNextDue } from '@/lib/dateUtils';
@@ -69,7 +69,7 @@ export function NewItemSheet({
   onSave,
   onCategoryCreated,
 }: NewItemSheetProps) {
-  const { categories, reload: reloadCategories } = useCategories();
+  const { categories, reloadCategories } = useDataContext();
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
   const [selectedIcon, setSelectedIcon] = useState<string>('ph:list-bullets-fill');
