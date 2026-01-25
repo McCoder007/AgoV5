@@ -42,7 +42,7 @@ import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import { IconRenderer } from '@/components/IconRenderer';
 import { CATEGORY_DEFAULT_ICONS } from '@/lib/categoryConstants';
 import Link from 'next/link';
-import { Pencil, ChevronRight, Check } from 'lucide-react';
+import { Pencil, ChevronRight } from 'lucide-react';
 import { BackButton } from '@/components/BackButton';
 
 export default function ItemDetailPage() {
@@ -826,41 +826,30 @@ export default function ItemDetailPage() {
                     !isAnyModalOpen ? (
                         <button
                             onClick={handleDone}
-                            className={`fixed z-10 flex items-center justify-center transition-all cursor-pointer ${fabBouncing ? 'animate-fab-success' : ''}`}
                             style={{
-                                bottom: 'calc(32px + env(safe-area-inset-bottom, 0px))',
-                                right: '32px',
-                                width: '56px',
-                                height: '56px',
-                                borderRadius: '50%',
-                                background: 'var(--accent-green)',
-                                boxShadow: '0 4px 12px rgba(48, 209, 88, 0.4)',
-                                zIndex: 999
-                            }}
-                            onMouseEnter={(e) => {
-                                // Don't apply hover transform during animation
-                                if (fabBouncing) return;
-                                e.currentTarget.style.transform = 'scale(1.05)';
-                                e.currentTarget.style.boxShadow = '0 6px 16px rgba(48, 209, 88, 0.5)';
-                            }}
-                            onMouseLeave={(e) => {
-                                // Don't apply hover transform during animation
-                                if (fabBouncing) return;
-                                e.currentTarget.style.transform = 'scale(1)';
-                                e.currentTarget.style.boxShadow = '0 4px 12px rgba(48, 209, 88, 0.4)';
-                            }}
-                            onMouseDown={(e) => {
-                                // Don't apply press transform during animation
-                                if (fabBouncing) return;
-                                e.currentTarget.style.transform = 'scale(0.95)';
-                            }}
-                            onMouseUp={(e) => {
-                                // Don't apply release transform during animation
-                                if (fabBouncing) return;
-                                e.currentTarget.style.transform = 'scale(1.05)';
+                                position: 'fixed',
+                                bottom: '24px',
+                                right: '24px',
+                                display: 'flex',
+                                alignItems: 'center',
+                                gap: '8px',
+                                backgroundColor: '#2ecc71',
+                                color: 'white',
+                                padding: '16px 24px',
+                                border: 'none',
+                                borderRadius: '50px',
+                                fontFamily: 'sans-serif',
+                                fontWeight: 600,
+                                fontSize: '16px',
+                                boxShadow: '0 4px 12px rgba(0,0,0,0.15)',
+                                cursor: 'pointer',
+                                zIndex: 1000
                             }}
                         >
-                            <Check size={28} color="white" />
+                            <svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={3} strokeLinecap="round" strokeLinejoin="round">
+                                <polyline points="20 6 9 17 4 12"></polyline>
+                            </svg>
+                            Log Again
                         </button>
                     ) : null
                 }
