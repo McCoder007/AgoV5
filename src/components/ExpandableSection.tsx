@@ -25,30 +25,27 @@ export function ExpandableSection({
       <button
         type="button"
         onClick={onToggle}
-        className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer"
-        style={{
-          backgroundColor: 'var(--surface-tertiary)',
-        }}
+        className={clsx(
+          "w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer",
+          "bg-white dark:bg-[rgba(55,65,81,0.4)]",
+          "border border-[#e5e5e5] dark:border-transparent"
+        )}
       >
-        <div className="flex items-center gap-3">
-          <div style={{ color: 'var(--color-primary)' }}>
+        <div className="flex items-center gap-2">
+          <div className="text-[#007AFF]">
             {icon}
           </div>
-          <span
-            className="font-medium"
-            style={{
-              fontSize: '16px',
-              color: 'var(--color-primary)',
-            }}
-          >
+          <span className="text-[15px] text-[#007AFF]">
             {label}
           </span>
         </div>
         <ChevronRight
-          size={20}
-          className="transition-transform duration-300"
+          size={18}
+          className={clsx(
+            "transition-transform duration-300",
+            "text-[#c7c7cc] dark:text-[rgba(255,255,255,0.4)]"
+          )}
           style={{
-            color: 'var(--text-tertiary)',
             transform: expanded ? 'rotate(90deg)' : 'rotate(0deg)',
           }}
         />

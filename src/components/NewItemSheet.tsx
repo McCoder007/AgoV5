@@ -1,16 +1,14 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { Calendar as CalendarIcon, Plus, ChevronRight, Image as ImageIcon } from 'lucide-react';
+import { Calendar as CalendarIcon, Plus, ChevronRight } from 'lucide-react';
 import { CloseButton } from '@/components/CloseButton';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
-import { ExpandableSection } from '@/components/ExpandableSection';
 import { VoiceNoteButton } from '@/components/VoiceNoteButton';
 import { PhotosGrid, FilesList } from '@/components/attachments';
-import { CategoryIconSelector } from '@/components/CategoryIconSelector';
 import { IconRenderer } from '@/components/IconRenderer';
-import { getSquircleBackground, getSquircleIconColor, getCategoryColors } from '@/lib/colorUtils';
+import { getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
 import { IconPickerModal } from '@/components/IconPickerModal';
 import { CategorySelectModal } from '@/components/CategorySelectModal';
 import { useSmartCategory } from '@/hooks/useSmartCategory';
@@ -600,10 +598,11 @@ export function NewItemSheet({
           <form onSubmit={handleSubmit} className="pb-5">
             {/* Row 1: Identity (Icon Trigger + Text Input) */}
             <div className="mb-5">
-              <label htmlFor="title" className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
+              <label htmlFor="title" className="block text-[11px] font-semibold uppercase mb-2 text-[#999999] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
                 ITEM NAME
               </label>
-              <div className="flex items-center gap-3">
+              {/* White card wrapper for light mode */}
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-[rgba(55,65,81,0.4)] border border-[#e5e5e5] dark:border-transparent">
                 {/* Icon Trigger */}
                 <button
                   type="button"
@@ -612,18 +611,18 @@ export function NewItemSheet({
                   aria-label="Change icon"
                 >
                   <div
-                    className="w-12 h-12 rounded-lg flex items-center justify-center transition-all hover:scale-105"
+                    className="w-10 h-10 rounded-[10px] flex items-center justify-center transition-all hover:scale-105"
                     style={(() => {
                       const selectedCategory = categories.find(c => c.id === categoryId);
                       if (selectedCategory) {
                         return getSquircleBackground(selectedCategory.name, selectedCategory.color, isDarkMode);
                       }
-                      return { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' };
+                      return { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5' };
                     })()}
                   >
                     <IconRenderer
                       icon={selectedIcon}
-                      className="text-2xl"
+                      className="text-xl"
                       style={(() => {
                         const selectedCategory = categories.find(c => c.id === categoryId);
                         if (selectedCategory) {
@@ -634,7 +633,7 @@ export function NewItemSheet({
                     />
                   </div>
                   {/* Pencil badge indicator */}
-                  <div className="absolute -top-1 -right-1 w-4 h-4 rounded-full bg-[#007aff] flex items-center justify-center border-2 border-white dark:border-[#1c1c1e]">
+                  <div className="absolute -top-1 -right-1 w-[18px] h-[18px] rounded-full bg-[#007AFF] flex items-center justify-center border-2 border-white dark:border-[#1c1c1e]">
                     <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7" />
                       <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z" />
@@ -648,14 +647,8 @@ export function NewItemSheet({
                   id="title"
                   value={title}
                   onChange={e => setTitle(e.target.value)}
-                  placeholder="e.g. Water Plants, Oil Change, Dentist..."
-                  className="flex-1 px-4 py-3.5 text-[17px] outline-none transition-all duration-200"
-                  style={{
-                    borderRadius: 'var(--radius-md)',
-                    backgroundColor: 'var(--surface-tertiary)',
-                    color: 'var(--text-primary)',
-                    border: '1px solid transparent',
-                  }}
+                  placeholder="e.g. Water Plants, Oil Change, Dentist"
+                  className="flex-1 text-[15px] outline-none bg-transparent text-[#1a1a1a] dark:text-white placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]"
                   autoFocus
                 />
               </div>
@@ -663,21 +656,41 @@ export function NewItemSheet({
 
             {/* Row 2: Category Selector */}
             <div className="mb-5">
-              <label className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
+              <label className="block text-[11px] font-semibold uppercase mb-2 text-[#999999] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
                 CATEGORY
               </label>
-              <CategoryIconSelector
-                selectedCategory={smartCategory.selectedCategory}
-                selectedIcon={smartCategory.selectedIcon}
-                shouldAnimate={smartCategory.shouldAnimate}
-                onIconClick={() => setIsIconPickerOpen(true)}
-                onCategoryClick={() => setIsCategoryPickerOpen(true)}
-              />
+              <button
+                type="button"
+                onClick={() => setIsCategoryPickerOpen(true)}
+                className={clsx(
+                  "w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-colors duration-200",
+                  "bg-white dark:bg-[rgba(55,65,81,0.4)]",
+                  "border border-[#e5e5e5] dark:border-transparent",
+                  smartCategory.shouldAnimate && "animate-glow"
+                )}
+              >
+                <div className="flex items-center gap-2">
+                  <IconRenderer
+                    icon={smartCategory.selectedCategory ? smartCategory.selectedIcon : 'ph:folder-simple'}
+                    className="w-5 h-5"
+                    style={{ color: smartCategory.selectedCategory ? '#1a1a1a' : '#999999' }}
+                  />
+                  <span className={clsx(
+                    "text-[15px]",
+                    smartCategory.selectedCategory 
+                      ? "text-[#1a1a1a] dark:text-white" 
+                      : "text-[#999999] dark:text-[rgba(255,255,255,0.5)]"
+                  )}>
+                    {smartCategory.selectedCategory?.name || 'Select category'}
+                  </span>
+                </div>
+                <ChevronRight size={18} className="text-[#c7c7cc] dark:text-[rgba(255,255,255,0.4)]" />
+              </button>
             </div>
 
             {/* Last Done Date */}
             <div className="mb-5">
-              <label htmlFor="lastDone" className="block text-[13px] font-medium uppercase mb-2" style={{ letterSpacing: '0.5px', color: 'var(--text-label)' }}>
+              <label htmlFor="lastDone" className="block text-[11px] font-semibold uppercase mb-2 text-[#999999] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
                 LAST DONE
               </label>
               <div className="relative">
@@ -702,15 +715,15 @@ export function NewItemSheet({
                   }}
                   placeholder="mm/dd/yyyy"
                   className={clsx(
-                    "w-full pl-4 pr-12 py-3.5 text-base rounded-xl border-none text-white placeholder:opacity-50 placeholder:text-[rgba(255,255,255,0.5)] outline-none transition-all duration-200",
+                    "w-full pl-4 pr-12 py-3.5 text-[15px] rounded-xl outline-none transition-all duration-200",
+                    "bg-white dark:bg-[rgba(55,65,81,0.4)]",
+                    "border border-[#e5e5e5] dark:border-transparent",
+                    "text-[#1a1a1a] dark:text-white",
+                    "placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]",
                     lastDoneError
-                      ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
-                      : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15),inset_0_2px_4px_rgba(0,0,0,0.04)]"
+                      ? "focus:shadow-[0_4px_12px_rgba(239,68,68,0.15)]"
+                      : "focus:shadow-[0_4px_12px_rgba(59,130,246,0.15)]"
                   )}
-                  style={{
-                    backgroundColor: 'rgba(55, 65, 81, 0.4)',
-                    boxShadow: 'inset 0 2px 4px rgba(0, 0, 0, 0.04)',
-                  }}
                 />
                 <div className="absolute right-4 top-1/2 -translate-y-1/2">
                   <button
@@ -722,9 +735,9 @@ export function NewItemSheet({
                         nativeDateRef.current?.focus();
                       }
                     }}
-                    className="w-5 h-5 flex items-center justify-center opacity-50"
+                    className="w-5 h-5 flex items-center justify-center"
                   >
-                    <CalendarIcon size={20} className="text-[rgba(255,255,255,0.6)]" strokeWidth={2} />
+                    <CalendarIcon size={20} className="text-[#999999] dark:text-[rgba(255,255,255,0.6)]" strokeWidth={2} />
                   </button>
                   <input
                     ref={nativeDateRef}
@@ -763,40 +776,6 @@ export function NewItemSheet({
               />
             </div>
 
-            {/* Add Note Section */}
-            <ExpandableSection
-              icon={<Plus size={20} />}
-              label="Add Note"
-              expanded={noteExpanded}
-              onToggle={() => setNoteExpanded(!noteExpanded)}
-            >
-              <div>
-                <textarea
-                  value={noteText}
-                  onChange={e => setNoteText(e.target.value)}
-                  placeholder="Add details, observations, or reminders..."
-                  className="w-full px-4 py-3 text-base rounded-xl border-none text-white placeholder:opacity-50 placeholder:text-[rgba(255,255,255,0.5)] outline-none transition-all duration-200 resize-y"
-                  style={{
-                    minHeight: '100px',
-                    backgroundColor: 'rgba(55, 65, 81, 0.6)',
-                  }}
-                />
-                <div className="mt-4 flex flex-col items-center gap-2">
-                  {voiceError && (
-                    <span className="text-sm font-medium text-red-500">
-                      {voiceError}
-                    </span>
-                  )}
-                  <VoiceNoteButton
-                    onTranscribed={handleVoiceTranscribed}
-                    onError={handleVoiceError}
-                    disabled={false}
-                  />
-                </div>
-              </div>
-            </ExpandableSection>
-
-            {/* Add Photos & Files Section */}
             {/* Hidden file input - always present */}
             <input
               ref={fileInputRef}
@@ -807,76 +786,108 @@ export function NewItemSheet({
               className="hidden"
             />
 
-            {/* When no attachments: show button that triggers file picker directly */}
-            {pendingPhotos.length === 0 && pendingFiles.length === 0 ? (
-              <div className="mb-6">
-                <button
-                  type="button"
-                  onClick={handleAddPhotosAndFiles}
-                  className="w-full flex items-center justify-between px-4 py-3.5 rounded-xl transition-all duration-200 cursor-pointer"
-                  style={{
-                    backgroundColor: 'rgba(55, 65, 81, 0.4)',
-                  }}
-                >
-                  <div className="flex items-center gap-3">
-                    <div style={{ color: '#3B82F6' }}>
-                      <Plus size={20} />
-                    </div>
-                    <span
-                      className="font-medium"
-                      style={{
-                        fontSize: '16px',
-                        color: '#3B82F6',
-                      }}
-                    >
-                      Add Photos & Files
-                    </span>
-                  </div>
-                  <ChevronRight
-                    size={20}
-                    style={{
-                      color: 'rgba(255, 255, 255, 0.4)',
-                    }}
-                  />
-                </button>
-              </div>
-            ) : (
-              /* When attachments exist: show expandable section */
-              <ExpandableSection
-                icon={<ImageIcon size={20} />}
-                label={`Photos & Files (${pendingPhotos.length + pendingFiles.length})`}
-                expanded={attachmentsExpanded}
-                onToggle={() => setAttachmentsExpanded(!attachmentsExpanded)}
+            {/* iOS-style Action Buttons Group */}
+            <div className="mb-6 rounded-xl overflow-hidden bg-white dark:bg-transparent border border-[#e5e5e5] dark:border-transparent">
+              {/* Add Note Button */}
+              <button
+                type="button"
+                onClick={() => setNoteExpanded(!noteExpanded)}
+                className="w-full flex items-center justify-between px-4 py-3.5 bg-white dark:bg-[rgba(55,65,81,0.4)] transition-colors duration-200 cursor-pointer border-b border-[#e5e5e5] dark:border-[rgba(255,255,255,0.1)]"
               >
-                <div>
-                  {/* Error Message */}
-                  {errorMessage && (
-                    <div className="mb-4">
-                      <p className="text-sm font-medium text-red-500 dark:text-red-400">
-                        {errorMessage}
-                      </p>
-                    </div>
-                  )}
-
-                  {/* Photos Grid */}
-                  <PhotosGrid
-                    photos={pendingPhotos}
-                    onRemove={handleRemovePhoto}
-                    onAdd={handleAddPhotosAndFiles}
-                    maxPhotos={MAX_PHOTOS}
-                    showLabel={false}
-                  />
-
-                  {/* Files List */}
-                  <FilesList
-                    files={pendingFiles}
-                    onRemove={handleRemoveFile}
-                    onAdd={handleAddPhotosAndFiles}
-                    maxFiles={MAX_FILES}
-                    showLabel={false}
-                  />
+                <div className="flex items-center gap-2">
+                  <Plus size={18} className="text-[#007AFF] font-semibold" strokeWidth={2.5} />
+                  <span className="text-[15px] text-[#007AFF]">
+                    {noteText ? 'Edit Note' : 'Add Note'}
+                  </span>
                 </div>
-              </ExpandableSection>
+                <ChevronRight size={18} className="text-[#c7c7cc] dark:text-[rgba(255,255,255,0.4)]" />
+              </button>
+
+              {/* Add Photos & Files Button */}
+              <button
+                type="button"
+                onClick={handleAddPhotosAndFiles}
+                className="w-full flex items-center justify-between px-4 py-3.5 bg-white dark:bg-[rgba(55,65,81,0.4)] transition-colors duration-200 cursor-pointer"
+              >
+                <div className="flex items-center gap-2">
+                  <Plus size={18} className="text-[#007AFF] font-semibold" strokeWidth={2.5} />
+                  <span className="text-[15px] text-[#007AFF]">
+                    {pendingPhotos.length + pendingFiles.length > 0 
+                      ? `Photos & Files (${pendingPhotos.length + pendingFiles.length})`
+                      : 'Add Photos & Files'
+                    }
+                  </span>
+                </div>
+                <ChevronRight size={18} className="text-[#c7c7cc] dark:text-[rgba(255,255,255,0.4)]" />
+              </button>
+            </div>
+
+            {/* Note Expanded Content */}
+            <div
+              className={clsx(
+                'overflow-hidden transition-all duration-300 ease-in-out mb-6',
+                noteExpanded ? 'max-h-[500px] opacity-100' : 'max-h-0 opacity-0'
+              )}
+            >
+              <div className="rounded-xl overflow-hidden bg-white dark:bg-transparent border border-[#e5e5e5] dark:border-transparent">
+                <textarea
+                  value={noteText}
+                  onChange={e => setNoteText(e.target.value)}
+                  placeholder="Add details, observations, or reminders..."
+                  className={clsx(
+                    "w-full px-4 py-3 text-[15px] rounded-xl outline-none transition-all duration-200 resize-y",
+                    "bg-white dark:bg-[rgba(55,65,81,0.6)]",
+                    "text-[#1a1a1a] dark:text-white",
+                    "placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]",
+                    "border-none"
+                  )}
+                  style={{ minHeight: '100px' }}
+                />
+              </div>
+              <div className="mt-4 flex flex-col items-center gap-2">
+                {voiceError && (
+                  <span className="text-sm font-medium text-red-500">
+                    {voiceError}
+                  </span>
+                )}
+                <VoiceNoteButton
+                  onTranscribed={handleVoiceTranscribed}
+                  onError={handleVoiceError}
+                  disabled={false}
+                />
+              </div>
+            </div>
+
+            {/* Photos & Files Expanded Content */}
+            {(pendingPhotos.length > 0 || pendingFiles.length > 0) && (
+              <div className="mb-6">
+                {/* Error Message */}
+                {errorMessage && (
+                  <div className="mb-4">
+                    <p className="text-sm font-medium text-red-500 dark:text-red-400">
+                      {errorMessage}
+                    </p>
+                  </div>
+                )}
+
+                {/* Photos Grid */}
+                <PhotosGrid
+                  photos={pendingPhotos}
+                  onRemove={handleRemovePhoto}
+                  onAdd={handleAddPhotosAndFiles}
+                  maxPhotos={MAX_PHOTOS}
+                  showLabel={false}
+                />
+
+                {/* Files List */}
+                <FilesList
+                  files={pendingFiles}
+                  onRemove={handleRemoveFile}
+                  onAdd={handleAddPhotosAndFiles}
+                  maxFiles={MAX_FILES}
+                  showLabel={false}
+                />
+              </div>
             )}
           </form>
         </div>
