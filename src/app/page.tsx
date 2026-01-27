@@ -451,26 +451,12 @@ export default function Home() {
           <div className="px-4 pb-2">
             <div className="flex items-center gap-3">
               {/* Segmented Control - Compact */}
-              <div className="flex-1 h-10 p-[2px] rounded-[10px] bg-[#e5e5ea] dark:bg-[#1c1c1e] flex gap-[2px]">
-                <button
-                  onClick={() => setSelectedListView('recent')}
-                  className={`flex-1 flex items-center justify-center text-[15px] font-semibold rounded-[8px] transition-all duration-200 ${selectedListView === 'recent'
-                    ? 'bg-white dark:bg-[#2c2c2e] text-black dark:text-white shadow-sm'
-                    : 'bg-transparent text-[#8e8e93] dark:text-[#666666]'
-                    }`}
-                >
-                  Recent
-                </button>
-                <button
-                  onClick={() => setSelectedListView('upcoming')}
-                  className={`flex-1 flex items-center justify-center text-[15px] font-semibold rounded-[8px] transition-all duration-200 ${selectedListView === 'upcoming'
-                    ? 'bg-white dark:bg-[#2c2c2e] text-black dark:text-white shadow-sm'
-                    : 'bg-transparent text-[#8e8e93] dark:text-[#666666]'
-                    }`}
-                >
-                  Upcoming
-                </button>
-              </div>
+              <SegmentedControl
+                activeView={selectedListView}
+                onChange={setSelectedListView}
+                wrapperClassName="flex-1"
+                containerClassName="flex w-full h-10 p-[2px] rounded-[10px] bg-[#e5e5ea] dark:bg-[#1c1c1e] gap-[2px]"
+              />
 
               {/* Filter Button */}
               <FilterButton
