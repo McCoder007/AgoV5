@@ -17,6 +17,7 @@ import { groupTasksForUpcomingView } from '@/lib/dateUtils';
 import { useFilter } from '@/contexts/FilterContext';
 import { Plus } from 'lucide-react';
 import clsx from 'clsx';
+import { AnimatePresence, motion } from 'framer-motion';
 
 export default function Home() {
   const { items, itemsLoading, reloadItems, categories, categoriesLoading: catsLoading, reloadCategories, allLogs, logsLoading, reloadLogsForItem, prefs, updatePrefs } = useDataContext();
@@ -363,6 +364,12 @@ export default function Home() {
     return groupTasksForUpcomingView(itemsWithNextDue);
   }, [items, selectedListView, sortingReady, debouncedSearchQuery, activeFilterCategories, selectedCategory, categories]);
 
+  // Create composite animation key that changes when view or filters change
+  const animationKey = useMemo(() => {
+    const filterKey = [...activeFilterCategories].sort().join(',');
+    return `${selectedListView}-${filterKey || 'all'}`;
+  }, [selectedListView, activeFilterCategories]);
+
   // Calculate if filters are active (for blue dot indicator)
   const hasActiveFilters = activeFilterCategories.length > 0 || selectedCategory !== null || sortMethod !== 'recently-done';
 
@@ -527,73 +534,101 @@ export default function Home() {
               ? 'No items found matching your search or filters.'
               : 'No items in this category.'}
           </div>
-        ) : selectedListView === 'recent' ? (
-          sortedItems.map(item => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              density={prefs.density}
-              isHighlighted={highlightedItemId === item.id}
-              listViewType="recent"
-              onDone={(actionType) => {
-                reloadItems();
-                if (actionType === 'undo') {
-                  setHighlightedItemId(item.id);
-                  setTimeout(() => setHighlightedItemId(null), 800);
-                }
-              }}
-            />
-          ))
-        ) : upcomingGroups ? (
-          <div className="space-y-8">
-            {Object.entries({
-              'Overdue': upcomingGroups.overdue,
-              'This Week': upcomingGroups.thisWeek,
-              'Next Month': upcomingGroups.nextMonth,
-              'Later': upcomingGroups.later
-            }).map(([title, groupItems], index) => groupItems.length > 0 && (
-              <div key={title} style={{ marginTop: index === 0 ? 0 : '24px' }}>
-                <div className="flex items-baseline mb-3 px-1">
-                  <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-black/50 dark:text-white/50 leading-none">{title}</h2>
+        ) : (
+          <AnimatePresence mode="wait">
+            {selectedListView === 'recent' ? (
+              <motion.div
+                key={animationKey}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2, ease: "easeInOut" }}
+              >
+                {sortedItems.map(item => (
+                  <ItemCard
+                    key={item.id}
+                    item={item}
+                    density={prefs.density}
+                    isHighlighted={highlightedItemId === item.id}
+                    listViewType="recent"
+                    onDone={(actionType) => {
+                      reloadItems();
+                      if (actionType === 'undo') {
+                        setHighlightedItemId(item.id);
+                        setTimeout(() => setHighlightedItemId(null), 800);
+                      }
+                    }}
+                  />
+                ))}
+              </motion.div>
+            ) : upcomingGroups ? (
+              <motion.div
+                key={animationKey}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2, ease: "easeInOut" }}
+              >
+                <div className="space-y-8">
+                  {Object.entries({
+                    'Overdue': upcomingGroups.overdue,
+                    'This Week': upcomingGroups.thisWeek,
+                    'Next Month': upcomingGroups.nextMonth,
+                    'Later': upcomingGroups.later
+                  }).map(([title, groupItems], index) => groupItems.length > 0 && (
+                    <div key={title} style={{ marginTop: index === 0 ? 0 : '24px' }}>
+                      <div className="flex items-baseline mb-3 px-1">
+                        <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-black/50 dark:text-white/50 leading-none">{title}</h2>
 
-                </div>
-                <div className="space-y-3">
-                  {groupItems.map((item: Item) => (
-                    <ItemCard
-                      key={item.id}
-                      item={item}
-                      density={prefs.density}
-                      isHighlighted={highlightedItemId === item.id}
-                      listViewType="upcoming"
-                      onDone={(actionType) => {
-                        reloadItems();
-                        if (actionType === 'undo') {
-                          setHighlightedItemId(item.id);
-                          setTimeout(() => setHighlightedItemId(null), 800);
-                        }
-                      }}
-                    />
+                      </div>
+                      <div className="space-y-3">
+                        {groupItems.map((item: Item) => (
+                          <ItemCard
+                            key={item.id}
+                            item={item}
+                            density={prefs.density}
+                            isHighlighted={highlightedItemId === item.id}
+                            listViewType="upcoming"
+                            onDone={(actionType) => {
+                              reloadItems();
+                              if (actionType === 'undo') {
+                                setHighlightedItemId(item.id);
+                                setTimeout(() => setHighlightedItemId(null), 800);
+                              }
+                            }}
+                          />
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
-              </div>
-            ))}
-          </div>
-        ) : (
-          sortedItems.map(item => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              density={prefs.density}
-              isHighlighted={highlightedItemId === item.id}
-              onDone={(actionType) => {
-                reloadItems();
-                if (actionType === 'undo') {
-                  setHighlightedItemId(item.id);
-                  setTimeout(() => setHighlightedItemId(null), 800);
-                }
-              }}
-            />
-          ))
+              </motion.div>
+            ) : (
+              <motion.div
+                key={animationKey}
+                initial={{ opacity: 0, y: 10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                transition={{ duration: 0.2, ease: "easeInOut" }}
+              >
+                {sortedItems.map(item => (
+                  <ItemCard
+                    key={item.id}
+                    item={item}
+                    density={prefs.density}
+                    isHighlighted={highlightedItemId === item.id}
+                    onDone={(actionType) => {
+                      reloadItems();
+                      if (actionType === 'undo') {
+                        setHighlightedItemId(item.id);
+                        setTimeout(() => setHighlightedItemId(null), 800);
+                      }
+                    }}
+                  />
+                ))}
+              </motion.div>
+            )}
+          </AnimatePresence>
         )}
       </div>
 

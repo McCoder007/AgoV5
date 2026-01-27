@@ -67,8 +67,8 @@ export function FilterPillsStrip({
         isOpen ? 'max-h-[60px] opacity-100' : 'max-h-0 opacity-0'
       )}
     >
-      <div className="px-4 pb-3">
-        <div className="flex gap-2 overflow-x-auto overflow-y-hidden -webkit-overflow-scrolling-touch scrollbar-hide">
+      <div className="pl-4 pr-0 pb-3">
+        <div className="flex gap-2 overflow-x-auto overflow-y-hidden -webkit-overflow-scrolling-touch scrollbar-hide pr-2">
           {sortedCategories.map(category => {
             const isSelected = activeCategories.includes(category.id);
             return (
