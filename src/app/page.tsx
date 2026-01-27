@@ -351,9 +351,7 @@ export default function Home() {
         ref={headerRef}
         className={`sticky top-0 z-30 ago-sticky-header bg-white dark:bg-background transition-shadow ${scrollY > 0 ? 'shadow-sm border-b border-gray-100 dark:border-gray-800' : ''
           }`}
-        style={{ 
-          paddingTop: 'env(safe-area-inset-top, 0px)'
-        }}
+        style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
         <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
           <SearchHeader
