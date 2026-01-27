@@ -77,7 +77,7 @@ export default function RootLayout({
         <ThemeProvider>
           <DataProvider>
             <FilterProvider>
-              <main className="max-w-md mx-auto min-h-[100dvh] bg-background dark:bg-background shadow-2xl relative flex flex-col overflow-x-hidden">
+              <main className="max-w-md mx-auto min-h-[100dvh] bg-background dark:bg-background shadow-2xl relative flex flex-col">
                 {children}
               </main>
             </FilterProvider>
