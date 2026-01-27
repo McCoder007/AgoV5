@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useMemo, useEffect, useLayoutEffect, useRef } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
 import { useDataContext } from '@/contexts/DataContext';
 import { ItemCard } from '@/components/ItemCard';
 import { CalendarView } from '@/components/CalendarView';
@@ -8,6 +8,10 @@ import { ConsolidatedMenuSheet, SortMethod, ViewType } from '@/components/Consol
 import { NewItemSheet } from '@/components/NewItemSheet';
 import { SearchHeader } from '@/components/SearchHeader';
 import { SegmentedControl, ListViewType } from '@/components/SegmentedControl';
+import { FilterButton } from '@/components/FilterButton';
+import { SortButton } from '@/components/SortButton';
+import { FilterPillsStrip } from '@/components/FilterPillsStrip';
+import { SortPillsStrip } from '@/components/SortPillsStrip';
 import { LogEntry, Item } from '@/lib/types';
 import { groupTasksForUpcomingView } from '@/lib/dateUtils';
 import { useFilter } from '@/contexts/FilterContext';
@@ -17,7 +21,25 @@ import clsx from 'clsx';
 export default function Home() {
   const { items, itemsLoading, reloadItems, categories, categoriesLoading: catsLoading, reloadCategories, allLogs, logsLoading, reloadLogsForItem, prefs, updatePrefs } = useDataContext();
 
-  // Initialize state from localStorage if available
+  // New inline filter/sort state
+  const [isFilterStripOpen, setIsFilterStripOpen] = useState(false);
+  const [isSortStripOpen, setIsSortStripOpen] = useState(false);
+  const [activeFilterCategories, setActiveFilterCategories] = useState<string[]>(() => {
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem('ago-active-filter-categories');
+      if (stored) {
+        try {
+          const parsed = JSON.parse(stored);
+          return Array.isArray(parsed) ? parsed : [];
+        } catch {
+          return [];
+        }
+      }
+    }
+    return [];
+  });
+
+  // Legacy single category filter (for backward compatibility during transition)
   const [selectedCategory, setSelectedCategory] = useState<string | null>(() => {
     if (typeof window !== 'undefined') {
       const stored = localStorage.getItem('ago-active-category');
@@ -82,7 +104,23 @@ export default function Home() {
     closeNewItemSheet
   } = useFilter();
 
+  // Calculate category frequency in real-time
+  const categoryFrequency = useMemo(() => {
+    const frequency: Record<string, number> = {};
+    items.forEach(item => {
+      frequency[item.categoryId] = (frequency[item.categoryId] || 0) + 1;
+    });
+    return frequency;
+  }, [items]);
+
   // Persist filter states to localStorage
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('ago-active-filter-categories', JSON.stringify(activeFilterCategories));
+    }
+  }, [activeFilterCategories]);
+
+  // Legacy persistence (for backward compatibility)
   useEffect(() => {
     if (typeof window !== 'undefined') {
       if (selectedCategory) {
@@ -222,8 +260,13 @@ export default function Home() {
       });
     }
 
-    // Apply category filter
-    if (selectedCategory) {
+    // Apply multi-category filter (OR logic)
+    if (activeFilterCategories.length > 0) {
+      filtered = filtered.filter(item => 
+        activeFilterCategories.includes(item.categoryId)
+      );
+    } else if (selectedCategory) {
+      // Legacy single category filter (for backward compatibility)
       filtered = filtered.filter(i => i.categoryId === selectedCategory);
     }
 
@@ -288,7 +331,7 @@ export default function Home() {
     });
 
     return sorted;
-  }, [items, selectedCategory, lastLogs, sortingReady, sortMethod, debouncedSearchQuery, categories, highlightedItemId]);
+  }, [items, activeFilterCategories, selectedCategory, lastLogs, sortingReady, sortMethod, debouncedSearchQuery, categories, highlightedItemId]);
 
 
 
@@ -309,21 +352,62 @@ export default function Home() {
       const matchesSearch = !query ||
         item.title.toLowerCase().includes(query) ||
         categoryName.toLowerCase().includes(query);
-      const matchesCategory = !selectedCategory || item.categoryId === selectedCategory;
+      // Apply category filter: multi-select OR logic, or legacy single category
+      const matchesCategory = 
+        (activeFilterCategories.length === 0 && !selectedCategory) ||
+        (activeFilterCategories.length > 0 && activeFilterCategories.includes(item.categoryId)) ||
+        (activeFilterCategories.length === 0 && selectedCategory && item.categoryId === selectedCategory);
       return matchesSearch && matchesCategory;
     });
 
     return groupTasksForUpcomingView(itemsWithNextDue);
-  }, [items, selectedListView, sortingReady, debouncedSearchQuery, selectedCategory, categories]);
+  }, [items, selectedListView, sortingReady, debouncedSearchQuery, activeFilterCategories, selectedCategory, categories]);
 
   // Calculate if filters are active (for blue dot indicator)
-  const hasActiveFilters = selectedCategory !== null || sortMethod !== 'recently-done';
+  const hasActiveFilters = activeFilterCategories.length > 0 || selectedCategory !== null || sortMethod !== 'recently-done';
 
-  // Get category name for title
+  // Get category name for title (legacy, for backward compatibility)
   const selectedCategoryName = useMemo(() => {
+    if (activeFilterCategories.length === 1) {
+      const cat = categories.find(c => c.id === activeFilterCategories[0]);
+      return cat?.name || null;
+    }
     if (!selectedCategory) return null;
     return categories.find(c => c.id === selectedCategory)?.name || null;
-  }, [selectedCategory, categories]);
+  }, [activeFilterCategories, selectedCategory, categories]);
+
+  // Filter button handlers
+  const handleToggleFilterStrip = useCallback(() => {
+    setIsFilterStripOpen(prev => !prev);
+    setIsSortStripOpen(false); // Close sort strip when opening filter
+  }, []);
+
+  const handleToggleSortStrip = useCallback(() => {
+    setIsSortStripOpen(prev => !prev);
+    setIsFilterStripOpen(false); // Close filter strip when opening sort
+  }, []);
+
+  const handleToggleCategory = useCallback((categoryId: string) => {
+    setActiveFilterCategories(prev => 
+      prev.includes(categoryId)
+        ? prev.filter(id => id !== categoryId)
+        : [...prev, categoryId]
+    );
+    // Clear legacy single category filter when using new multi-filter
+    if (selectedCategory) {
+      setSelectedCategory(null);
+    }
+  }, [selectedCategory]);
+
+  const handleClearFilters = useCallback(() => {
+    setActiveFilterCategories([]);
+    setSelectedCategory(null);
+  }, []);
+
+  const handleSortChange = useCallback((sort: SortMethod) => {
+    setSortMethod(sort);
+    setIsSortStripOpen(false);
+  }, []);
 
   if (itemsLoading || catsLoading || !sortingReady) {
     // If we already have items (from context/previous fetch), don't show the full-screen loader
@@ -346,29 +430,84 @@ export default function Home() {
         isScrollRestored ? "reveal-content" : "reveal-hidden"
       )}
     >
-      {/* Fixed Header */}
+      {/* Fixed Header - Compact 52px design */}
       <div
         ref={headerRef}
-        className={`z-30 ago-sticky-header bg-white dark:bg-background transition-shadow ${scrollY > 0 ? 'shadow-sm border-b border-gray-100 dark:border-gray-800' : ''
+        className={`z-30 ago-sticky-header bg-white dark:bg-background transition-shadow ${scrollY > 0 ? 'shadow-sm' : ''
           }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
-        <div className="px-4 py-3 border-b border-gray-100 dark:border-gray-800">
+        {/* Top Bar: Menu + Logo + Search (32px height) */}
+        <div className="px-4 pt-3 pb-2 mb-4">
           <SearchHeader
             searchQuery={searchQuery}
             onSearchChange={setSearchQuery}
             onMenuClick={openConsolidatedMenu}
-            hasActiveFilters={hasActiveFilters}
-            selectedCategoryName={selectedCategoryName}
           />
         </div>
+
+        {/* Tab Section: Tabs + Filter + Sort (36px height) */}
         {viewType === 'list' && (
-          <div className="mt-4">
-            <SegmentedControl
-              activeView={selectedListView}
-              onChange={setSelectedListView}
-            />
+          <div className="px-4 pb-2">
+            <div className="flex items-center gap-3">
+              {/* Segmented Control - Compact */}
+              <div className="flex-1 h-10 p-[2px] rounded-[10px] bg-[#e5e5ea] dark:bg-[#1c1c1e] flex gap-[2px]">
+                <button
+                  onClick={() => setSelectedListView('recent')}
+                  className={`flex-1 flex items-center justify-center text-[15px] font-semibold rounded-[8px] transition-all duration-200 ${selectedListView === 'recent'
+                    ? 'bg-white dark:bg-[#2c2c2e] text-black dark:text-white shadow-sm'
+                    : 'bg-transparent text-[#8e8e93] dark:text-[#666666]'
+                    }`}
+                >
+                  Recent
+                </button>
+                <button
+                  onClick={() => setSelectedListView('upcoming')}
+                  className={`flex-1 flex items-center justify-center text-[15px] font-semibold rounded-[8px] transition-all duration-200 ${selectedListView === 'upcoming'
+                    ? 'bg-white dark:bg-[#2c2c2e] text-black dark:text-white shadow-sm'
+                    : 'bg-transparent text-[#8e8e93] dark:text-[#666666]'
+                    }`}
+                >
+                  Upcoming
+                </button>
+              </div>
+
+              {/* Filter Button */}
+              <FilterButton
+                isActive={isFilterStripOpen}
+                activeCount={activeFilterCategories.length}
+                onClick={handleToggleFilterStrip}
+                onBadgeClick={handleClearFilters}
+              />
+
+              {/* Sort Button */}
+              <SortButton
+                isActive={isSortStripOpen}
+                onClick={handleToggleSortStrip}
+                isNonDefault={sortMethod !== 'recently-done'}
+              />
+            </div>
           </div>
+        )}
+
+        {/* Filter Pills Strip */}
+        {viewType === 'list' && (
+          <FilterPillsStrip
+            isOpen={isFilterStripOpen}
+            categories={categories}
+            activeCategories={activeFilterCategories}
+            categoryFrequency={categoryFrequency}
+            onToggleCategory={handleToggleCategory}
+          />
+        )}
+
+        {/* Sort Pills Strip */}
+        {viewType === 'list' && (
+          <SortPillsStrip
+            isOpen={isSortStripOpen}
+            currentSort={sortMethod}
+            onSortChange={handleSortChange}
+          />
         )}
       </div>
 

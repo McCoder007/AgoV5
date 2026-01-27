@@ -64,9 +64,7 @@ export function ConsolidatedMenuSheet({
     onCategoryCreated,
 }: ConsolidatedMenuSheetProps) {
     const [activeTab, setActiveTab] = useState<MenuTab>(() => {
-        if (typeof window !== 'undefined') {
-            return (localStorage.getItem('ago-menu-active-tab') as MenuTab) || 'view';
-        }
+        // Always default to 'view' since filter and sort are now inline
         return 'view';
     });
     const [isDarkMode, setIsDarkMode] = useState(false);
@@ -135,12 +133,7 @@ export function ConsolidatedMenuSheet({
 
             if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
                 e.preventDefault();
-                const tabs: MenuTab[] = ['view', 'filter', 'sort'];
-                const currentIndex = tabs.indexOf(activeTab);
-                const nextIndex = e.key === 'ArrowLeft'
-                    ? (currentIndex - 1 + tabs.length) % tabs.length
-                    : (currentIndex + 1) % tabs.length;
-                setActiveTab(tabs[nextIndex]);
+                // Only 'view' tab remains, so no navigation needed
             }
         };
 
@@ -291,31 +284,29 @@ export function ConsolidatedMenuSheet({
                     role="tablist"
                     aria-label="Menu sections"
                 >
-                    {(['view', 'filter', 'sort'] as MenuTab[]).map((tab) => (
-                        <button
-                            key={tab}
-                            onClick={() => setActiveTab(tab)}
-                            className={clsx(
-                                'flex-1 py-2.5 text-center rounded-lg text-[15px] font-medium transition-all border-none cursor-pointer',
-                                '-webkit-tap-highlight-color: transparent'
-                            )}
-                            style={{
-                                background: activeTab === tab
-                                    ? (isDarkMode ? '#3a3a3c' : '#ffffff')
-                                    : 'transparent',
-                                color: activeTab === tab
-                                    ? (isDarkMode ? '#ffffff' : '#000000')
-                                    : '#8e8e93',
-                                boxShadow: activeTab === tab ? '0 1px 3px rgba(0, 0, 0, 0.1)' : 'none',
-                            }}
-                            role="tab"
-                            aria-selected={activeTab === tab}
-                            aria-controls={`${tab}-panel`}
-                            id={`${tab}-tab`}
-                        >
-                            {tab.charAt(0).toUpperCase() + tab.slice(1)}
-                        </button>
-                    ))}
+                    {/* Only View tab - filter and sort moved to inline buttons */}
+                    <button
+                        onClick={() => setActiveTab('view')}
+                        className={clsx(
+                            'flex-1 py-2.5 text-center rounded-lg text-[15px] font-medium transition-all border-none cursor-pointer',
+                            '-webkit-tap-highlight-color: transparent'
+                        )}
+                        style={{
+                            background: activeTab === 'view'
+                                ? (isDarkMode ? '#3a3a3c' : '#ffffff')
+                                : 'transparent',
+                            color: activeTab === 'view'
+                                ? (isDarkMode ? '#ffffff' : '#000000')
+                                : '#8e8e93',
+                            boxShadow: activeTab === 'view' ? '0 1px 3px rgba(0, 0, 0, 0.1)' : 'none',
+                        }}
+                        role="tab"
+                        aria-selected={activeTab === 'view'}
+                        aria-controls="view-panel"
+                        id="view-tab"
+                    >
+                        View
+                    </button>
                 </div>
 
                 {/* Tab Content */}
@@ -381,121 +372,6 @@ export function ConsolidatedMenuSheet({
                                 </svg>
                                 <span className="text-[15px] font-medium">Calendar</span>
                             </button>
-                        </div>
-                    </div>
-
-                    {/* Filter Tab */}
-                    <div
-                        role="tabpanel"
-                        id="filter-panel"
-                        aria-labelledby="filter-tab"
-                        hidden={activeTab !== 'filter'}
-                        className={activeTab === 'filter' ? 'animate-in fade-in slide-in-from-bottom-2 duration-200' : ''}
-                    >
-                        <h3
-                            className="text-xs font-semibold uppercase tracking-wide mb-3 px-1"
-                            style={{ color: '#8e8e93', letterSpacing: '0.5px' }}
-                        >
-                            Category
-                        </h3>
-                        <div className="grid grid-cols-3 gap-2">
-                            {/* All Option */}
-                            <button
-                                onClick={() => handleCategorySelect(null)}
-                                className="rounded-xl py-3 px-2.5 text-center text-sm font-medium transition-all border-2 cursor-pointer"
-                                style={{
-                                    background: selectedCategory === null
-                                        ? 'rgba(0, 122, 255, 0.12)'
-                                        : (isDarkMode ? '#2c2c2e' : '#f2f2f7'),
-                                    borderColor: selectedCategory === null ? '#007aff' : 'transparent',
-                                    color: selectedCategory === null ? '#007aff' : (isDarkMode ? '#ffffff' : '#000000'),
-                                }}
-                                data-category="all"
-                            >
-                                All
-                            </button>
-
-                            {/* Category Options */}
-                            {organizedCategories.map((cat) => {
-                                const isSelected = selectedCategory === cat.id;
-                                const colors = getCategoryColors(cat.name, cat.color, isDarkMode);
-
-                                return (
-                                    <button
-                                        key={cat.id}
-                                        onClick={() => handleCategorySelect(cat.id)}
-                                        className="rounded-xl py-3 px-2.5 text-center text-sm font-medium transition-all border-2 cursor-pointer truncate"
-                                        style={isSelected ? {
-                                            backgroundColor: isDarkMode
-                                                ? colors.backgroundColor.replace('0.25', '0.2').replace('0.15', '0.2')
-                                                : colors.backgroundColor.replace('0.5', '0.15').replace('0.15', '0.15'),
-                                            color: colors.color,
-                                            borderColor: isDarkMode
-                                                ? `${colors.color}30`
-                                                : `${colors.color}40`,
-                                        } : {
-                                            background: isDarkMode ? '#2c2c2e' : '#f2f2f7',
-                                            borderColor: 'transparent',
-                                            color: isDarkMode ? '#ffffff' : '#000000',
-                                        }}
-                                        data-category={cat.name.toLowerCase()}
-                                    >
-                                        {cat.name}
-                                    </button>
-                                );
-                            })}
-                        </div>
-                    </div>
-
-                    {/* Sort Tab */}
-                    <div
-                        role="tabpanel"
-                        id="sort-panel"
-                        aria-labelledby="sort-tab"
-                        hidden={activeTab !== 'sort'}
-                        className={activeTab === 'sort' ? 'animate-in fade-in slide-in-from-bottom-2 duration-200' : ''}
-                    >
-                        <h3
-                            className="text-xs font-semibold uppercase tracking-wide mb-3 px-1"
-                            style={{ color: '#8e8e93', letterSpacing: '0.5px' }}
-                        >
-                            Sort By
-                        </h3>
-                        <div
-                            className="flex flex-col rounded-xl overflow-hidden"
-                            style={{ background: isDarkMode ? '#2c2c2e' : '#f2f2f7' }}
-                        >
-                            {SORT_OPTIONS.map((option, index) => {
-                                const isSelected = sortMethod === option.value;
-                                return (
-                                    <button
-                                        key={option.value}
-                                        onClick={() => handleSortSelect(option.value)}
-                                        className="py-4 px-5 flex justify-between items-center transition-all cursor-pointer text-left"
-                                        style={{
-                                            borderTop: index > 0 ? `1px solid ${isDarkMode ? '#38383a' : '#e5e5ea'}` : 'none',
-                                            color: isSelected ? '#007aff' : (isDarkMode ? '#ffffff' : '#000000'),
-                                        }}
-                                    >
-                                        <span className="text-base font-normal">{option.label}</span>
-                                        <svg
-                                            width="20"
-                                            height="20"
-                                            viewBox="0 0 20 20"
-                                            fill="none"
-                                            style={{ opacity: isSelected ? 1 : 0, transition: 'opacity 0.2s ease' }}
-                                        >
-                                            <path
-                                                d="M4 10l4 4 8-8"
-                                                stroke="#007aff"
-                                                strokeWidth="2"
-                                                strokeLinecap="round"
-                                                strokeLinejoin="round"
-                                            />
-                                        </svg>
-                                    </button>
-                                );
-                            })}
                         </div>
                     </div>
                 </div>
