@@ -342,14 +342,14 @@ export default function Home() {
   return (
     <div
       className={clsx(
-        "flex flex-col min-h-[100dvh] bg-background",
+        "flex flex-col h-[100dvh] bg-background overflow-hidden",
         isScrollRestored ? "reveal-content" : "reveal-hidden"
       )}
     >
       {/* Fixed Header */}
       <div
         ref={headerRef}
-        className={`sticky top-0 z-30 ago-sticky-header bg-white dark:bg-background transition-shadow ${scrollY > 0 ? 'shadow-sm border-b border-gray-100 dark:border-gray-800' : ''
+        className={`z-30 ago-sticky-header bg-white dark:bg-background transition-shadow ${scrollY > 0 ? 'shadow-sm border-b border-gray-100 dark:border-gray-800' : ''
           }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
       >
@@ -373,7 +373,7 @@ export default function Home() {
       </div>
 
       {/* Content Area - with padding for header and FAB */}
-      <div className="flex-1 px-3 py-2 space-y-2" style={{
+      <div className="flex-1 px-3 py-2 space-y-2 overflow-y-auto" style={{
         paddingTop: '0.5rem',
         paddingBottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))'
       }}>
