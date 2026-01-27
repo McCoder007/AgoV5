@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import { useDataContext } from '@/contexts/DataContext';
 import { ItemCard } from '@/components/ItemCard';
 import { CalendarView } from '@/components/CalendarView';
@@ -20,6 +21,7 @@ import clsx from 'clsx';
 import { AnimatePresence, motion } from 'framer-motion';
 
 export default function Home() {
+  const pathname = usePathname();
   const { items, itemsLoading, reloadItems, categories, categoriesLoading: catsLoading, reloadCategories, allLogs, logsLoading, reloadLogsForItem, prefs, updatePrefs } = useDataContext();
 
   // New inline filter/sort state
@@ -104,6 +106,28 @@ export default function Home() {
     closeConsolidatedMenu,
     closeNewItemSheet
   } = useFilter();
+
+  // Keep modal open when navigating from new-item routes or if draft exists
+  // Use useLayoutEffect to check before paint to prevent flash
+  useLayoutEffect(() => {
+    // Check if there's a draft saved (indicates modal should be open)
+    if (typeof window !== 'undefined' && pathname === '/') {
+      try {
+        const draft = localStorage.getItem('ago-new-item-draft');
+        if (draft) {
+          const parsed = JSON.parse(draft);
+          // If draft has any content, keep modal open
+          if (parsed && (parsed.title || parsed.categoryId || parsed.noteText || parsed.pendingPhotos?.length || parsed.pendingFiles?.length)) {
+            if (!isNewItemSheetOpen) {
+              openNewItemSheet();
+            }
+          }
+        }
+      } catch (e) {
+        // Ignore parse errors
+      }
+    }
+  }, [pathname, isNewItemSheetOpen, openNewItemSheet]);
 
   // Calculate category frequency in real-time
   const categoryFrequency = useMemo(() => {
