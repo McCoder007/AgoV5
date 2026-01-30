@@ -37,7 +37,8 @@ import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { itemService } from '@/lib/storage/itemService';
 import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo, daysUntilDue, getItemColor, getTaskStatus, getStatusPillClass } from '@/shared/utils/dateUtils';
 import { LogEntry, TaskFile } from '@/lib/types';
-import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
+import { getCategoryColors } from '@/shared/utils/colorUtils';
+import { CategorySquircle, StatusBadge } from '@/shared/components/ui';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import { IconRenderer } from '@/components/IconRenderer';
 import { CATEGORY_DEFAULT_ICONS } from '@/lib/categoryConstants';
@@ -466,16 +467,13 @@ export default function ItemDetailPage() {
                         {/* Large Squircle Icon */}
                         {item && (
                             <div className="flex-shrink-0">
-                                <div
-                                    className="w-16 h-16 rounded-lg flex items-center justify-center"
-                                    style={category ? getSquircleBackground(category.name, category.color, document.documentElement.classList.contains('dark')) : { backgroundColor: 'rgba(0, 0, 0, 0.1)' }}
-                                >
-                                    <IconRenderer
-                                        icon={displayIcon}
-                                        className="text-4xl"
-                                        style={category ? getSquircleIconColor(category.name, category.color, document.documentElement.classList.contains('dark')) : { color: '#4B5563' }}
-                                    />
-                                </div>
+                                <CategorySquircle
+                                    icon={displayIcon}
+                                    category={category}
+                                    size="lg"
+                                    isDarkMode={document.documentElement.classList.contains('dark')}
+                                    ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
+                                />
                             </div>
                         )}
                         <div className="flex-1 min-w-0">

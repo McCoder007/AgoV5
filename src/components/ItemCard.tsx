@@ -5,15 +5,15 @@ import { Item, Category } from '@/lib/types';
 import { useDataContext } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, ItemColor } from '@/shared/utils/dateUtils';
-import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
+import { getCategoryColors } from '@/shared/utils/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
-import { Icon } from '@iconify/react';
 import Link from 'next/link';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemService } from '@/lib/storage/itemService';
 import { formatDueDate, getFriendlyRelativeTime, getExactDate, formatIntervalLong, formatIntervalShort } from '@/shared/utils/dateUtils';
 import { ListViewType } from './SegmentedControl';
 import { CATEGORY_STYLES, CATEGORY_DEFAULT_ICONS } from '@/lib/categoryConstants';
+import { CategorySquircle, StatusBadge } from '@/shared/components/ui';
 
 interface ItemCardProps {
     item: Item;
@@ -51,27 +51,6 @@ const categoryColorsE = {
     talk: { dark: '#f59e0b', light: '#d97706' }
 } as const;
 
-/**
- * Get squircle background color style for a category (supports custom colors)
- */
-function getSquircleBackgroundStyle(category: Category | undefined, isDarkMode: boolean): { backgroundColor: string } {
-    if (!category) {
-        return { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' };
-    }
-
-    return getSquircleBackground(category.name, category.color, isDarkMode);
-}
-
-/**
- * Get icon color style for a category (supports custom colors)
- */
-function getIconColorStyle(category: Category | undefined, isDarkMode: boolean): { color: string } {
-    if (!category) {
-        return { color: isDarkMode ? '#9CA3AF' : '#4B5563' };
-    }
-
-    return getSquircleIconColor(category.name, category.color, isDarkMode);
-}
 
 /**
  * Get category text color - returns inline style object for custom color support
@@ -381,17 +360,13 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         <div className="flex items-center gap-3">
             {/* Squircle Icon Container */}
             <div className="flex-shrink-0">
-                <div
-                    className="w-12 h-12 rounded-lg flex items-center justify-center"
-                    style={getSquircleBackgroundStyle(category, isDarkMode)}
-                >
-                    <Icon
-                        icon={displayIcon}
-                        className="text-2xl"
-                        style={getIconColorStyle(category, isDarkMode)}
-                        aria-hidden="true"
-                    />
-                </div>
+                <CategorySquircle
+                    icon={displayIcon}
+                    category={category}
+                    size="md"
+                    isDarkMode={isDarkMode}
+                    ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
+                />
             </div>
 
             {/* Content */}
@@ -404,11 +379,11 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                         </h3>
 
                         {/* Status Badge - refined styling */}
-                        <span
-                            className={`inline-block text-[13px] font-semibold px-2 py-0.5 rounded-[6px] whitespace-nowrap flex-shrink-0 ${statusPillClass}`}
-                        >
-                            {statusText}
-                        </span>
+                        <StatusBadge
+                            text={statusText}
+                            color={color}
+                            size="md"
+                        />
                     </div>
 
                     {/* Category Tag - colored text only, like compact */}
@@ -463,17 +438,13 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             <div className="flex items-start gap-3">
                 {/* Icon Container */}
                 <div className="flex-shrink-0">
-                    <div
-                        className="w-12 h-12 rounded-lg flex items-center justify-center"
-                        style={getSquircleBackgroundStyle(category, isDarkMode)}
-                    >
-                        <Icon
-                            icon={displayIcon}
-                            className="text-2xl"
-                            style={getIconColorStyle(category, isDarkMode)}
-                            aria-hidden="true"
-                        />
-                    </div>
+                    <CategorySquircle
+                        icon={displayIcon}
+                        category={category}
+                        size="md"
+                        isDarkMode={isDarkMode}
+                        ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
+                    />
                 </div>
 
                 {/* Content Area - two rows, aligned to top */}
@@ -522,17 +493,13 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         <div className="flex items-start gap-3">
             {/* Icon Container */}
             <div className="flex-shrink-0">
-                <div
-                    className="w-12 h-12 rounded-lg flex items-center justify-center"
-                    style={getSquircleBackgroundStyle(category, isDarkMode)}
-                >
-                    <Icon
-                        icon={displayIcon}
-                        className="text-2xl"
-                        style={getIconColorStyle(category, isDarkMode)}
-                        aria-hidden="true"
-                    />
-                </div>
+                <CategorySquircle
+                    icon={displayIcon}
+                    category={category}
+                    size="md"
+                    isDarkMode={isDarkMode}
+                    ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
+                />
             </div>
 
             {/* Content Area - two rows, aligned to top */}
@@ -577,17 +544,13 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
         <div className="flex items-center gap-3">
             {/* Squircle Icon Container */}
             <div className="flex-shrink-0">
-                <div
-                    className="w-12 h-12 rounded-lg flex items-center justify-center"
-                    style={getSquircleBackgroundStyle(category, isDarkMode)}
-                >
-                    <Icon
-                        icon={displayIcon}
-                        className="text-2xl"
-                        style={getIconColorStyle(category, isDarkMode)}
-                        aria-hidden="true"
-                    />
-                </div>
+                <CategorySquircle
+                    icon={displayIcon}
+                    category={category}
+                    size="md"
+                    isDarkMode={isDarkMode}
+                    ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
+                />
             </div>
 
             {/* Content */}

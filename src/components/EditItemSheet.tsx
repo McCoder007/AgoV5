@@ -10,7 +10,8 @@ import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
 import { useCategories } from '@/hooks/useData';
-import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
+import { getCategoryColors, getSquircleIconColor } from '@/shared/utils/colorUtils';
+import { CategorySquircle } from '@/shared/components/ui';
 import { calculateNextDue, intervalToDays, formatNextDue } from '@/shared/utils/dateUtils';
 import { IntervalUnit, NotifyTiming, Reminder } from '@/lib/types';
 import { useDataContext } from '@/contexts/DataContext';
@@ -359,23 +360,13 @@ export function EditItemSheet({
               >
                 <div className="flex items-center gap-3">
                   {/* Icon Display */}
-                  <div
-                    className="flex items-center justify-center"
-                    style={{
-                      width: '32px',
-                      height: '32px',
-                      borderRadius: '8px',
-                      backgroundColor: isDarkMode ? '#3a3a3c' : '#e5e7eb',
-                    }}
-                  >
-                    <IconRenderer
-                      icon={selectedIcon}
-                      style={{
-                        fontSize: '18px',
-                        ...(selectedCategory ? getSquircleIconColor(selectedCategory.name, selectedCategory.color, isDarkMode) : { color: isDarkMode ? '#9CA3AF' : '#4B5563' })
-                      }}
-                    />
-                  </div>
+                  <CategorySquircle
+                    icon={selectedIcon}
+                    category={selectedCategory}
+                    size="sm"
+                    isDarkMode={isDarkMode}
+                    ariaLabel={selectedCategory ? `${selectedCategory.name} category` : 'Uncategorized'}
+                  />
                   {/* Tap to change text */}
                   <span
                     style={{

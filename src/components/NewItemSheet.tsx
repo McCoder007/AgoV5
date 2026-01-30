@@ -5,7 +5,8 @@ import { Calendar as CalendarIcon, ChevronRight } from 'lucide-react';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
 import { IconRenderer } from '@/components/IconRenderer';
-import { getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
+import { CategorySquircle } from '@/shared/components/ui';
+import { getSquircleIconColor } from '@/shared/utils/colorUtils';
 import { IconPickerModal } from '@/components/IconPickerModal';
 import { CategorySelectModal } from '@/components/CategorySelectModal';
 import { NotesEntrySheet } from '@/components/NotesEntrySheet';
@@ -629,14 +630,13 @@ export function NewItemSheet({
                         className="flex-shrink-0 relative min-w-[44px] min-h-[44px] flex items-center justify-center"
                         aria-label={`${selectedCat.name} icon. Tap to customize`}
                       >
-                        <div
-                          className="w-10 h-10 rounded-[10px] flex items-center justify-center transition-all hover:scale-105"
-                          style={getSquircleBackground(selectedCat.name, selectedCat.color, isDarkMode)}
-                        >
-                          <IconRenderer
+                        <div className="transition-all hover:scale-105">
+                          <CategorySquircle
                             icon={selectedIcon}
-                            className="text-2xl"
-                            style={getSquircleIconColor(selectedCat.name, selectedCat.color, isDarkMode)}
+                            category={selectedCat}
+                            size="md"
+                            isDarkMode={isDarkMode}
+                            ariaLabel={`${selectedCat.name} category`}
                           />
                         </div>
                         {/* Pencil overlay - bottom-right */}
@@ -656,21 +656,17 @@ export function NewItemSheet({
                   } else {
                     // State 1: No category - placeholder icon, not interactive
                     return (
-                      <div 
+                      <div
                         className="flex-shrink-0"
                         aria-label="Icon will be assigned after selecting category"
                         role="img"
                       >
-                        <div
-                          className="w-10 h-10 rounded-[10px] flex items-center justify-center"
-                          style={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5' }}
-                        >
-                          <IconRenderer
-                            icon="lucide:list"
-                            className="text-xl"
-                            style={{ color: '#9CA3AF' }}
-                          />
-                        </div>
+                        <CategorySquircle
+                          icon="lucide:list"
+                          size="md"
+                          isDarkMode={isDarkMode}
+                          ariaLabel="Uncategorized"
+                        />
                       </div>
                     );
                   }

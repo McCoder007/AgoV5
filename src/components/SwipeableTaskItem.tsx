@@ -6,9 +6,9 @@ import { Item, Category } from '@/lib/types';
 import { useDataContext } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
 import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, ItemColor } from '@/shared/utils/dateUtils';
-import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
+import { getCategoryColors } from '@/shared/utils/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
-import { Icon } from '@iconify/react';
+import { CategorySquircle, StatusBadge } from '@/shared/components/ui';
 import Link from 'next/link';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemService } from '@/lib/storage/itemService';
@@ -36,24 +36,6 @@ interface Particle {
 /**
  * Get squircle background color style for a category (supports custom colors)
  */
-function getSquircleBackgroundStyle(category: Category | undefined, isDarkMode: boolean): { backgroundColor: string } {
-    if (!category) {
-        return { backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : 'rgba(0, 0, 0, 0.1)' };
-    }
-
-    return getSquircleBackground(category.name, category.color, isDarkMode);
-}
-
-/**
- * Get icon color style for a category (supports custom colors)
- */
-function getIconColorStyle(category: Category | undefined, isDarkMode: boolean): { color: string } {
-    if (!category) {
-        return { color: isDarkMode ? '#9CA3AF' : '#4B5563' };
-    }
-
-    return getSquircleIconColor(category.name, category.color, isDarkMode);
-}
 
 /**
  * Get category text color - returns inline style object for custom color support
@@ -328,17 +310,13 @@ export function SwipeableTaskItem({ item, onDone, density, isHighlighted, listVi
         return (
             <div className="flex items-start gap-3">
                 <div className="flex-shrink-0">
-                    <div
-                        className="w-12 h-12 rounded-lg flex items-center justify-center"
-                        style={getSquircleBackgroundStyle(category, isDarkMode)}
-                    >
-                        <Icon
-                            icon={displayIcon}
-                            className="text-2xl"
-                            style={getIconColorStyle(category, isDarkMode)}
-                            aria-hidden="true"
-                        />
-                    </div>
+                    <CategorySquircle
+                        icon={displayIcon}
+                        category={category}
+                        size="md"
+                        isDarkMode={isDarkMode}
+                        ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
+                    />
                 </div>
 
                 <div className="flex flex-col flex-1 min-w-0 py-0.5">
@@ -383,17 +361,13 @@ export function SwipeableTaskItem({ item, onDone, density, isHighlighted, listVi
     const renderUpcomingView = () => (
         <div className="flex items-start gap-3">
             <div className="flex-shrink-0">
-                <div
-                    className="w-12 h-12 rounded-lg flex items-center justify-center"
-                    style={getSquircleBackgroundStyle(category, isDarkMode)}
-                >
-                    <Icon
-                        icon={displayIcon}
-                        className="text-2xl"
-                        style={getIconColorStyle(category, isDarkMode)}
-                        aria-hidden="true"
-                    />
-                </div>
+                <CategorySquircle
+                    icon={displayIcon}
+                    category={category}
+                    size="md"
+                    isDarkMode={isDarkMode}
+                    ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
+                />
             </div>
 
             <div className="flex flex-col flex-1 min-w-0 py-0.5">
@@ -434,17 +408,13 @@ export function SwipeableTaskItem({ item, onDone, density, isHighlighted, listVi
     const renderCompactView = () => (
         <div className="flex items-center gap-3">
             <div className="flex-shrink-0">
-                <div
-                    className="w-12 h-12 rounded-lg flex items-center justify-center"
-                    style={getSquircleBackgroundStyle(category, isDarkMode)}
-                >
-                    <Icon
-                        icon={displayIcon}
-                        className="text-2xl"
-                        style={getIconColorStyle(category, isDarkMode)}
-                        aria-hidden="true"
-                    />
-                </div>
+                <CategorySquircle
+                    icon={displayIcon}
+                    category={category}
+                    size="md"
+                    isDarkMode={isDarkMode}
+                    ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
+                />
             </div>
 
             <div className="flex-1 min-w-0">

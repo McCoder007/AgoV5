@@ -6,7 +6,8 @@ import { Plus, X, ChevronRight, Trash2 } from 'lucide-react';
 import { Icon } from '@iconify/react';
 import clsx from 'clsx';
 import { Category, DEFAULT_CATEGORY_COLORS } from '@/lib/types';
-import { getCategoryColors, findColorVariant, getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
+import { getCategoryColors, findColorVariant } from '@/shared/utils/colorUtils';
+import { CategorySquircle } from '@/shared/components/ui';
 import { categoriesRepo } from '@/lib/storage/categoriesRepo';
 import { BackButton } from '@/components/BackButton';
 import { IconRenderer } from '@/components/IconRenderer';
@@ -334,8 +335,6 @@ export function CategoryManagementSheet({
 
                             {[...categories].sort((a, b) => a.name.localeCompare(b.name)).map((cat, index) => {
                                 const categoryColors = getCategoryColors(cat.name, cat.color, isDarkMode);
-                                const squircleBg = getSquircleBackground(cat.name, cat.color, isDarkMode);
-                                const iconColor = getSquircleIconColor(cat.name, cat.color, isDarkMode);
                                 const displayIcon = cat.icon || 'ph:list-bullets-fill';
 
                                 return (
@@ -349,16 +348,13 @@ export function CategoryManagementSheet({
                                     >
                                         {/* Squircle Icon */}
                                         <div className="flex-shrink-0">
-                                            <div
-                                                className="w-12 h-12 rounded-lg flex items-center justify-center"
-                                                style={squircleBg}
-                                            >
-                                                <IconRenderer
-                                                    icon={displayIcon}
-                                                    className="text-2xl"
-                                                    style={iconColor}
-                                                />
-                                            </div>
+                                            <CategorySquircle
+                                                icon={displayIcon}
+                                                category={cat}
+                                                size="md"
+                                                isDarkMode={isDarkMode}
+                                                ariaLabel={`${cat.name} category`}
+                                            />
                                         </div>
 
                                         {/* Category Name */}
@@ -418,16 +414,13 @@ export function CategoryManagementSheet({
                                     <div className="flex items-center gap-3">
                                         {/* Squircle Icon */}
                                         <div className="flex-shrink-0">
-                                            <div
-                                                className="w-12 h-12 rounded-lg flex items-center justify-center"
-                                                style={getSquircleBackground(previewCategory.name, previewCategory.color, isDarkMode)}
-                                            >
-                                                <IconRenderer
-                                                    icon={previewCategory.icon || 'ph:list-bullets-fill'}
-                                                    className="text-2xl"
-                                                    style={getSquircleIconColor(previewCategory.name, previewCategory.color, isDarkMode)}
-                                                />
-                                            </div>
+                                            <CategorySquircle
+                                                icon={previewCategory.icon || 'ph:list-bullets-fill'}
+                                                category={previewCategory}
+                                                size="md"
+                                                isDarkMode={isDarkMode}
+                                                ariaLabel={`${previewCategory.name} category`}
+                                            />
                                         </div>
                                         {/* Title and Category Label */}
                                         <div className="flex-1 min-w-0">
@@ -484,16 +477,13 @@ export function CategoryManagementSheet({
                                                     : 'bg-[#f2f2f7] border-gray-300 hover:bg-[#e5e5ea]'
                                             )}
                                         >
-                                            <div
-                                                className="w-12 h-12 rounded-lg flex items-center justify-center flex-shrink-0"
-                                                style={getSquircleBackground(previewCategory.name, previewCategory.color, isDarkMode)}
-                                            >
-                                                <IconRenderer
-                                                    icon={editIcon || 'ph:list-bullets-fill'}
-                                                    className="text-2xl"
-                                                    style={getSquircleIconColor(previewCategory.name, previewCategory.color, isDarkMode)}
-                                                />
-                                            </div>
+                                            <CategorySquircle
+                                                icon={editIcon || 'ph:list-bullets-fill'}
+                                                category={previewCategory}
+                                                size="md"
+                                                isDarkMode={isDarkMode}
+                                                ariaLabel={`${previewCategory.name} category icon`}
+                                            />
                                             <div className="flex-1 text-left">
                                                 <div className="text-sm font-medium" style={{ color: isDarkMode ? '#ffffff' : '#000000' }}>
                                                     {editIcon && editIcon !== 'ph:list-bullets-fill' ? editIcon : 'Select Icon'}
