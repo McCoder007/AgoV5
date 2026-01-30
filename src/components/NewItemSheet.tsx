@@ -1,16 +1,15 @@
 'use client';
 
 import { useState, useEffect, useRef, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import { Calendar as CalendarIcon, ChevronRight, ChevronDown } from 'lucide-react';
-import { CloseButton } from '@/components/CloseButton';
-import { ToggleSwitch } from '@/components/ToggleSwitch';
+import { Calendar as CalendarIcon, ChevronRight } from 'lucide-react';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
 import { IconRenderer } from '@/components/IconRenderer';
 import { getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
 import { IconPickerModal } from '@/components/IconPickerModal';
 import { CategorySelectModal } from '@/components/CategorySelectModal';
+import { NotesEntrySheet } from '@/components/NotesEntrySheet';
+import { AttachmentsSheet } from '@/components/AttachmentsSheet';
 import { useSmartCategory } from '@/hooks/useSmartCategory';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { logsRepo } from '@/lib/storage/logsRepo';
@@ -23,6 +22,7 @@ import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import clsx from 'clsx';
 
 const DRAFT_STORAGE_KEY = 'ago-new-item-draft';
+const MAX_DRAFT_BYTES = 2 * 1024 * 1024; // 2MB
 
 interface ItemDraft {
   title: string;
@@ -32,9 +32,24 @@ interface ItemDraft {
   pendingFiles?: TaskFile[];
 }
 
+function capDraftForStorage(draft: ItemDraft): ItemDraft {
+  let current = { ...draft };
+  let str = JSON.stringify(current);
+  while (str.length > MAX_DRAFT_BYTES && (current.pendingPhotos?.length || current.pendingFiles?.length)) {
+    if (current.pendingPhotos?.length) {
+      current = { ...current, pendingPhotos: current.pendingPhotos.slice(0, -1) };
+    } else if (current.pendingFiles?.length) {
+      current = { ...current, pendingFiles: current.pendingFiles.slice(0, -1) };
+    }
+    str = JSON.stringify(current);
+  }
+  return current;
+}
+
 const saveDraft = (draft: ItemDraft) => {
   try {
-    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(draft));
+    const capped = capDraftForStorage(draft);
+    localStorage.setItem(DRAFT_STORAGE_KEY, JSON.stringify(capped));
   } catch (e) {
     console.error('Failed to save draft:', e);
   }
@@ -72,7 +87,6 @@ export function NewItemSheet({
   onSave,
   onCategoryCreated,
 }: NewItemSheetProps) {
-  const router = useRouter();
   const { categories, reloadCategories } = useDataContext();
   const [title, setTitle] = useState('');
   const [categoryId, setCategoryId] = useState('');
@@ -86,6 +100,8 @@ export function NewItemSheet({
   const [isPickerOpen, setIsPickerOpen] = useState(false);
   const [isIconPickerOpen, setIsIconPickerOpen] = useState(false);
   const [isCategoryPickerOpen, setIsCategoryPickerOpen] = useState(false);
+  const [isNotesModalOpen, setIsNotesModalOpen] = useState(false);
+  const [isAttachmentsModalOpen, setIsAttachmentsModalOpen] = useState(false);
   const [isDarkMode, setIsDarkMode] = useState(false);
 
   // Smart category hook
@@ -104,7 +120,6 @@ export function NewItemSheet({
   const [pendingPhotos, setPendingPhotos] = useState<string[]>([]);
   const [pendingFiles, setPendingFiles] = useState<TaskFile[]>([]);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
-  const [voiceError, setVoiceError] = useState<string | null>(null);
 
   // Constants for file handling
   const MAX_PHOTOS = 6;
@@ -129,12 +144,15 @@ export function NewItemSheet({
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const handleCancel = () => {
-    clearDraft();
+    saveDraft({
+      title,
+      categoryId,
+      noteText: noteText || undefined,
+      pendingPhotos: pendingPhotos.length ? pendingPhotos : undefined,
+      pendingFiles: pendingFiles.length ? pendingFiles : undefined,
+    });
     onClose();
   };
-
-  const isFirstRender = useRef(true);
-  const lastSyncedDraftRef = useRef<string>('');
 
   // Scroll to bottom when reminder is enabled
   useEffect(() => {
@@ -144,11 +162,10 @@ export function NewItemSheet({
           top: contentRef.current.scrollHeight,
           behavior: 'smooth'
         });
-      }, 150); // Start scrolling midway through the expansion animation
+      }, 150);
       return () => clearTimeout(timer);
     }
   }, [reminderEnabled]);
-
 
   // Detect dark mode
   useEffect(() => {
@@ -174,61 +191,56 @@ export function NewItemSheet({
 
     if (isOpen) {
       setShouldRender(true);
-      setIsSubmitting(false); // Reset submitting state on open
+      setIsSubmitting(false);
+      setErrorMessage(null);
 
-      // Only load from draft when first opening
-      if (isFirstRender.current) {
-        const draft = getDraft();
-        if (draft) {
-          setTitle(draft.title || '');
-          setCategoryId(draft.categoryId || '');
-          setNoteText(draft.noteText || '');
-          setPendingPhotos(draft.pendingPhotos || []);
-          setPendingFiles(draft.pendingFiles || []);
-          if (draft.categoryId) {
-            const category = categories.find(c => c.id === draft.categoryId);
-            if (category) {
-              setSelectedIcon(category.icon || 'ph:list-bullets-fill');
-            }
+      const draft = getDraft();
+      if (draft) {
+        setTitle(draft.title);
+        setCategoryId(draft.categoryId);
+        if (draft.categoryId) {
+          const category = categories.find(c => c.id === draft.categoryId);
+          if (category) {
+            setSelectedIcon(category.icon || 'ph:list-bullets-fill');
           }
         } else {
-          setTitle('');
-          setCategoryId('');
           setSelectedIcon('ph:list-bullets-fill');
-          setNoteText('');
-          setPendingPhotos([]);
-          setPendingFiles([]);
         }
-        isFirstRender.current = false;
+        setNoteText(draft.noteText ?? '');
+        setPendingPhotos(draft.pendingPhotos ?? []);
+        setPendingFiles(draft.pendingFiles ?? []);
+      } else {
+        setTitle('');
+        setCategoryId('');
+        setSelectedIcon('ph:list-bullets-fill');
+        setNoteText('');
+        setPendingPhotos([]);
+        setPendingFiles([]);
       }
+      setHasCustomIcon(false);
 
-      // Set Last Done default to today
       setLastDoneInput(format(new Date(), 'MM/dd/yyyy'));
       setLastDoneError('');
-      // Reset reminder state
       setReminderEnabled(false);
       setReminderInterval(30);
       setReminderUnit('days');
       setNotifyTiming('1-week');
-      setErrorMessage(null);
-      setSelectedIcon('ph:list-bullets-fill');
-      setHasCustomIcon(false);
+
       animationTimer = setTimeout(() => {
         setIsAnimating(true);
       }, 10);
     } else {
       setIsAnimating(false);
-      isFirstRender.current = true; // Reset for next time
       closeTimer = setTimeout(() => {
         setShouldRender(false);
-      }, 300);
+      }, 400);
     }
 
     return () => {
       clearTimeout(animationTimer);
       clearTimeout(closeTimer);
     };
-  }, [isOpen]);
+  }, [isOpen, categories]);
 
   // Sync smart category with form state
   useEffect(() => {
@@ -246,60 +258,24 @@ export function NewItemSheet({
     }
   }, [smartCategory.selectedCategory, smartCategory.selectedIcon, title, hasCustomIcon]);
 
-  // Save draft
+  // Save draft (debounced)
   useEffect(() => {
     if (!isOpen) return;
     const timer = setTimeout(() => {
-      if (title.trim() || categoryId || noteText.trim() || pendingPhotos.length > 0 || pendingFiles.length > 0) {
-        saveDraft({ 
-          title, 
+      if (title.trim() || categoryId || noteText.trim() || pendingPhotos.length || pendingFiles.length) {
+        saveDraft({
+          title,
           categoryId,
-          noteText: noteText || undefined,
-          pendingPhotos: pendingPhotos.length > 0 ? pendingPhotos : undefined,
-          pendingFiles: pendingFiles.length > 0 ? pendingFiles : undefined,
+          noteText: noteText.trim() || undefined,
+          pendingPhotos: pendingPhotos.length ? pendingPhotos : undefined,
+          pendingFiles: pendingFiles.length ? pendingFiles : undefined,
         });
       } else {
         clearDraft();
       }
     }, 500);
     return () => clearTimeout(timer);
-  }, [title, categoryId, noteText, pendingPhotos, pendingFiles, isOpen]);
-
-  // Sync noteText with draft when modal is open (for when returning from notes page)
-  useEffect(() => {
-    if (!isOpen) return;
-    
-    // Check draft and sync noteText if it has changed
-    const syncDraft = () => {
-      const draft = getDraft();
-      if (draft) {
-        const draftNoteText = draft.noteText || '';
-        // Only update if draft has different text than what we last synced
-        // This prevents overwriting user input in the modal
-        if (draftNoteText !== lastSyncedDraftRef.current && draftNoteText !== noteText) {
-          setNoteText(draftNoteText);
-          lastSyncedDraftRef.current = draftNoteText;
-        }
-      }
-    };
-    
-    // Sync on window focus (user returns from notes page)
-    const handleFocus = () => {
-      syncDraft();
-    };
-    
-    // Sync immediately when modal opens
-    syncDraft();
-    window.addEventListener('focus', handleFocus);
-    
-    // Also sync periodically to catch any draft updates (when user is on notes page)
-    const intervalId = setInterval(syncDraft, 1000);
-    
-    return () => {
-      window.removeEventListener('focus', handleFocus);
-      clearInterval(intervalId);
-    };
-  }, [isOpen, noteText]); // Include noteText to check against current state
+  }, [title, categoryId, noteText, pendingPhotos.length, pendingFiles.length, isOpen]);
 
   // Focus management
   useEffect(() => {
@@ -523,8 +499,7 @@ export function NewItemSheet({
       setPendingFiles(prev => [...prev, ...filesToAdd]);
     }
 
-
-    // Reset input
+    e.target.value = '';
     e.target.value = '';
   };
 
@@ -538,45 +513,9 @@ export function NewItemSheet({
     setPendingFiles(prev => prev.filter(f => f.id !== fileId));
   };
 
-  // Handle clicking add button (triggers file input)
   const handleAddPhotosAndFiles = () => {
     fileInputRef.current?.click();
   };
-
-  // Handle voice note transcription
-  const handleVoiceTranscribed = (bullets: string) => {
-    setNoteText(prev => {
-      if (!prev.trim()) return bullets;
-      return prev.trim() + '\n\n' + bullets;
-    });
-  };
-
-  // Handle voice recording errors (silence detection, etc.)
-  const handleVoiceError = (message: string) => {
-    if (message.includes('speech') || message.includes('detected')) {
-      setVoiceError('No speech detected');
-      setTimeout(() => setVoiceError(null), 3000);
-    }
-  };
-
-  // Helper function to get note preview text
-  const getNotePreview = (text: string): string => {
-    if (!text) return '';
-    const cleaned = text.replace(/\n/g, ' ').trim();
-    if (cleaned.length <= 50) return cleaned;
-    return cleaned.substring(0, 50).trim() + '...';
-  };
-
-  // Helper function to format interval display
-  const getIntervalDisplay = (): string => {
-    if (!reminderEnabled) return 'Not set';
-    return `${reminderInterval} ${reminderUnit}`;
-  };
-
-  // Check if there are attachments
-  const hasAttachments = pendingPhotos.length > 0 || pendingFiles.length > 0;
-  const attachmentCount = pendingPhotos.length + pendingFiles.length;
-  const hasText = !!noteText.trim();
 
   // Handle Escape key
   useEffect(() => {
@@ -594,7 +533,7 @@ export function NewItemSheet({
 
   return (
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-5"
+      className="fixed inset-0 z-[100] flex items-end justify-center"
       role="dialog"
       aria-modal="true"
     >
@@ -607,7 +546,8 @@ export function NewItemSheet({
           backgroundColor: 'var(--backdrop-color)',
           backdropFilter: 'blur(var(--backdrop-blur))',
           WebkitBackdropFilter: 'blur(var(--backdrop-blur))',
-          transitionDuration: 'var(--duration-normal)'
+          transitionDuration: 'var(--duration-sheet)',
+          transitionTimingFunction: 'var(--easing-sheet)'
         }}
         onClick={handleCancel}
       />
@@ -615,50 +555,45 @@ export function NewItemSheet({
       <div
         ref={sheetRef}
         className={clsx(
-          "relative w-full max-w-[500px] flex flex-col max-h-[90vh] modal-shadow overflow-hidden",
+          "relative w-full max-w-[500px] mx-auto flex flex-col max-h-[85vh] modal-shadow transition-transform",
           "bg-white dark:bg-[var(--surface-elevated)]",
-          isAnimating ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+          isAnimating ? "translate-y-0" : "translate-y-full"
         )}
         style={{
-          borderRadius: 'var(--radius-2xl)',
-          transitionProperty: 'opacity, transform',
-          transitionDuration: 'var(--duration-normal)',
-          transitionTimingFunction: 'var(--easing-default)'
+          borderTopLeftRadius: 'var(--radius-xl)',
+          borderTopRightRadius: 'var(--radius-xl)',
+          transitionDuration: 'var(--duration-sheet)',
+          transitionTimingFunction: 'var(--easing-sheet)'
         }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Navigation Bar */}
-        <div 
-          className="flex items-center justify-between shrink-0 relative"
-          style={{
-            height: '56px',
-            paddingLeft: '16px',
-            paddingRight: '16px',
-            backgroundColor: isDarkMode ? 'var(--surface-secondary)' : '#F9F9F9',
-            borderBottom: `1px solid var(--text-tertiary)`
-          }}
-        >
+        {/* Handle bar */}
+        <div className="flex justify-center pt-3 pb-2 shrink-0">
+          <div
+            className="w-9 h-1.5 rounded-full"
+            style={{
+              background: isDarkMode ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.2)'
+            }}
+          />
+        </div>
+
+        {/* Header: Cancel | New Item | Create */}
+        <div className="flex items-center justify-between px-4 pb-3 shrink-0">
           <button
+            type="button"
             onClick={handleCancel}
-            className="text-[var(--color-primary)] font-normal min-w-[44px] min-h-[44px] flex items-center justify-center"
-            style={{ fontSize: '17px' }}
+            className="text-[17px] font-medium py-2 pr-4 text-[#007AFF] hover:opacity-80"
           >
             Cancel
           </button>
-          <h1 
-            className="absolute left-1/2 -translate-x-1/2 text-[var(--text-primary)]"
-            style={{
-              fontSize: '17px',
-              fontWeight: 600
-            }}
-          >
+          <h2 className="text-[17px] font-semibold" style={{ color: 'var(--text-primary)' }}>
             New Item
-          </h1>
+          </h2>
           <button
-            onClick={handleSubmit}
+            type="button"
+            onClick={() => handleSubmit()}
             disabled={isSubmitting || !title.trim() || !!lastDoneError}
-            className="text-[var(--color-primary)] font-semibold disabled:opacity-50 disabled:cursor-not-allowed min-w-[44px] min-h-[44px] flex items-center justify-center"
-            style={{ fontSize: '17px', fontWeight: 600 }}
+            className="text-[17px] font-semibold py-2 pl-4 text-[#007AFF] disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-80"
           >
             {isSubmitting ? 'Creating...' : 'Create'}
           </button>
@@ -667,23 +602,13 @@ export function NewItemSheet({
         {/* Scrollable Content */}
         <div
           ref={contentRef}
-          className="flex-1 overflow-y-auto overflow-x-hidden"
-          style={{ 
-            scrollbarWidth: 'thin',
-            backgroundColor: isDarkMode ? 'var(--surface-secondary)' : 'var(--surface-primary)',
-            padding: '20px'
-          }}
+          className="flex-1 overflow-y-auto overflow-x-hidden px-5 pb-8"
+          style={{ scrollbarWidth: 'thin' }}
         >
           <form onSubmit={handleSubmit} className="pb-5">
-            {/* Section 1: Identity (Name Input) */}
-            <div 
-              className="mb-6 rounded-[10px] overflow-hidden"
-              style={{
-                backgroundColor: isDarkMode ? '#2C2C2E' : '#F2F2F7',
-                padding: '12px 16px'
-              }}
-            >
-              <div className="flex items-center gap-3">
+            {/* Item name */}
+            <div className="mb-5">
+              <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-[rgba(55,65,81,0.4)] border border-[#e5e5e5] dark:border-transparent">
                 {/* Icon Display - 3 states: placeholder (no category), selected (category set), editing (picker open) */}
                 {(() => {
                   const canEditIcon = !!categoryId || !!smartCategory.selectedCategory;
@@ -695,11 +620,11 @@ export function NewItemSheet({
                       <button
                         type="button"
                         onClick={() => setIsIconPickerOpen(true)}
-                        className="flex-shrink-0 relative min-w-[40px] min-h-[40px] flex items-center justify-center"
+                        className="flex-shrink-0 relative min-w-[44px] min-h-[44px] flex items-center justify-center"
                         aria-label={`${selectedCat.name} icon. Tap to customize`}
                       >
                         <div
-                          className="w-10 h-10 rounded-[8px] flex items-center justify-center transition-all hover:scale-105"
+                          className="w-10 h-10 rounded-[10px] flex items-center justify-center transition-all hover:scale-105"
                           style={getSquircleBackground(selectedCat.name, selectedCat.color, isDarkMode)}
                         >
                           <IconRenderer
@@ -731,15 +656,13 @@ export function NewItemSheet({
                         role="img"
                       >
                         <div
-                          className="w-10 h-10 rounded-[8px] flex items-center justify-center"
-                          style={{ 
-                            backgroundColor: isDarkMode ? '#48484A' : '#E5E5EA'
-                          }}
+                          className="w-10 h-10 rounded-[10px] flex items-center justify-center"
+                          style={{ backgroundColor: isDarkMode ? 'rgba(255, 255, 255, 0.1)' : '#f5f5f5' }}
                         >
                           <IconRenderer
                             icon="lucide:list"
                             className="text-xl"
-                            style={{ color: 'var(--text-tertiary)' }}
+                            style={{ color: '#9CA3AF' }}
                           />
                         </div>
                       </div>
@@ -754,80 +677,52 @@ export function NewItemSheet({
                   value={title}
                   onChange={e => setTitle(e.target.value)}
                   placeholder="e.g. Water Plants, Oil Change, Dentist"
-                  className="flex-1 outline-none bg-transparent text-[var(--text-primary)] placeholder:text-[var(--text-placeholder)]"
-                  style={{ fontSize: '17px', padding: 0 }}
+                  className="flex-1 text-base outline-none bg-transparent text-[#1a1a1a] dark:text-white placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]"
                   autoFocus
                 />
               </div>
             </div>
 
-            {/* Section Label: DETAILS */}
-            <div 
-              className="mb-2"
-              style={{ padding: '0 4px' }}
-            >
-              <span
-                style={{
-                  fontSize: '13px',
-                  fontWeight: 600,
-                  color: isDarkMode ? '#98989D' : '#8E8E93',
-                  textTransform: 'uppercase',
-                  letterSpacing: '0.5px'
-                }}
-              >
+            {/* DETAILS section */}
+            <div className="mb-5">
+              <p className="text-[11px] font-semibold uppercase mb-2 text-[#999999] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
                 DETAILS
-              </span>
-            </div>
-
-            {/* Section 2: Attributes (Category, Last Done, Interval) */}
-            <div 
-              className="mb-5 rounded-[10px] overflow-hidden"
-              style={{
-                backgroundColor: isDarkMode ? '#2C2C2E' : '#F2F2F7'
-              }}
-            >
-              {/* Category Row */}
-              <button
-                type="button"
-                onClick={() => setIsCategoryPickerOpen(true)}
-                className={clsx(
-                  "w-full flex items-center justify-between transition-colors duration-200",
-                  "hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]",
-                  smartCategory.shouldAnimate && "animate-glow"
-                )}
-                style={{ 
-                  minHeight: '44px',
-                  padding: '12px 16px'
-                }}
-              >
-                <span className="text-[15px] text-[var(--text-primary)]">Category</span>
-                <div className="flex items-center gap-2">
-                  {smartCategory.selectedCategory && (
-                    <IconRenderer
-                      icon={smartCategory.selectedIcon}
-                      className="w-5 h-5"
-                      style={getSquircleIconColor(smartCategory.selectedCategory.name, smartCategory.selectedCategory.color, isDarkMode)}
-                    />
+              </p>
+              <div className="rounded-xl overflow-hidden bg-white dark:bg-transparent border border-[#e5e5e5] dark:border-transparent">
+                {/* Category row */}
+                <button
+                  type="button"
+                  onClick={() => setIsCategoryPickerOpen(true)}
+                  className={clsx(
+                    "w-full flex items-center justify-between px-4 py-3.5 transition-colors duration-200 border-b border-[#e5e5e5] dark:border-[rgba(255,255,255,0.1)]",
+                    "bg-white dark:bg-[rgba(55,65,81,0.4)]",
+                    smartCategory.shouldAnimate && "animate-glow"
                   )}
-                  <span className={clsx(
-                    "text-[15px]",
-                    smartCategory.selectedCategory 
-                      ? "text-[var(--text-secondary)]" 
-                      : "text-[var(--text-placeholder)]"
-                  )}>
-                    {smartCategory.selectedCategory?.name || 'Select category'}
-                  </span>
-                  <ChevronRight size={18} className="text-[var(--text-tertiary)]" />
-                </div>
-              </button>
+                >
+                  <span className="text-[15px] text-[#1a1a1a] dark:text-white">Category</span>
+                  <div className="flex items-center gap-2">
+                    <IconRenderer
+                      icon={smartCategory.selectedCategory ? smartCategory.selectedIcon : 'lucide:list'}
+                      className="w-5 h-5"
+                      style={(() => {
+                        if (smartCategory.selectedCategory) {
+                          const cat = smartCategory.selectedCategory;
+                          return getSquircleIconColor(cat.name, cat.color, isDarkMode);
+                        }
+                        return { color: '#9CA3AF' };
+                      })()}
+                    />
+                    <span className={clsx(
+                      "text-[15px]",
+                      smartCategory.selectedCategory ? "text-[#1a1a1a] dark:text-white" : "text-[#999999] dark:text-[rgba(255,255,255,0.5)]"
+                    )}>
+                      {smartCategory.selectedCategory?.name || 'Select category'}
+                    </span>
+                    <ChevronRight size={18} className="text-[#c7c7cc] dark:text-[rgba(255,255,255,0.4)]" />
+                  </div>
+                </button>
 
-              {/* Last Done Row */}
-              <div 
-                className="relative"
-                style={{
-                  borderTop: `0.5px solid ${isDarkMode ? 'rgba(84, 84, 88, 0.48)' : 'rgba(60, 60, 67, 0.12)'}`
-                }}
-              >
+                {/* Last Done row */}
                 <button
                   type="button"
                   onClick={() => {
@@ -837,26 +732,17 @@ export function NewItemSheet({
                       nativeDateRef.current?.focus();
                     }
                   }}
-                  className={clsx(
-                    "w-full flex items-center justify-between transition-colors duration-200",
-                    "hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]"
-                  )}
-                  style={{ 
-                    minHeight: '44px',
-                    padding: '12px 16px'
-                  }}
+                  className="w-full flex items-center justify-between px-4 py-3.5 bg-white dark:bg-[rgba(55,65,81,0.4)] transition-colors duration-200 border-b border-[#e5e5e5] dark:border-[rgba(255,255,255,0.1)] text-left"
                 >
-                  <span className="text-[15px] text-[var(--text-primary)]">Last Done</span>
+                  <span className="text-[15px] text-[#1a1a1a] dark:text-white">Last Done</span>
                   <div className="flex items-center gap-2">
                     <span className={clsx(
                       "text-[15px]",
-                      formattedDateForDisplay 
-                        ? "text-[var(--text-secondary)]" 
-                        : "text-[var(--text-placeholder)]"
+                      formattedDateForDisplay ? "text-[#1a1a1a] dark:text-white" : "text-[#999999] dark:text-[rgba(255,255,255,0.5)]"
                     )}>
-                      {formattedDateForDisplay || 'Today'}
+                      {formattedDateForDisplay || 'mm/dd/yyyy'}
                     </span>
-                    <CalendarIcon size={18} className="text-[var(--text-tertiary)]" strokeWidth={2} />
+                    <CalendarIcon size={20} className="text-[#999999] dark:text-[rgba(255,255,255,0.6)]" strokeWidth={2} />
                   </div>
                 </button>
                 <input
@@ -870,261 +756,97 @@ export function NewItemSheet({
                     if (lastDoneError) setLastDoneError('');
                   }}
                   onBlur={handleDateBlur}
-                  onFocus={scrollToDate}
-                  onClick={() => {
-                    try {
-                      (nativeDateRef.current as any)?.showPicker();
-                    } catch (e) {
-                      nativeDateRef.current?.focus();
-                    }
-                  }}
-                  placeholder="mm/dd/yyyy"
-                  className="absolute inset-0 opacity-0 cursor-pointer z-10 w-full h-full"
+                  className="sr-only"
+                  aria-hidden="true"
                 />
                 <input
                   ref={nativeDateRef}
                   type="date"
-                  className="absolute inset-0 opacity-0 cursor-pointer z-10 w-full h-full"
+                  className="sr-only"
                   onChange={handleNativeDateChange}
                   max={format(new Date(), 'yyyy-MM-dd')}
+                  aria-hidden="true"
+                />
+                {lastDoneError && (
+                  <p className="text-sm font-medium text-red-500 px-4 py-2 bg-white dark:bg-[rgba(55,65,81,0.4)]">{lastDoneError}</p>
+                )}
+
+                {/* Interval row - last in DETAILS card, no border-b */}
+                <ReminderIntervalSection
+                  enabled={reminderEnabled}
+                  onEnabledChange={(enabled) => {
+                    setReminderEnabled(enabled);
+                    if (enabled) {
+                      setReminderInterval(30);
+                      setReminderUnit('days');
+                      setNotifyTiming('1-week');
+                    }
+                  }}
+                  interval={reminderInterval}
+                  onIntervalChange={setReminderInterval}
+                  intervalUnit={reminderUnit}
+                  onIntervalUnitChange={setReminderUnit}
+                  notifyTiming={notifyTiming}
+                  onNotifyTimingChange={setNotifyTiming}
+                  hideNotifyOptions={true}
+                  hideSectionLabel={true}
                 />
               </div>
-              {lastDoneError && (
-                <div style={{ padding: '0 16px 8px 16px' }}>
-                  <p className="text-sm font-medium text-red-500">{lastDoneError}</p>
-                </div>
-              )}
-
-              {/* Interval Row */}
-              <div
-                className={clsx(
-                  "w-full flex items-center justify-between transition-colors duration-200",
-                  "hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]"
-                )}
-                style={{ 
-                  minHeight: '44px',
-                  padding: '12px 16px',
-                  borderTop: `0.5px solid ${isDarkMode ? 'rgba(84, 84, 88, 0.48)' : 'rgba(60, 60, 67, 0.12)'}`
-                }}
-              >
-                <span className="text-[15px] text-[var(--text-primary)]">Interval</span>
-                <div className="flex items-center gap-3">
-                  {reminderEnabled && (
-                    <span className="text-[15px] text-[var(--text-secondary)]">
-                      {getIntervalDisplay()}
-                    </span>
-                  )}
-                  <ToggleSwitch
-                    enabled={reminderEnabled}
-                    onToggle={() => {
-                      setReminderEnabled(!reminderEnabled);
-                      if (!reminderEnabled) {
-                        setReminderInterval(30);
-                        setReminderUnit('days');
-                        setNotifyTiming('1-week');
-                      }
-                    }}
-                    ariaLabel="Set an interval"
-                  />
-                </div>
-              </div>
-
-              {/* Expanded Interval Options (when enabled) */}
-              {reminderEnabled && (
-                <div 
-                  style={{ 
-                    padding: '12px 16px',
-                    borderTop: `0.5px solid ${isDarkMode ? 'rgba(84, 84, 88, 0.48)' : 'rgba(60, 60, 67, 0.12)'}`
-                  }}
-                >
-                  <div className="flex gap-2 items-center">
-                    {/* Number Input */}
-                    <input
-                      type="number"
-                      inputMode="numeric"
-                      pattern="[0-9]*"
-                      min="1"
-                      value={reminderInterval}
-                      onChange={(e) => {
-                        const val = parseInt(e.target.value, 10);
-                        if (!isNaN(val) && val > 0) {
-                          setReminderInterval(val);
-                        }
-                      }}
-                      className="text-center text-base font-semibold text-[var(--text-primary)] border outline-none focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-opacity-50 transition-shadow duration-200 rounded-[8px]"
-                      style={{ 
-                        width: '70px',
-                        padding: '8px 12px',
-                        backgroundColor: isDarkMode ? '#1C1C1E' : '#FFFFFF',
-                        borderColor: isDarkMode ? '#48484A' : '#D1D1D6',
-                        borderWidth: '1px'
-                      }}
-                    />
-                    {/* Unit Dropdown */}
-                    <div className="relative flex-1">
-                      <select
-                        value={reminderUnit}
-                        onChange={(e) => setReminderUnit(e.target.value as IntervalUnit)}
-                        className="w-full appearance-none text-base text-[var(--text-primary)] border outline-none cursor-pointer focus:ring-2 focus:ring-[var(--color-primary)] focus:ring-opacity-50 transition-shadow duration-200 rounded-[8px]"
-                        style={{ 
-                          padding: '8px 12px',
-                          paddingRight: '36px',
-                          backgroundColor: isDarkMode ? '#1C1C1E' : '#FFFFFF',
-                          borderColor: isDarkMode ? '#48484A' : '#D1D1D6',
-                          borderWidth: '1px'
-                        }}
-                      >
-                        <option value="days">days</option>
-                        <option value="weeks">weeks</option>
-                        <option value="months">months</option>
-                        <option value="years">years</option>
-                      </select>
-                      <ChevronDown 
-                        size={16} 
-                        className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--text-tertiary)] pointer-events-none" 
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
             </div>
 
-            {/* Hidden file input - always present */}
-            <input
-              ref={fileInputRef}
-              type="file"
-              multiple
-              accept="image/*,application/pdf,.pdf,.doc,.docx,.txt"
-              onChange={handleFileSelect}
-              className="hidden"
-            />
-
-            {/* Notes Row */}
+            {/* Notes - separate block */}
             <button
               type="button"
-              onClick={() => {
-                // Save current state to draft before navigating
-                saveDraft({
-                  title,
-                  categoryId,
-                  noteText: noteText || undefined,
-                  pendingPhotos: pendingPhotos.length > 0 ? pendingPhotos : undefined,
-                  pendingFiles: pendingFiles.length > 0 ? pendingFiles : undefined,
-                });
-                router.push('/new-item/notes');
-              }}
-              className={clsx(
-                "w-full flex items-center justify-between rounded-[10px] transition-colors duration-200 mb-3",
-                "hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]"
-              )}
-              style={{ 
-                minHeight: '44px',
-                padding: '12px 16px',
-                backgroundColor: isDarkMode ? '#2C2C2E' : '#F2F2F7'
-              }}
-              aria-label={hasText ? 'Edit notes' : 'Add note'}
+              onClick={() => setIsNotesModalOpen(true)}
+              className="mt-4 w-full flex items-center justify-between px-4 py-3.5 rounded-xl bg-white dark:bg-[rgba(55,65,81,0.4)] border border-[#e5e5e5] dark:border-transparent transition-colors duration-200 cursor-pointer"
             >
-              <div className="flex items-center gap-3 flex-1 min-w-0">
-                {/* Icon */}
-                {hasText ? (
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="flex-shrink-0 text-black dark:text-white"
-                    style={{ opacity: 0.6 }}
-                  >
-                    <path d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
-                  </svg>
-                ) : (
-                  <svg
-                    width="20"
-                    height="20"
-                    viewBox="0 0 24 24"
-                    fill="none"
-                    stroke="var(--color-primary)"
-                    strokeWidth="2"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                    className="flex-shrink-0"
-                  >
-                    <path d="M12 4v16m8-8H4" />
-                  </svg>
-                )}
-
-                {/* Label and Preview */}
-                <div className="flex-1 min-w-0 text-left">
-                  <span className="text-[15px] text-[var(--text-primary)]">Notes</span>
-                  {hasText && (
-                    <div
-                      className="text-[13px] text-[var(--text-secondary)] mt-0.5"
-                      style={{
-                        whiteSpace: 'nowrap',
-                        overflow: 'hidden',
-                        textOverflow: 'ellipsis'
-                      }}
-                    >
-                      {getNotePreview(noteText)}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Chevron */}
-              <ChevronRight
-                size={18}
-                className="flex-shrink-0 ml-3 text-[var(--text-tertiary)]"
-              />
+              <span className="text-[15px] text-[#1a1a1a] dark:text-white">Notes</span>
+              <ChevronRight size={18} className="text-[#c7c7cc] dark:text-[rgba(255,255,255,0.4)]" />
             </button>
 
-            {/* Photos & Files Row */}
+            {/* Photos & Files - separate block */}
             <button
               type="button"
-              onClick={() => {
-                // Save current state to draft before navigating
-                saveDraft({
-                  title,
-                  categoryId,
-                  noteText: noteText || undefined,
-                  pendingPhotos: pendingPhotos.length > 0 ? pendingPhotos : undefined,
-                  pendingFiles: pendingFiles.length > 0 ? pendingFiles : undefined,
-                });
-                router.push('/new-item/attachments');
-              }}
-              className={clsx(
-                "w-full flex items-center justify-between rounded-[10px] transition-colors duration-200 mb-5",
-                "hover:bg-[rgba(0,0,0,0.02)] dark:hover:bg-[rgba(255,255,255,0.05)]"
-              )}
-              style={{ 
-                minHeight: '44px',
-                padding: '12px 16px',
-                backgroundColor: isDarkMode ? '#2C2C2E' : '#F2F2F7'
-              }}
-              aria-label={hasAttachments ? 'View photos and files' : 'Add photos and files'}
+              onClick={() => setIsAttachmentsModalOpen(true)}
+              className="mt-2 w-full flex items-center justify-between px-4 py-3.5 rounded-xl bg-white dark:bg-[rgba(55,65,81,0.4)] border border-[#e5e5e5] dark:border-transparent transition-colors duration-200 cursor-pointer"
             >
-              <span className="text-[15px] text-[var(--text-primary)]">Photos & Files</span>
-              <div className="flex items-center gap-2">
-                {hasAttachments && (
-                  <span
-                    className="text-[13px] font-semibold text-[var(--text-secondary)] bg-[rgba(142,142,147,0.2)] px-2 py-0.5 rounded-[10px]"
-                  >
-                    {attachmentCount}
-                  </span>
-                )}
-                <ChevronRight
-                  size={18}
-                  className="text-[var(--text-tertiary)]"
-                />
-              </div>
+              <span className="text-[15px] text-[#1a1a1a] dark:text-white">
+                Photos & Files{pendingPhotos.length + pendingFiles.length > 0 ? ` (${pendingPhotos.length + pendingFiles.length})` : ''}
+              </span>
+              <ChevronRight size={18} className="text-[#c7c7cc] dark:text-[rgba(255,255,255,0.4)]" />
             </button>
           </form>
         </div>
       </div>
+
+      {/* Hidden file input for AttachmentsSheet add flow */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept="image/*,application/pdf,.pdf,.doc,.docx,.txt"
+        onChange={handleFileSelect}
+        className="hidden"
+      />
+
+      {/* Notes-only full-screen */}
+      <NotesEntrySheet
+        isOpen={isNotesModalOpen}
+        onClose={() => setIsNotesModalOpen(false)}
+        initialText={noteText}
+        onTextChange={setNoteText}
+      />
+
+      {/* Attachments full-screen */}
+      <AttachmentsSheet
+        isOpen={isAttachmentsModalOpen}
+        onClose={() => setIsAttachmentsModalOpen(false)}
+        photos={pendingPhotos}
+        onRemovePhoto={handleRemovePhoto}
+        onAddPhotosAndFiles={handleAddPhotosAndFiles}
+        files={pendingFiles}
+        onRemoveFile={handleRemoveFile}
+      />
 
       {/* Legacy CategoryPicker (kept for backward compatibility) */}
       <CategoryPicker

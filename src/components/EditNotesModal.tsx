@@ -12,6 +12,8 @@ interface EditNotesModalProps {
     initialText?: string;
     onSave: (text: string) => Promise<void>;
     onShowToast: (message: string) => void;
+    /** When provided, called on every text change so parent can keep draft in sync (e.g. when user cancels without Save). */
+    onTextChange?: (text: string) => void;
     photos?: string[];
     onAddPhotosAndFiles: () => void;
     onRemovePhoto: (index: number) => Promise<void>;
@@ -21,7 +23,7 @@ interface EditNotesModalProps {
     onFilePreview?: (file: TaskFile) => void;
 }
 
-export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onShowToast, photos = [], onAddPhotosAndFiles, onRemovePhoto, files = [], onRemoveFile, onPhotoPreview, onFilePreview }: EditNotesModalProps) {
+export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onShowToast, onTextChange, photos = [], onAddPhotosAndFiles, onRemovePhoto, files = [], onRemoveFile, onPhotoPreview, onFilePreview }: EditNotesModalProps) {
     const [noteText, setNoteText] = useState(initialText);
     const [saving, setSaving] = useState(false);
     const [isAnimating, setIsAnimating] = useState(false);
@@ -95,8 +97,9 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
 
     const handleTranscribed = (bullets: string) => {
         setNoteText(prev => {
-            if (!prev.trim()) return bullets;
-            return prev.trim() + '\n\n' + bullets;
+            const next = !prev.trim() ? bullets : prev.trim() + '\n\n' + bullets;
+            onTextChange?.(next);
+            return next;
         });
     };
 
@@ -245,7 +248,11 @@ export function EditNotesModal({ isOpen, onClose, initialText = '', onSave, onSh
                             ref={textareaRef}
                             id="note-textarea"
                             value={noteText}
-                            onChange={(e) => setNoteText(e.target.value)}
+                            onChange={(e) => {
+                                const v = e.target.value;
+                                setNoteText(v);
+                                onTextChange?.(v);
+                            }}
                             placeholder="Add notes about this task..."
                             className={clsx(
                                 "w-full bg-[rgba(0,0,0,0.03)] dark:bg-[rgba(255,255,255,0.1)]",

@@ -19,6 +19,8 @@ interface ReminderIntervalSectionProps {
     nextDueText?: string;
     nextDueStyle?: 'normal' | 'soon' | 'urgent' | 'overdue';
     hideNotifyOptions?: boolean;
+    /** When true, hide "INTERVAL (OPTIONAL)" label and render as a single row (for use inside DETAILS card). */
+    hideSectionLabel?: boolean;
 }
 
 const UNIT_OPTIONS: { value: IntervalUnit; label: string }[] = [
@@ -49,6 +51,7 @@ export function ReminderIntervalSection({
     nextDueText,
     nextDueStyle = 'normal',
     hideNotifyOptions = false,
+    hideSectionLabel = false,
 }: ReminderIntervalSectionProps) {
     const [localInterval, setLocalInterval] = React.useState(interval.toString());
 
@@ -78,50 +81,31 @@ export function ReminderIntervalSection({
         }
     };
 
-    return (
-        <div className="mb-6">
-            {/* Section Label */}
-            <label className="block text-[11px] font-semibold uppercase mb-3 text-[#999999] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
-                {hideNotifyOptions ? 'INTERVAL (OPTIONAL)' : (
-                    <>
-                        INTERVAL <span className="font-normal">(OPTIONAL)</span>
-                    </>
-                )}
-            </label>
-
-            {/* Toggle Card */}
-            <div
-                onClick={disabled ? undefined : handleToggle}
-                className={`
-          flex items-center justify-between px-4 py-3.5 rounded-xl
-          bg-white dark:bg-[rgba(55,65,81,0.4)]
-          border border-[#e5e5e5] dark:border-transparent
-          ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
-          transition-colors duration-200
-        `}
-                title={disabled ? disabledReason : undefined}
-            >
-                <div className="flex-1 min-w-0">
-                    <div className="text-[15px] font-medium text-[#1a1a1a] dark:text-white">
-                        Set an interval
-                    </div>
+    const rowContent = (
+        <>
+            <div className="flex-1 min-w-0">
+                <div className="text-[15px] font-medium text-[#1a1a1a] dark:text-white">
+                    {hideSectionLabel ? 'Interval' : 'Set an interval'}
                 </div>
-                <ToggleSwitch
-                    enabled={enabled}
-                    onToggle={handleToggle}
-                    disabled={disabled}
-                    ariaLabel="Set an interval"
-                />
             </div>
+            <ToggleSwitch
+                enabled={enabled}
+                onToggle={handleToggle}
+                disabled={disabled}
+                ariaLabel="Set an interval"
+            />
+        </>
+    );
 
-            {/* Expanded Options */}
-            <div
-                className={`
+    const expandedContent = (
+        <div
+            className={`
           overflow-hidden transition-all duration-300 ease-in-out
-          ${enabled ? 'max-h-[600px] opacity-100 mt-4' : 'max-h-0 opacity-0 mt-0'}
+          ${enabled ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'}
+          ${hideSectionLabel ? (enabled ? 'mt-3' : 'mt-0') : 'mt-4'}
         `}
-            >
-                <div className="rounded-xl p-4 bg-[#fafafa] dark:bg-[rgba(55,65,81,0.6)]">
+        >
+            <div className={hideSectionLabel ? 'px-4 pt-2 pb-4' : 'rounded-xl p-4 bg-[#fafafa] dark:bg-[rgba(55,65,81,0.6)]'}>
                     {/* REPEAT EVERY Section */}
                     <div className={hideNotifyOptions ? '' : 'mb-6'}>
                         <div className="flex gap-3 items-center">
@@ -253,8 +237,53 @@ export function ReminderIntervalSection({
                             </div>
                         </div>
                     )}
-                </div>
             </div>
+        </div>
+    );
+
+    if (hideSectionLabel) {
+        return (
+            <>
+                <div
+                    onClick={disabled ? undefined : handleToggle}
+                    className={`
+                        w-full flex items-center justify-between px-4 py-3.5
+                        bg-white dark:bg-[rgba(55,65,81,0.4)]
+                        ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
+                        transition-colors duration-200
+                    `}
+                    title={disabled ? disabledReason : undefined}
+                >
+                    {rowContent}
+                </div>
+                {expandedContent}
+            </>
+        );
+    }
+
+    return (
+        <div className="mb-6">
+            <label className="block text-[11px] font-semibold uppercase mb-3 text-[#999999] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
+                {hideNotifyOptions ? 'INTERVAL (OPTIONAL)' : (
+                    <>
+                        INTERVAL <span className="font-normal">(OPTIONAL)</span>
+                    </>
+                )}
+            </label>
+            <div
+                onClick={disabled ? undefined : handleToggle}
+                className={`
+                    flex items-center justify-between px-4 py-3.5 rounded-xl
+                    bg-white dark:bg-[rgba(55,65,81,0.4)]
+                    border border-[#e5e5e5] dark:border-transparent
+                    ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
+                    transition-colors duration-200
+                `}
+                title={disabled ? disabledReason : undefined}
+            >
+                {rowContent}
+            </div>
+            {expandedContent}
         </div>
     );
 }
