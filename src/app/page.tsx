@@ -14,7 +14,7 @@ import { SortButton } from '@/components/SortButton';
 import { FilterPillsStrip } from '@/components/FilterPillsStrip';
 import { SortPillsStrip } from '@/components/SortPillsStrip';
 import { LogEntry, Item } from '@/lib/types';
-import { groupTasksForUpcomingView } from '@/lib/dateUtils';
+import { groupTasksForUpcomingView } from '@/shared/utils/dateUtils';
 import { useFilter } from '@/contexts/FilterContext';
 import { Plus } from 'lucide-react';
 import clsx from 'clsx';

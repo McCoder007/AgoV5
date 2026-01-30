@@ -2,11 +2,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { itemService } from './itemService';
 import { itemsRepo } from './itemsRepo';
 import { logsRepo } from './logsRepo';
-import { getTodayDateString, calculateNextDue } from '../dateUtils';
+import { getTodayDateString, calculateNextDue } from '@/shared/utils/dateUtils';
 
 vi.mock('./itemsRepo');
 vi.mock('./logsRepo');
-vi.mock('../dateUtils', () => ({
+vi.mock('@/shared/utils/dateUtils', () => ({
     getTodayDateString: vi.fn(),
     calculateNextDue: vi.fn(),
     diffDaysDateOnly: vi.fn(),

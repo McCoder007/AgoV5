@@ -1,6 +1,6 @@
 'use client';
 
-import { getCategoryColors } from '@/lib/colorUtils';
+import { getCategoryColors } from '@/shared/utils/colorUtils';
 import { useEffect, useState } from 'react';
 
 interface CategoryPillProps {

@@ -6,7 +6,7 @@ import { Plus, X, ChevronRight, Trash2 } from 'lucide-react';
 import { Icon } from '@iconify/react';
 import clsx from 'clsx';
 import { Category, DEFAULT_CATEGORY_COLORS } from '@/lib/types';
-import { getCategoryColors, findColorVariant, getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
+import { getCategoryColors, findColorVariant, getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
 import { categoriesRepo } from '@/lib/storage/categoriesRepo';
 import { BackButton } from '@/components/BackButton';
 import { IconRenderer } from '@/components/IconRenderer';

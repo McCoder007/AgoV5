@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { LogEntry, TaskFile } from '@/lib/types';
-import { parseDateOnly } from '@/lib/dateUtils';
+import { parseDateOnly } from '@/shared/utils/dateUtils';
 import { itemService } from '@/lib/storage/itemService';
 import { Calendar, Plus, Image as ImageIcon, ChevronRight } from 'lucide-react';
 import { format, parse, isValid, isFuture } from 'date-fns';

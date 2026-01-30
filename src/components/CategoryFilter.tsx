@@ -1,7 +1,7 @@
 'use client';
 
 import { Category } from '@/lib/types';
-import { getCategoryColors } from '@/lib/colorUtils';
+import { getCategoryColors } from '@/shared/utils/colorUtils';
 import clsx from 'clsx';
 import { useEffect, useState } from 'react';
 

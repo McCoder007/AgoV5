@@ -5,7 +5,7 @@ import { X, Search, Plus, Check } from 'lucide-react';
 import { Category, DEFAULT_CATEGORY_COLORS } from '@/lib/types';
 import { categoriesRepo } from '@/lib/storage/categoriesRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
-import { getCategoryColors } from '@/lib/colorUtils';
+import { getCategoryColors } from '@/shared/utils/colorUtils';
 import clsx from 'clsx';
 
 interface CategoryPickerProps {

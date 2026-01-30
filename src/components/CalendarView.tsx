@@ -19,7 +19,7 @@ import {
     TaskWithDue,
     WeekTaskGroup,
     MonthTaskGroup,
-} from '@/lib/dateUtils';
+} from '@/shared/utils/dateUtils';
 import { ChevronLeft, ChevronRight, Calendar } from 'lucide-react';
 import { ItemCard } from '@/components/ItemCard';
 

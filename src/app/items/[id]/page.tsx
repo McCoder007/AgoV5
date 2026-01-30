@@ -35,9 +35,9 @@ const FilePreviewModal = dynamic(
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { itemService } from '@/lib/storage/itemService';
-import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo, daysUntilDue, getItemColor, getTaskStatus, getStatusPillClass } from '@/lib/dateUtils';
+import { getTodayDateString, diffDaysDateOnly, parseDateOnly, intervalToDays, calculateIntervalProgress, formatNextDue, formatIntervalUnit, formatTimeAgo, daysUntilDue, getItemColor, getTaskStatus, getStatusPillClass } from '@/shared/utils/dateUtils';
 import { LogEntry, TaskFile } from '@/lib/types';
-import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
+import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import { IconRenderer } from '@/components/IconRenderer';
 import { CATEGORY_DEFAULT_ICONS } from '@/lib/categoryConstants';

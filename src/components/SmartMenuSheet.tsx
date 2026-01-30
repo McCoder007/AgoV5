@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Category } from '@/lib/types';
-import { getCategoryColors } from '@/lib/colorUtils';
+import { getCategoryColors } from '@/shared/utils/colorUtils';
 import clsx from 'clsx';
 
 export type SortMethod = 'recently-done' | 'oldest-first' | 'alphabetical' | 'never-done';

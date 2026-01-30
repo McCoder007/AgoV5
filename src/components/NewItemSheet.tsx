@@ -5,7 +5,7 @@ import { Calendar as CalendarIcon, ChevronRight } from 'lucide-react';
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { ReminderIntervalSection } from '@/components/ReminderIntervalSection';
 import { IconRenderer } from '@/components/IconRenderer';
-import { getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
+import { getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
 import { IconPickerModal } from '@/components/IconPickerModal';
 import { CategorySelectModal } from '@/components/CategorySelectModal';
 import { NotesEntrySheet } from '@/components/NotesEntrySheet';
@@ -17,7 +17,7 @@ import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
 import { useDataContext } from '@/contexts/DataContext';
 import { format, parse, isValid, isFuture } from 'date-fns';
 import { LogEntry, IntervalUnit, NotifyTiming, TaskFile } from '@/lib/types';
-import { calculateNextDue } from '@/lib/dateUtils';
+import { calculateNextDue } from '@/shared/utils/dateUtils';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import clsx from 'clsx';
 

@@ -5,14 +5,14 @@ import { motion, useMotionValue, useTransform, PanInfo } from 'framer-motion';
 import { Item, Category } from '@/lib/types';
 import { useDataContext } from '@/contexts/DataContext';
 import { useTheme } from '@/contexts/ThemeContext';
-import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, ItemColor } from '@/lib/dateUtils';
-import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/lib/colorUtils';
+import { diffDaysDateOnly, getTodayDateString, formatDisplayDate, intervalToDays, formatIntervalUnit, getTaskStatus, getCardBgClass, getStatusPillClass, ItemColor } from '@/shared/utils/dateUtils';
+import { getCategoryColors, getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
 import { Check, Undo2 } from 'lucide-react';
 import { Icon } from '@iconify/react';
 import Link from 'next/link';
 import { logsRepo } from '@/lib/storage/logsRepo';
 import { itemService } from '@/lib/storage/itemService';
-import { formatDueDate, getFriendlyRelativeTime, getExactDate, formatIntervalLong, formatIntervalShort } from '@/lib/dateUtils';
+import { formatDueDate, getFriendlyRelativeTime, getExactDate, formatIntervalLong, formatIntervalShort } from '@/shared/utils/dateUtils';
 import { ListViewType } from './SegmentedControl';
 import { CATEGORY_STYLES, CATEGORY_DEFAULT_ICONS } from '@/lib/categoryConstants';
 

@@ -1,6 +1,6 @@
 import { itemsRepo } from './itemsRepo';
 import { logsRepo } from './logsRepo';
-import { getTodayDateString, calculateNextDue } from '../dateUtils';
+import { getTodayDateString, calculateNextDue } from '@/shared/utils/dateUtils';
 
 export const itemService = {
     /**

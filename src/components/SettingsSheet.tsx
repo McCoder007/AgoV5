@@ -10,7 +10,7 @@ import { prefsRepo } from '@/lib/storage/prefsRepo';
 import { Moon, Sun, Monitor, Type, AlignJustify, Plus, Trash2, Edit2, AlertTriangle, X, Check, Tag, Palette, RotateCcw } from 'lucide-react';
 import clsx from 'clsx';
 import { DEFAULT_CATEGORY_COLORS } from '@/lib/types';
-import { getCategoryColors, getCategoryStyles, CATEGORY_COLOR_VARIANTS, findColorVariant } from '@/lib/colorUtils';
+import { getCategoryColors, getCategoryStyles, CATEGORY_COLOR_VARIANTS, findColorVariant } from '@/shared/utils/colorUtils';
 import { applyTheme } from '@/lib/themeUtils';
 
 interface SettingsSheetProps {

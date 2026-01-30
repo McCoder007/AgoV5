@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, useCallback, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { ChevronRight } from 'lucide-react';
 import { Category } from '@/lib/types';
-import { getCategoryColors } from '@/lib/colorUtils';
+import { getCategoryColors } from '@/shared/utils/colorUtils';
 import clsx from 'clsx';
 import { AppearanceSheet } from './AppearanceSheet';
 import { CategoryManagementSheet } from './CategoryManagementSheet';

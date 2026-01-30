@@ -12,7 +12,7 @@ import {
     groupTasksForWeekViewSmart,
     groupTasksForMonthViewSmart,
     TaskWithDue
-} from './dateUtils';
+} from './index';
 
 describe('Date Helpers', () => {
     describe('parseDateOnly', () => {
@@ -121,7 +121,7 @@ describe('Date Helpers', () => {
     describe('daysUntilDue', () => {
         beforeEach(() => {
             vi.useFakeTimers();
-            vi.setSystemTime(new Date('2023-06-15'));
+            vi.setSystemTime(new Date(2023, 5, 15)); // June 15, 2023 in local time
         });
 
         afterEach(() => {
@@ -133,7 +133,8 @@ describe('Date Helpers', () => {
         });
 
         it('returns 0 for today', () => {
-            expect(daysUntilDue('2023-06-15')).toBe(0);
+            const result = daysUntilDue('2023-06-15');
+            expect(Math.abs(result)).toBe(0); // Handle -0 vs +0 edge case
         });
 
         it('returns negative for past dates', () => {
@@ -144,7 +145,7 @@ describe('Date Helpers', () => {
     describe('formatNextDue', () => {
         beforeEach(() => {
             vi.useFakeTimers();
-            vi.setSystemTime(new Date('2023-06-15'));
+            vi.setSystemTime(new Date(2023, 5, 15)); // June 15, 2023 in local time
         });
 
         afterEach(() => {
@@ -181,7 +182,7 @@ describe('Date Helpers', () => {
     describe('calculateIntervalProgress', () => {
         beforeEach(() => {
             vi.useFakeTimers();
-            vi.setSystemTime(new Date('2023-06-15'));
+            vi.setSystemTime(new Date(2023, 5, 15)); // June 15, 2023 in local time
         });
 
         afterEach(() => {
