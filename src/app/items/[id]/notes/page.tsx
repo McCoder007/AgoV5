@@ -5,8 +5,8 @@ import { useParams, useRouter } from 'next/navigation';
 import clsx from 'clsx';
 import { useDataContext } from '@/contexts/DataContext';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
-import { VoiceNoteButton } from '@/components/VoiceNoteButton';
-import { BackButton } from '@/components/BackButton';
+import { VoiceNoteButton } from '@/features/attachments/components/VoiceNoteButton';
+import { BackButton } from '@/shared/components/layout/BackButton';
 
 export default function NotesEditorPage() {
     const { id } = useParams<{ id: string }>();

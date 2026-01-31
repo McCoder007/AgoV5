@@ -4,12 +4,12 @@ import { useState, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { TaskFile } from '@/lib/types';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
-import { PhotosGrid, FilesList } from '@/components/attachments';
-import { BackButton } from '@/components/BackButton';
+import { PhotosGrid, FilesList } from '@/features/attachments/components';
+import { BackButton } from '@/shared/components/layout/BackButton';
 import dynamic from 'next/dynamic';
 
 const FilePreviewModal = dynamic(
-    () => import('@/components/FilePreviewModal').then(m => ({ default: m.FilePreviewModal })),
+    () => import('@/features/attachments/components/FilePreviewModal').then(m => ({ default: m.FilePreviewModal })),
     { ssr: false }
 );
 

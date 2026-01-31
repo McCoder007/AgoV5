@@ -3,8 +3,8 @@
 import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import clsx from 'clsx';
-import { VoiceNoteButton } from '@/components/VoiceNoteButton';
-import { BackButton } from '@/components/BackButton';
+import { VoiceNoteButton } from '@/features/attachments/components/VoiceNoteButton';
+import { BackButton } from '@/shared/components/layout/BackButton';
 import { TaskFile } from '@/lib/types';
 
 const DRAFT_STORAGE_KEY = 'ago-new-item-draft';

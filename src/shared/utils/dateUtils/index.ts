@@ -80,5 +80,6 @@ export type {
     TaskWithNextDue,
     WeekTaskGroup,
     MonthTaskGroup,
+    GroupedTasks,
     IntervalUnit
 } from './types';

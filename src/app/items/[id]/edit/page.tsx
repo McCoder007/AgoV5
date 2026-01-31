@@ -3,11 +3,11 @@
 import { useState, useEffect, useMemo } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import { useCategories, useItems } from '@/hooks/useData';
-import { CategoryPicker } from '@/components/CategoryPicker';
+import { CategoryPicker } from '@/features/categories/components/CategoryPicker';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
 import Link from 'next/link';
-import { BackButton } from '@/components/BackButton';
+import { BackButton } from '@/shared/components/layout/BackButton';
 import clsx from 'clsx';
 
 export default function EditItemPage() {

@@ -1,24 +1,27 @@
 'use client';
 
-import { useState, useMemo, useEffect, useLayoutEffect, useRef, useCallback } from 'react';
+import { useState, useMemo, useEffect, useLayoutEffect, useCallback } from 'react';
 import { usePathname } from 'next/navigation';
 import { useDataContext } from '@/contexts/DataContext';
-import { ItemCard } from '@/components/ItemCard';
-import { CalendarView } from '@/components/CalendarView';
-import { ConsolidatedMenuSheet, SortMethod, ViewType } from '@/components/ConsolidatedMenuSheet';
-import { NewItemSheet } from '@/components/NewItemSheet';
-import { SearchHeader } from '@/components/SearchHeader';
-import { SegmentedControl, ListViewType } from '@/components/SegmentedControl';
-import { FilterButton } from '@/components/FilterButton';
-import { SortButton } from '@/components/SortButton';
-import { FilterPillsStrip } from '@/components/FilterPillsStrip';
-import { SortPillsStrip } from '@/components/SortPillsStrip';
-import { LogEntry, Item } from '@/lib/types';
+import { CalendarView } from '@/features/calendar/components/CalendarView';
+import { ConsolidatedMenuSheet, SortMethod, ViewType } from '@/features/navigation/components/ConsolidatedMenuSheet';
+import { NewItemSheet } from '@/features/items/components/NewItemSheet';
+import { SearchHeader } from '@/shared/components/layout/SearchHeader';
+import { SegmentedControl, ListViewType } from '@/shared/components/forms/SegmentedControl';
+import { FilterButton } from '@/shared/components/feedback/FilterButton';
+import { SortButton } from '@/shared/components/feedback/SortButton';
+import { FilterPillsStrip } from '@/shared/components/feedback/FilterPillsStrip';
+import { SortPillsStrip } from '@/shared/components/feedback/SortPillsStrip';
+import { LogEntry } from '@/lib/types';
 import { groupTasksForUpcomingView } from '@/shared/utils/dateUtils';
 import { useFilter } from '@/contexts/FilterContext';
 import { Plus } from 'lucide-react';
 import clsx from 'clsx';
-import { AnimatePresence, motion } from 'framer-motion';
+import { useTaskFiltering } from './hooks/useTaskFiltering';
+import { useTaskSorting } from './hooks/useTaskSorting';
+import { useScrollRestoration } from './hooks/useScrollRestoration';
+import { TaskListView } from './components/TaskListView';
+import { EmptyState } from './components/EmptyState';
 
 export default function Home() {
   const pathname = usePathname();
@@ -85,19 +88,6 @@ export default function Home() {
   });
 
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState(searchQuery);
-  const [scrollY, setScrollY] = useState(0);
-  const headerRef = useRef<HTMLDivElement>(null);
-  const isRestoringScroll = useRef(false);
-
-  // Track if we need to restore scroll (has saved position) and if restoration is complete
-  const [isScrollRestored, setIsScrollRestored] = useState(() => {
-    if (typeof window !== 'undefined') {
-      const savedScrollY = sessionStorage.getItem('ago-list-scroll-y');
-      // If there's a saved scroll position > 0, we need to wait for restoration
-      return !savedScrollY || savedScrollY === '0';
-    }
-    return true;
-  });
   const {
     isConsolidatedMenuOpen,
     isNewItemSheetOpen,
@@ -189,23 +179,6 @@ export default function Home() {
     return () => clearTimeout(timer);
   }, [searchQuery]);
 
-  // Track scroll position for header shadow and persistence
-  useEffect(() => {
-    const handleScroll = () => {
-      const currentScrollY = window.scrollY;
-      setScrollY(currentScrollY);
-
-      // Don't save if we're at 0 (might be initial load before restoration)
-      // or if we're in the middle of restoring
-      if (!isRestoringScroll.current && currentScrollY > 0) {
-        sessionStorage.setItem('ago-list-scroll-y', currentScrollY.toString());
-      }
-    };
-
-    window.addEventListener('scroll', handleScroll, { passive: true });
-    return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
   // We need to sort items by "most recently done".
   // Logs are now cached in DataContext - derive lastLogs from allLogs
   const lastLogs = useMemo(() => {
@@ -239,124 +212,26 @@ export default function Home() {
   // Sorting is ready once logs are loaded
   const sortingReady = !logsLoading;
 
-  // Restore scroll position immediately using layoutEffect (before paint)
-  useLayoutEffect(() => {
-    if (sortingReady && typeof window !== 'undefined') {
-      const savedScrollY = sessionStorage.getItem('ago-list-scroll-y');
-      if (savedScrollY && savedScrollY !== '0') {
-        isRestoringScroll.current = true;
-        window.scrollTo(0, parseInt(savedScrollY, 10));
-        // Use requestAnimationFrame to ensure scroll happens before we show content
-        requestAnimationFrame(() => {
-          isRestoringScroll.current = false;
-          setIsScrollRestored(true);
-        });
-      } else {
-        // No scroll to restore, mark as ready immediately
-        setIsScrollRestored(true);
-      }
-    }
-  }, [sortingReady]);
+  // Use scroll restoration hook
+  const { isScrollRestored, scrollY } = useScrollRestoration({ sortingReady });
 
-  const sortedItems = useMemo(() => {
-    if (!sortingReady) return [];
+  // Use filtering hook
+  const filteredItems = useTaskFiltering({
+    items,
+    categories,
+    allLogs,
+    searchQuery: debouncedSearchQuery,
+    activeFilterCategories,
+    selectedCategory
+  });
 
-    let filtered = items;
-
-    // Apply search filter (matches title, category name, item notes, and log notes)
-    if (debouncedSearchQuery.trim()) {
-      const query = debouncedSearchQuery.toLowerCase().trim();
-      filtered = filtered.filter(item => {
-        const category = categories.find(c => c.id === item.categoryId);
-        const categoryName = category?.name || '';
-        const titleMatch = item.title.toLowerCase().includes(query);
-        const categoryMatch = categoryName.toLowerCase().includes(query);
-
-        // Search in item notes
-        const itemNotesMatch = item.notes?.text?.toLowerCase().includes(query) || false;
-
-        // Search in log notes
-        const itemLogs = allLogs[item.id] || [];
-        const noteMatch = itemLogs.some(log =>
-          log.note?.toLowerCase().includes(query)
-        );
-
-        return titleMatch || categoryMatch || itemNotesMatch || noteMatch;
-      });
-    }
-
-    // Apply multi-category filter (OR logic)
-    if (activeFilterCategories.length > 0) {
-      filtered = filtered.filter(item => 
-        activeFilterCategories.includes(item.categoryId)
-      );
-    } else if (selectedCategory) {
-      // Legacy single category filter (for backward compatibility)
-      filtered = filtered.filter(i => i.categoryId === selectedCategory);
-    }
-
-    const sorted = filtered.sort((a, b) => {
-      const logA = lastLogs[a.id];
-      const logB = lastLogs[b.id];
-
-      switch (sortMethod) {
-        case 'recently-done': {
-          // Newest First: lastDone desc; Never Done items at bottom
-          if (!logA && !logB) return a.title.localeCompare(b.title); // Both never done, alphabetical
-          if (!logA) return 1;  // A never done, goes to bottom
-          if (!logB) return -1; // B never done, goes to bottom
-          // Both have logs, sort by date desc (newest first)
-          const recentDateCompare = logB.date.localeCompare(logA.date);
-          if (recentDateCompare !== 0) return recentDateCompare;
-          // Same date, sort by createdAt desc (most recently completed first)
-          return logB.createdAt.localeCompare(logA.createdAt);
-        }
-
-        case 'oldest-first': {
-          // Oldest First: lastDone asc; Never Done items at bottom
-          if (!logA && !logB) return a.title.localeCompare(b.title); // Both never done, alphabetical
-          if (!logA) return 1;  // A never done, goes to bottom
-          if (!logB) return -1; // B never done, goes to bottom
-          // Both have logs, sort by date asc (oldest first)
-          const oldestDateCompare = logA.date.localeCompare(logB.date);
-          if (oldestDateCompare !== 0) return oldestDateCompare;
-          // Same date, sort by createdAt asc (earliest completed first)
-          return logA.createdAt.localeCompare(logB.createdAt);
-        }
-
-        case 'alphabetical': {
-          // Alphabetical: title asc; secondary stable sort by lastDone desc
-          const titleCompare = a.title.localeCompare(b.title);
-          if (titleCompare !== 0) return titleCompare;
-          // Titles are equal, secondary sort by lastDone desc
-          if (!logA && !logB) return 0;
-          if (!logA) return 1;
-          if (!logB) return -1;
-          const alphDateCompare = logB.date.localeCompare(logA.date);
-          if (alphDateCompare !== 0) return alphDateCompare;
-          // Same date, sort by createdAt desc (most recently completed first)
-          return logB.createdAt.localeCompare(logA.createdAt);
-        }
-
-        case 'never-done': {
-          // Never Done: Never Done items first; then lastDone desc
-          if (!logA && !logB) return a.title.localeCompare(b.title); // Both never done, alphabetical
-          if (!logA) return -1; // A never done, goes first
-          if (!logB) return 1;  // B never done, goes first
-          // Both have logs, sort by date desc
-          const neverDoneDateCompare = logB.date.localeCompare(logA.date);
-          if (neverDoneDateCompare !== 0) return neverDoneDateCompare;
-          // Same date, sort by createdAt desc (most recently completed first)
-          return logB.createdAt.localeCompare(logA.createdAt);
-        }
-
-        default:
-          return a.title.localeCompare(b.title);
-      }
-    });
-
-    return sorted;
-  }, [items, activeFilterCategories, selectedCategory, lastLogs, sortingReady, sortMethod, debouncedSearchQuery, categories, highlightedItemId]);
+  // Use sorting hook
+  const sortedItems = useTaskSorting({
+    items: filteredItems,
+    sortMethod,
+    lastLogs,
+    sortingReady
+  });
 
 
 
@@ -463,7 +338,6 @@ export default function Home() {
     >
       {/* Fixed Header - Compact 52px design */}
       <div
-        ref={headerRef}
         className={`z-30 ago-sticky-header bg-white dark:bg-background transition-shadow ${scrollY > 0 ? 'shadow-sm' : ''
           }`}
         style={{ paddingTop: 'env(safe-area-inset-top, 0px)' }}
@@ -543,116 +417,29 @@ export default function Home() {
             density={prefs.density}
           />
         ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-20 text-center px-6">
-            <div className="w-16 h-16 bg-gray-100 dark:bg-gray-800 rounded-full flex items-center justify-center mb-4">
-              <Plus className="text-gray-400" size={32} />
-            </div>
-            <h3 className="text-lg font-semibold text-gray-900 dark:text-white mb-1">No items yet</h3>
-            <p className="text-gray-500 dark:text-gray-400 max-w-xs mx-auto">
-              Add an item to start tracking when you last did it.
-            </p>
-          </div>
+          <EmptyState variant="no-items" />
         ) : sortedItems.length === 0 ? (
-          <div className="text-center py-20 text-gray-500 dark:text-gray-400 px-6">
-            {debouncedSearchQuery.trim() || selectedCategory
-              ? 'No items found matching your search or filters.'
-              : 'No items in this category.'}
-          </div>
+          <EmptyState
+            variant="no-results"
+            searchQuery={debouncedSearchQuery}
+            selectedCategory={selectedCategory}
+          />
         ) : (
-          <AnimatePresence mode="wait">
-            {selectedListView === 'recent' ? (
-              <motion.div
-                key={animationKey}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2, ease: "easeInOut" }}
-              >
-                {sortedItems.map(item => (
-                  <ItemCard
-                    key={item.id}
-                    item={item}
-                    density={prefs.density}
-                    isHighlighted={highlightedItemId === item.id}
-                    listViewType="recent"
-                    onDone={(actionType) => {
-                      reloadItems();
-                      if (actionType === 'undo') {
-                        setHighlightedItemId(item.id);
-                        setTimeout(() => setHighlightedItemId(null), 800);
-                      }
-                    }}
-                  />
-                ))}
-              </motion.div>
-            ) : upcomingGroups ? (
-              <motion.div
-                key={animationKey}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2, ease: "easeInOut" }}
-              >
-                <div className="space-y-8">
-                  {Object.entries({
-                    'Overdue': upcomingGroups.overdue,
-                    'This Week': upcomingGroups.thisWeek,
-                    'Next Month': upcomingGroups.nextMonth,
-                    'Later': upcomingGroups.later
-                  }).map(([title, groupItems], index) => groupItems.length > 0 && (
-                    <div key={title} style={{ marginTop: index === 0 ? 0 : '24px' }}>
-                      <div className="flex items-baseline mb-3 px-1">
-                        <h2 className="text-[12px] font-medium uppercase tracking-[0.5px] text-black/50 dark:text-white/50 leading-none">{title}</h2>
-
-                      </div>
-                      <div className="space-y-3">
-                        {groupItems.map((item: Item) => (
-                          <ItemCard
-                            key={item.id}
-                            item={item}
-                            density={prefs.density}
-                            isHighlighted={highlightedItemId === item.id}
-                            listViewType="upcoming"
-                            onDone={(actionType) => {
-                              reloadItems();
-                              if (actionType === 'undo') {
-                                setHighlightedItemId(item.id);
-                                setTimeout(() => setHighlightedItemId(null), 800);
-                              }
-                            }}
-                          />
-                        ))}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-            ) : (
-              <motion.div
-                key={animationKey}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -10 }}
-                transition={{ duration: 0.2, ease: "easeInOut" }}
-              >
-                {sortedItems.map(item => (
-                  <ItemCard
-                    key={item.id}
-                    item={item}
-                    density={prefs.density}
-                    isHighlighted={highlightedItemId === item.id}
-                    onDone={(actionType) => {
-                      reloadItems();
-                      if (actionType === 'undo') {
-                        setHighlightedItemId(item.id);
-                        setTimeout(() => setHighlightedItemId(null), 800);
-                      }
-                    }}
-                  />
-                ))}
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <TaskListView
+            sortedItems={sortedItems}
+            selectedListView={selectedListView}
+            upcomingGroups={upcomingGroups}
+            density={prefs.density}
+            highlightedItemId={highlightedItemId}
+            animationKey={animationKey}
+            onItemComplete={(itemId, actionType) => {
+              reloadItems();
+              if (actionType === 'undo') {
+                setHighlightedItemId(itemId);
+                setTimeout(() => setHighlightedItemId(null), 800);
+              }
+            }}
+          />
         )}
       </div>
 

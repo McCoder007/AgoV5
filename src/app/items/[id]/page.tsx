@@ -4,30 +4,30 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useDataContext } from '@/contexts/DataContext';
-import { HistoryList } from '@/components/HistoryList';
+import { HistoryList } from '@/features/items/components/HistoryList';
 
 const EditLogModal = dynamic(
-    () => import('@/components/EditLogModal').then(m => ({ default: m.EditLogModal })),
+    () => import('@/features/items/components/EditLogModal').then(m => ({ default: m.EditLogModal })),
     { ssr: false }
 );
 
 const EditItemSheet = dynamic(
-    () => import('@/components/EditItemSheet').then(m => ({ default: m.EditItemSheet })),
+    () => import('@/features/items/components/EditItemSheet').then(m => ({ default: m.EditItemSheet })),
     { ssr: false }
 );
 
 const AddNoteModal = dynamic(
-    () => import('@/components/AddNoteModal').then(m => ({ default: m.AddNoteModal })),
+    () => import('@/features/attachments/components/AddNoteModal').then(m => ({ default: m.AddNoteModal })),
     { ssr: false }
 );
 
 const EditNotesModal = dynamic(
-    () => import('@/components/EditNotesModal').then(m => ({ default: m.EditNotesModal })),
+    () => import('@/features/attachments/components/EditNotesModal').then(m => ({ default: m.EditNotesModal })),
     { ssr: false }
 );
 
 const FilePreviewModal = dynamic(
-    () => import('@/components/FilePreviewModal').then(m => ({ default: m.FilePreviewModal })),
+    () => import('@/features/attachments/components/FilePreviewModal').then(m => ({ default: m.FilePreviewModal })),
     { ssr: false }
 );
 
@@ -40,11 +40,11 @@ import { LogEntry, TaskFile } from '@/lib/types';
 import { getCategoryColors } from '@/shared/utils/colorUtils';
 import { CategorySquircle, StatusBadge } from '@/shared/components/ui';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
-import { IconRenderer } from '@/components/IconRenderer';
+import { IconRenderer } from '@/features/categories/components/IconRenderer';
 import { CATEGORY_DEFAULT_ICONS } from '@/lib/categoryConstants';
 import Link from 'next/link';
 import { Pencil, ChevronRight } from 'lucide-react';
-import { BackButton } from '@/components/BackButton';
+import { BackButton } from '@/shared/components/layout/BackButton';
 
 export default function ItemDetailPage() {
     const { id } = useParams<{ id: string }>();

@@ -72,5 +72,15 @@ export interface TaskWithNextDue {
     [key: string]: any;
 }
 
+/**
+ * Grouped tasks for Upcoming view
+ */
+export interface GroupedTasks<T = any> {
+  overdue: T[];
+  thisWeek: T[];
+  nextMonth: T[];
+  later: T[];
+}
+
 // Re-export IntervalUnit for convenience
 export type { IntervalUnit };
