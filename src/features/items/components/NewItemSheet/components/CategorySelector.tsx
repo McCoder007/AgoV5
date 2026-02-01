@@ -33,7 +33,7 @@ export function CategorySelector({
       type="button"
       onClick={onClick}
       className={clsx(
-        "w-full flex items-center justify-between px-4 py-3.5 transition-colors duration-200 border-b border-[#e5e5e5] dark:border-[rgba(255,255,255,0.1)]",
+        "w-full flex items-center justify-between px-4 py-3.5 transition-colors duration-200 border-b border-[#e5e5e5] dark:border-[#3A3A3C]",
         "bg-white dark:bg-[rgba(55,65,81,0.4)]",
         smartCategory.shouldAnimate && "animate-glow"
       )}

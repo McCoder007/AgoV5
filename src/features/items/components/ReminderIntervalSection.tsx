@@ -3,7 +3,7 @@
 import React from 'react';
 import { ToggleSwitch } from '@/shared/components/forms/ToggleSwitch';
 import type { IntervalUnit, NotifyTiming } from '@/lib/types';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Clock } from 'lucide-react';
 
 interface ReminderIntervalSectionProps {
     enabled: boolean;
@@ -97,15 +97,55 @@ export function ReminderIntervalSection({
         </>
     );
 
-    const expandedContent = (
+    const expandedContentInlineCard = hideSectionLabel && enabled && (
+        <>
+            <div className="flex gap-2.5 p-3 border-b border-[#3A3A3C]">
+                <div className="w-[72px] bg-[#3A3A3C] rounded-lg flex items-center justify-center">
+                    <input
+                        type="number"
+                        inputMode="numeric"
+                        pattern="[0-9]*"
+                        min={1}
+                        value={localInterval}
+                        onChange={handleIntervalChange}
+                        onBlur={handleIntervalBlur}
+                        className="text-white text-[22px] font-medium bg-transparent text-center w-full outline-none"
+                    />
+                </div>
+                <div className="relative flex-1 bg-[#3A3A3C] rounded-lg px-3.5 flex items-center justify-between min-h-[44px]">
+                    <select
+                        value={intervalUnit}
+                        onChange={(e) => onIntervalUnitChange(e.target.value as IntervalUnit)}
+                        className="absolute inset-0 w-full opacity-0 cursor-pointer appearance-none"
+                        aria-label="Interval unit"
+                    >
+                        {UNIT_OPTIONS.map(opt => (
+                            <option key={opt.value} value={opt.value}>{opt.label}</option>
+                        ))}
+                    </select>
+                    <span className="text-white text-[17px] pointer-events-none">{intervalUnit}</span>
+                    <ChevronDown className="text-[#8E8E93] pointer-events-none shrink-0" size={14} />
+                </div>
+            </div>
+            {nextDueText && (
+                <div className="flex items-center gap-2 px-4 py-2.5">
+                    <Clock className="text-[#6C6C70] shrink-0" size={15} />
+                    <span className="text-[#6C6C70] text-[14px]">Next due: </span>
+                    <span className="text-blue-500 text-[14px] font-medium">{nextDueText}</span>
+                </div>
+            )}
+        </>
+    );
+
+    const expandedContent = hideSectionLabel ? expandedContentInlineCard : (
         <div
             className={`
           overflow-hidden transition-all duration-300 ease-in-out
           ${enabled ? 'max-h-[600px] opacity-100' : 'max-h-0 opacity-0'}
-          ${hideSectionLabel ? (enabled ? 'mt-3' : 'mt-0') : 'mt-4'}
+          mt-4
         `}
         >
-            <div className={hideSectionLabel ? 'px-4 pt-2 pb-4' : 'rounded-xl p-4 bg-[#fafafa] dark:bg-[rgba(55,65,81,0.6)]'}>
+            <div className="rounded-xl p-4 bg-[#fafafa] dark:bg-[rgba(55,65,81,0.6)]">
                     {/* REPEAT EVERY Section */}
                     <div className={hideNotifyOptions ? '' : 'mb-6'}>
                         <div className="flex gap-3 items-center">
@@ -248,7 +288,8 @@ export function ReminderIntervalSection({
                     onClick={disabled ? undefined : handleToggle}
                     className={`
                         w-full flex items-center justify-between px-4 py-3.5
-                        bg-white dark:bg-[rgba(55,65,81,0.4)]
+                        bg-white dark:bg-transparent
+                        ${enabled ? 'border-b border-[#3A3A3C]' : ''}
                         ${disabled ? 'opacity-60 cursor-not-allowed' : 'cursor-pointer'}
                         transition-colors duration-200
                     `}

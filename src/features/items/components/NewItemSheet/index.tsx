@@ -136,7 +136,7 @@ export function NewItemSheet({
               <p className="text-[11px] font-semibold uppercase mb-2 text-[#999999] dark:text-[rgba(255,255,255,0.6)]" style={{ letterSpacing: '0.5px' }}>
                 DETAILS
               </p>
-              <div className="rounded-xl overflow-hidden bg-white dark:bg-transparent border border-[#e5e5e5] dark:border-transparent">
+              <div className="rounded-xl overflow-hidden bg-white dark:bg-[#2C2C2E] border border-[#e5e5e5] dark:border-transparent">
                 {/* Category row */}
                 <CategorySelector
                   selectedCategory={form.selectedCategory}

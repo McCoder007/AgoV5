@@ -37,7 +37,7 @@ export function LastDoneDatePicker({
 
   return (
     <>
-      <div className="w-full flex items-center justify-between px-4 py-3.5 bg-white dark:bg-[rgba(55,65,81,0.4)] border-b border-[#e5e5e5] dark:border-[rgba(255,255,255,0.1)]">
+      <div className="w-full flex items-center justify-between px-4 py-3.5 bg-white dark:bg-transparent border-b border-[#e5e5e5] dark:border-[#3A3A3C]">
         <span className="text-[15px] text-[#1a1a1a] dark:text-white shrink-0">Last Done</span>
         <div className="relative flex-1 min-w-0 flex justify-end">
           <input

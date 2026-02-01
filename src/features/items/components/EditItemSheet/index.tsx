@@ -229,7 +229,7 @@ export function EditItemSheet({
               >
                 DETAILS
               </p>
-              <div className="rounded-xl overflow-hidden bg-white dark:bg-transparent border border-[#e5e5e5] dark:border-transparent">
+              <div className="rounded-xl overflow-hidden bg-white dark:bg-[#2C2C2E] border border-[#e5e5e5] dark:border-transparent">
                 <CategorySelector
                   selectedCategory={selectedCategory}
                   smartCategory={smartCategory}
