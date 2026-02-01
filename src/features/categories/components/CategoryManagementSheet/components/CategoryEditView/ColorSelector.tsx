@@ -38,7 +38,7 @@ export function ColorSelector({ selectedColor, isDarkMode, onColorSelect }: Colo
                             className="w-11 h-11 rounded-full transition-all flex-shrink-0 flex items-center justify-center color-picker-swatch"
                             style={{
                                 ...(modeColors ? {
-                                    backgroundColor: modeColors.bg,
+                                    backgroundColor: modeColors.text,
                                 } : { backgroundColor: color }),
                                 ...(isSelected ? {
                                     boxShadow: `0 0 0 3px ${gapColor}, 0 0 0 5px ${ringColor}`,
