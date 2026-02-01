@@ -102,6 +102,14 @@ The following CSS classes are available for styling:
 
 All classes have light and dark mode variants.
 
+### Category color palette
+
+Category colors use a **single-hex-per-swatch** system. There is no dark/light variant mapping; the stored value is the hex shown in the picker.
+
+- **Palette:** 14 colors defined in `DEFAULT_CATEGORY_COLORS` in `src/lib/types.ts` (Red, Rose, Orange, Amber, Lime, Emerald, Teal, Cyan, Sky, Indigo, Purple, Fuchsia, Pink, Slate). They are chosen for visibility on both black and white (HSL lightness ~45–60%, high saturation, ~25° hue spacing).
+- **Rendering:** Category labels and icons use the stored hex as the color; background uses a tint (hex + opacity, e.g. `26` for dark, `20` for light). Semantic fallback for unmapped category names uses the same 14-hex palette via `SEMANTIC_COLORS` in `src/shared/utils/colorUtils/constants.ts`.
+- **Picker:** The color picker displays and stores the hex directly; no variant lookup. Empty `category.color` means “use semantic color by name.”
+
 ---
 
 *Last updated: [Date will be updated when standards are modified]*

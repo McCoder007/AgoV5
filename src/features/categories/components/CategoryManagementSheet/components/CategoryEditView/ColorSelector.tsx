@@ -1,7 +1,6 @@
 import { X } from 'lucide-react';
 import clsx from 'clsx';
 import { DEFAULT_CATEGORY_COLORS } from '@/lib/types';
-import { findColorVariant } from '@/shared/utils/colorUtils';
 
 interface ColorSelectorProps {
     selectedColor: string;
@@ -26,8 +25,6 @@ export function ColorSelector({ selectedColor, isDarkMode, onColorSelect }: Colo
                 }}
             >
                 {DEFAULT_CATEGORY_COLORS.map((color) => {
-                    const variant = findColorVariant(color);
-                    const modeColors = variant ? (isDarkMode ? variant.dark : variant.light) : null;
                     const isSelected = selectedColor === color;
 
                     return (
@@ -37,9 +34,7 @@ export function ColorSelector({ selectedColor, isDarkMode, onColorSelect }: Colo
                             onClick={() => onColorSelect(color)}
                             className="w-11 h-11 rounded-full transition-all flex-shrink-0 flex items-center justify-center color-picker-swatch"
                             style={{
-                                ...(modeColors ? {
-                                    backgroundColor: modeColors.text,
-                                } : { backgroundColor: color }),
+                                backgroundColor: color,
                                 ...(isSelected ? {
                                     boxShadow: `0 0 0 3px ${gapColor}, 0 0 0 5px ${ringColor}`,
                                     transform: 'scale(0.818)', // 36px visual (40px * 0.9)
@@ -47,7 +42,7 @@ export function ColorSelector({ selectedColor, isDarkMode, onColorSelect }: Colo
                                     transform: 'scale(0.909)', // 40px visual (44px * 0.909)
                                 })
                             }}
-                            title={variant ? `${variant.textColor}` : color}
+                            title={color}
                         >
                         </button>
                     );

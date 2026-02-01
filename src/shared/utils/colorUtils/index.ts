@@ -20,7 +20,6 @@ export {
 
 // Category Colors
 export {
-  findColorVariant,
   getCategoryStyles,
   getCategoryPillClasses,
   getSemanticCategoryColors,
@@ -30,4 +29,4 @@ export {
 } from './categoryColors';
 
 // Constants
-export { CATEGORY_COLOR_VARIANTS, SEMANTIC_COLORS } from './constants';
+export { SEMANTIC_COLORS } from './constants';

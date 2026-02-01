@@ -91,38 +91,34 @@ export interface DefaultCategoryData {
 export const DEFAULT_CATEGORY_DATA: DefaultCategoryData[] = [
   { name: 'Health', icon: 'ph:heart-fill', color: '#EF4444' },
   { name: 'Finance', icon: 'ph:credit-card-fill', color: '#10B981' },
-  { name: 'Car', icon: 'ph:car-fill', color: '#3B82F6' },
+  { name: 'Car', icon: 'ph:car-fill', color: '#14B8A6' },
   { name: 'Home', icon: 'ph:house-fill', color: '#6366F1' },
   { name: 'Pets', icon: 'ph:paw-print-fill', color: '#F97316' },
   { name: 'Tech', icon: 'ph:laptop-fill', color: '#06B6D4' },
-  { name: 'Talk', icon: 'ph:chat-circle-text-fill', color: '#EAB308' },
+  { name: 'Talk', icon: 'ph:chat-circle-text-fill', color: '#F59E0B' },
   { name: 'People', icon: 'ph:users-fill', color: '#A855F7' },
   { name: 'Personal', icon: 'ph:smiley-fill', color: '#14B8A6' },
   { name: 'Work', icon: 'ph:briefcase-fill', color: '#EC4899' },
-  { name: 'Fitness', icon: 'ph:barbell-fill', color: '#8B5CF6' }, // Keep existing
+  { name: 'Fitness', icon: 'ph:barbell-fill', color: '#6366F1' },
 ];
 
-// Default color palette for categories (16 accessible colors)
-// Uses text colors from the new semantic color system
-// For colors that share dark mode text colors (mint/emerald, violet/purple, bronze/amber),
-// we use the light mode text color as the identifier to ensure uniqueness
+// Default color palette for categories (14 single-hex swatches, no variant mapping).
+// Chosen for visibility on both light and dark (HSL lightness ~45–60%, high saturation, ~25° hue spacing).
 export const DEFAULT_CATEGORY_COLORS = [
-  '#5EEAD4', // Teal (dark mode text)
-  '#6EE7B7', // Emerald (dark mode text)
-  '#7DD3FC', // Sky Blue (dark mode text)
-  '#C4B5FD', // Purple (dark mode text)
-  '#FDA4AF', // Rose (dark mode text)
-  '#FCD34D', // Amber (dark mode text)
-  '#FDBA74', // Coral (dark mode text)
-  '#A5B4FC', // Indigo (dark mode text)
-  '#67E8F9', // Cyan (dark mode text)
-  '#BEF264', // Lime (dark mode text)
-  '#E879F9', // Fuchsia (dark mode text)
-  '#FCA5A5', // Red (dark mode text)
-  '#CBD5E1', // Slate (dark mode text)
-  '#10B981', // Mint (light mode text - unique identifier)
-  '#8B5CF6', // Violet (light mode text - unique identifier)
-  '#B45309', // Bronze (light mode text - unique identifier)
+  '#EF4444', // Red
+  '#FB7185', // Rose
+  '#F97316', // Orange
+  '#F59E0B', // Amber
+  '#84CC16', // Lime
+  '#10B981', // Emerald
+  '#14B8A6', // Teal
+  '#06B6D4', // Cyan
+  '#0EA5E9', // Sky
+  '#6366F1', // Indigo
+  '#A855F7', // Purple
+  '#D946EF', // Fuchsia
+  '#EC4899', // Pink
+  '#64748B', // Slate
 ];
 
 // Icon system types

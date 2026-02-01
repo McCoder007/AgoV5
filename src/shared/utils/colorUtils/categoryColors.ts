@@ -3,28 +3,11 @@
  */
 
 import { hexToRgb } from './conversions';
-import { adjustColorForDarkText, adjustColorForLightText } from './accessibility';
-import { CATEGORY_COLOR_VARIANTS, SEMANTIC_COLORS } from './constants';
+import { SEMANTIC_COLORS } from './constants';
 
 /**
- * Find a color variant by any of its text colors (dark or light mode)
- */
-export function findColorVariant(color: string): typeof CATEGORY_COLOR_VARIANTS[string] | null {
-  if (CATEGORY_COLOR_VARIANTS[color]) {
-    return CATEGORY_COLOR_VARIANTS[color];
-  }
-
-  for (const variant of Object.values(CATEGORY_COLOR_VARIANTS)) {
-    if (variant.dark.text === color || variant.light.text === color) {
-      return variant;
-    }
-  }
-
-  return null;
-}
-
-/**
- * Get inline styles for category pills with proper contrast
+ * Get inline styles for category pills. Uses stored hex as text/icon color;
+ * background is a tint (hex + opacity). Palette is chosen for visibility on both light and dark.
  */
 export function getCategoryStyles(
   color: string | undefined,
@@ -33,27 +16,15 @@ export function getCategoryStyles(
   const defaultColor = '#6B7280';
   const baseColor = color || defaultColor;
 
-  const variant = findColorVariant(baseColor);
-  if (variant) {
-    const modeColors = isDark ? variant.dark : variant.light;
-    return {
-      backgroundColor: modeColors.bg,
-      color: modeColors.text
-    };
-  }
-
   if (isDark) {
-    const textColor = adjustColorForDarkText(baseColor);
     return {
       backgroundColor: baseColor + '26', // 15% opacity
-      color: textColor,
+      color: baseColor,
     };
   }
-
-  const textColor = adjustColorForLightText(baseColor);
   return {
     backgroundColor: baseColor + '20', // ~12% opacity
-    color: textColor,
+    color: baseColor,
   };
 }
 
@@ -85,21 +56,17 @@ export function getCategoryPillClasses(
 }
 
 /**
- * Get semantic colors for a category based on its name
+ * Get semantic colors for a category based on its name (uses same 14-hex palette as picker).
  */
 export function getSemanticCategoryColors(
   categoryName: string,
   isDark: boolean
 ): { backgroundColor: string; color: string } {
   const normalizedName = categoryName.toLowerCase().trim();
-  const colors = SEMANTIC_COLORS[normalizedName];
+  const hex = SEMANTIC_COLORS[normalizedName];
 
-  if (colors) {
-    const modeColors = isDark ? colors.dark : colors.light;
-    return {
-      backgroundColor: modeColors.bg,
-      color: modeColors.text
-    };
+  if (hex) {
+    return getCategoryStyles(hex, isDark);
   }
 
   if (isDark) {
@@ -107,12 +74,11 @@ export function getSemanticCategoryColors(
       backgroundColor: '#1F2937',
       color: '#9CA3AF'
     };
-  } else {
-    return {
-      backgroundColor: '#F3F4F6',
-      color: '#6B7280'
-    };
   }
+  return {
+    backgroundColor: '#F3F4F6',
+    color: '#6B7280'
+  };
 }
 
 /**

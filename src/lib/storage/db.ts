@@ -24,7 +24,7 @@ interface AgoDB extends DBSchema {
 }
 
 const DB_NAME = 'ago-db';
-const DB_VERSION = 8; // Incremented for icon field support
+const DB_VERSION = 9; // Category color reset (14-hex palette, no variant mapping)
 
 let dbPromise: Promise<IDBPDatabase<AgoDB>>;
 
@@ -130,6 +130,16 @@ export function getDB() {
                             category.isDefault = !!match;
                             await catStore.put(category);
                         }
+                    }
+                }
+
+                // Migration: Reset category colors for new 14-hex palette (no variant mapping)
+                if (oldVersion < 9 && hasStore('categories')) {
+                    const catStore = transaction.objectStore('categories');
+                    const categories = await catStore.getAll();
+                    for (const category of categories) {
+                        category.color = '';
+                        await catStore.put(category);
                     }
                 }
             },
