@@ -61,7 +61,7 @@ export function UpcomingView({
             </div>
 
             {/* Content Area - two rows, aligned to top */}
-            <div className="flex flex-col flex-1 min-w-0 py-0.5">
+            <div className="flex flex-col flex-1 min-w-0 py-0.5 pl-0.5">
                 {/* Row 1: Title (left) + Status Text (right) */}
                 <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-tight truncate">{item.title}</h3>

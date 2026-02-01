@@ -113,7 +113,7 @@ export function TaskContent({
                     />
                 </div>
 
-                <div className="flex flex-col flex-1 min-w-0 py-0.5">
+                <div className="flex flex-col flex-1 min-w-0 py-0.5 pl-0.5">
                     <div className="flex items-baseline justify-between gap-2">
                         <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-tight truncate">
                             {item.title}
@@ -164,7 +164,7 @@ export function TaskContent({
                 />
             </div>
 
-            <div className="flex flex-col flex-1 min-w-0 py-0.5">
+            <div className="flex flex-col flex-1 min-w-0 py-0.5 pl-0.5">
                 <div className="flex items-baseline justify-between gap-2">
                     <h3 className="text-lg font-semibold text-gray-900 dark:text-white leading-tight truncate">
                         {item.title}
@@ -211,7 +211,7 @@ export function TaskContent({
                 />
             </div>
 
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 pl-0.5">
                 <div className="flex flex-col gap-1">
                     <div className="flex items-start justify-between gap-2">
                         <h3 className="text-[16px] font-medium text-gray-900 dark:text-white leading-tight flex-1 truncate">

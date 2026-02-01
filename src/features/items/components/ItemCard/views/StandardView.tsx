@@ -45,7 +45,7 @@ export function StandardView({
             </div>
 
             {/* Content */}
-            <div className="flex-1 min-w-0">
+            <div className="flex-1 min-w-0 pl-0.5">
                 <div className="flex flex-col gap-1">
                     {/* Header Row: Title + Status Badge */}
                     <div className="flex items-start justify-between gap-2">
