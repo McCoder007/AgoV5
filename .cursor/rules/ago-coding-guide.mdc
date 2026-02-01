@@ -1,0 +1,16 @@
+---
+description: Follow AgoV5 coding guide (architecture, patterns, limits)
+alwaysApply: true
+---
+
+# AgoV5 Coding Guide
+
+When editing this codebase, always follow the project's **CODING_GUIDE.md** (project root). It defines:
+
+- **Architecture:** Next.js 15 PWA, feature-based structure, folder layout, file size limits
+- **Patterns:** Component organization, @/ imports only, custom hooks for business logic, barrel exports
+- **TypeScript:** Strict mode, types in @/lib/types or component types.ts, no implicit any
+- **Testing:** Vitest 3.2.4, co-located tests, vi.mock() / vi.spyOn()
+- **Pitfalls:** No circular deps, no prop drilling, preserve memoization, 'use client' where needed
+
+Read **CODING_GUIDE.md** when making architectural decisions, adding components, refactoring, or when unsure about conventions.
