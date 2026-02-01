@@ -465,14 +465,14 @@ export default function ItemDetailPage() {
                         </button>
                     </div>
 
-                    <div className="flex justify-between items-start gap-4">
+                    <div className="flex justify-between items-start gap-3">
                         {/* Large Squircle Icon */}
                         {item && (
                             <div className="flex-shrink-0">
                                 <CategorySquircle
                                     icon={displayIcon}
                                     category={category}
-                                    size="lg"
+                                    size="header"
                                     isDarkMode={document.documentElement.classList.contains('dark')}
                                     ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
                                 />

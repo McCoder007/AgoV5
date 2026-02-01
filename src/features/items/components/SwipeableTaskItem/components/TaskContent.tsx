@@ -102,12 +102,12 @@ export function TaskContent({
         const statusDot = renderStatusDot();
 
         return (
-            <div className="flex items-start gap-3">
+            <div className="flex items-center gap-2">
                 <div className="flex-shrink-0">
                     <CategorySquircle
                         icon={displayIcon}
                         category={category}
-                        size="md"
+                        size="list"
                         isDarkMode={isDarkMode}
                         ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
                     />
@@ -153,12 +153,12 @@ export function TaskContent({
     };
 
     const renderUpcomingView = () => (
-        <div className="flex items-start gap-3">
+        <div className="flex items-center gap-2">
             <div className="flex-shrink-0">
                 <CategorySquircle
                     icon={displayIcon}
                     category={category}
-                    size="md"
+                    size="list"
                     isDarkMode={isDarkMode}
                     ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
                 />
@@ -200,12 +200,12 @@ export function TaskContent({
     );
 
     const renderCompactView = () => (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
             <div className="flex-shrink-0">
                 <CategorySquircle
                     icon={displayIcon}
                     category={category}
-                    size="md"
+                    size="list"
                     isDarkMode={isDarkMode}
                     ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
                 />

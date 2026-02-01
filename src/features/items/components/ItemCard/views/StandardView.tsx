@@ -32,13 +32,13 @@ export function StandardView({
     };
 
     return (
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2">
             {/* Squircle Icon Container */}
             <div className="flex-shrink-0">
                 <CategorySquircle
                     icon={displayIcon}
                     category={category}
-                    size="md"
+                    size="list"
                     isDarkMode={isDarkMode}
                     ariaLabel={category ? `${category.name} category` : 'Uncategorized'}
                 />

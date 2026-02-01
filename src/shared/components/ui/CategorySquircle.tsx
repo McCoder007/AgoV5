@@ -4,7 +4,7 @@ import { Icon } from '@iconify/react';
 import { Category } from '@/lib/types';
 import { getSquircleBackground, getSquircleIconColor } from '@/shared/utils/colorUtils';
 
-export type CategorySquircleSize = 'sm' | 'md' | 'lg';
+export type CategorySquircleSize = 'sm' | 'md' | 'lg' | 'list' | 'header';
 
 interface CategorySquircleProps {
   /** The icon identifier (e.g., 'ph:house-fill') */
@@ -31,6 +31,8 @@ interface CategorySquircleProps {
  * - sm: 40px × 40px with text-xl icon
  * - md: 48px × 48px with text-2xl icon (default)
  * - lg: 64px × 64px with text-4xl icon
+ * - list: 32px × 32px bare (no background), icon 32px
+ * - header: 40px × 40px bare (no background), icon 40px
  *
  * Usage:
  * ```tsx
@@ -51,17 +53,23 @@ export function CategorySquircle({
   ariaLabel,
 }: CategorySquircleProps) {
   // Size mappings
-  const sizeClasses = {
+  const sizeClasses: Record<CategorySquircleSize, string> = {
     sm: 'w-10 h-10',
     md: 'w-12 h-12',
     lg: 'w-16 h-16',
+    list: 'w-8 h-8',
+    header: 'w-10 h-10',
   };
 
-  const iconSizeClasses = {
+  const iconSizeClasses: Record<CategorySquircleSize, string> = {
     sm: 'text-xl',
     md: 'text-2xl',
     lg: 'text-4xl',
+    list: 'text-[2rem]',
+    header: 'text-[2.5rem]',
   };
+
+  const isBare = size === 'list' || size === 'header';
 
   // Get background and icon colors
   const backgroundStyle = category
@@ -74,8 +82,8 @@ export function CategorySquircle({
 
   return (
     <div
-      className={`${sizeClasses[size]} rounded-lg flex items-center justify-center ${className}`}
-      style={backgroundStyle}
+      className={`${sizeClasses[size]} flex items-center justify-center ${isBare ? '' : 'rounded-lg'} ${className}`}
+      style={isBare ? undefined : backgroundStyle}
       role={ariaLabel ? 'img' : undefined}
       aria-label={ariaLabel}
     >

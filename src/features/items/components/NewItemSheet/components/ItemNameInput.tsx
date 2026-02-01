@@ -43,7 +43,7 @@ export function ItemNameInput({
 
   return (
     <div className="mb-5">
-      <div className="flex items-center gap-3 p-3.5 rounded-xl bg-white dark:bg-[rgba(55,65,81,0.4)] border border-[#e5e5e5] dark:border-transparent">
+      <div className="flex items-center gap-2 p-3.5 rounded-xl bg-white dark:bg-[rgba(55,65,81,0.4)] border border-[#e5e5e5] dark:border-transparent">
         {/* Icon Display - 3 states: placeholder (no category), selected (category set), editing (picker open) */}
         {canEditIcon && selectedCat ? (
           // State 2 & 3: Category selected - interactive icon with pencil overlay
@@ -57,7 +57,7 @@ export function ItemNameInput({
               <CategorySquircle
                 icon={selectedIcon}
                 category={selectedCat}
-                size="md"
+                size="list"
                 isDarkMode={isDarkMode}
                 ariaLabel={`${selectedCat.name} category`}
               />
@@ -97,7 +97,7 @@ export function ItemNameInput({
           >
             <CategorySquircle
               icon="lucide:list"
-              size="md"
+              size="list"
               isDarkMode={isDarkMode}
               ariaLabel="Uncategorized"
             />

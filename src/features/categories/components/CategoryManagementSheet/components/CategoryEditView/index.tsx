@@ -95,7 +95,7 @@ export function CategoryEditView({
                             type="button"
                             onClick={() => setIsIconPickerOpen(true)}
                             className={clsx(
-                                "w-full flex items-center gap-3 p-3 rounded-xl border transition-colors",
+                                "w-full flex items-center gap-2 p-3 rounded-xl border transition-colors",
                                 isDarkMode
                                     ? 'bg-[#2c2c2e] border-gray-600 hover:bg-[#38383a]'
                                     : 'bg-[#f2f2f7] border-gray-300 hover:bg-[#e5e5ea]'
@@ -104,7 +104,7 @@ export function CategoryEditView({
                             <CategorySquircle
                                 icon={editIcon || 'ph:list-bullets-fill'}
                                 category={previewCategory}
-                                size="md"
+                                size="list"
                                 isDarkMode={isDarkMode}
                                 ariaLabel={`${previewCategory.name} category icon`}
                             />

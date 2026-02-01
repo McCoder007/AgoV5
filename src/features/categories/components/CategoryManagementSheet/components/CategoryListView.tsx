@@ -89,7 +89,7 @@ export function CategoryListView({
                         <button
                             key={cat.id}
                             onClick={() => onCategoryClick(cat)}
-                            className="w-full p-3 flex items-center gap-3 hover:bg-black/5 dark:hover:bg-white/5 transition-colors text-left"
+                            className="w-full p-3 flex items-center gap-2 hover:bg-black/5 dark:hover:bg-white/5 transition-colors text-left"
                             style={{
                                 borderTop: index > 0 || isAdding ? `1px solid ${isDarkMode ? '#38383a' : '#e5e5ea'}` : 'none'
                             }}
@@ -99,7 +99,7 @@ export function CategoryListView({
                                 <CategorySquircle
                                     icon={displayIcon}
                                     category={cat}
-                                    size="md"
+                                    size="list"
                                     isDarkMode={isDarkMode}
                                     ariaLabel={`${cat.name} category`}
                                 />

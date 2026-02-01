@@ -15,13 +15,13 @@ export function CategoryPreview({ category, isDarkMode }: CategoryPreviewProps) 
             <div className="text-xs uppercase tracking-wider mb-3 opacity-60" style={{ color: isDarkMode ? '#ffffff' : '#000000' }}>
                 Preview
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
                 {/* Squircle Icon */}
                 <div className="flex-shrink-0">
                     <CategorySquircle
                         icon={category.icon || 'ph:list-bullets-fill'}
                         category={category}
-                        size="md"
+                        size="list"
                         isDarkMode={isDarkMode}
                         ariaLabel={`${category.name} category`}
                     />
