@@ -479,7 +479,7 @@ export default function ItemDetailPage() {
                             </div>
                         )}
                         <div className="flex-1 min-w-0">
-                            <h1 className="text-2xl font-bold leading-tight tracking-[-0.3px] text-black dark:text-white mb-1.5 line-clamp-3">
+                            <h1 className="text-2xl font-bold leading-none tracking-[-0.3px] text-black dark:text-white mb-0 line-clamp-3">
                                 {item.title}
                             </h1>
                             {category && (
