@@ -8,6 +8,7 @@ import { TaskFile } from '@/lib/types';
 import { fileToBase64, compressImage } from '@/lib/imageUtils';
 import { PhotosGrid, FilesList } from '@/features/attachments/components';
 import { BackButton } from '@/shared/components/layout/BackButton';
+import { useItemTransition } from '@/app/items/ItemTransitionContext';
 import dynamic from 'next/dynamic';
 
 const FilePreviewModal = dynamic(
@@ -34,6 +35,7 @@ const isImageFile = (file: File) => IMAGE_TYPES.includes(file.type);
 export default function AttachmentsManagerPage() {
     const { id } = useParams<{ id: string }>();
     const router = useRouter();
+    const itemTransition = useItemTransition();
     const { items, reloadItems } = useDataContext();
 
     const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -228,7 +230,7 @@ export default function AttachmentsManagerPage() {
                     paddingBottom: '12px'
                 }}
             >
-                <BackButton onClick={() => router.back()} />
+                <BackButton onClick={() => itemTransition?.startExitTransition() ?? router.back()} />
                 <h1
                     className="text-black dark:text-white"
                     style={{

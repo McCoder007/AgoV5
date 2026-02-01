@@ -8,11 +8,13 @@ import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { recentCategoriesRepo } from '@/lib/storage/recentCategories';
 import Link from 'next/link';
 import { BackButton } from '@/shared/components/layout/BackButton';
+import { useItemTransition } from '@/app/items/ItemTransitionContext';
 import clsx from 'clsx';
 
 export default function EditItemPage() {
     const router = useRouter();
     const { id } = useParams<{ id: string }>();
+    const itemTransition = useItemTransition();
     const { categories, reload: reloadCategories } = useCategories();
     const { items } = useItems();
 
@@ -74,7 +76,7 @@ export default function EditItemPage() {
         <div className="flex flex-col min-h-screen bg-white dark:bg-background">
             <header className="sticky top-0 z-10 bg-white/80 dark:bg-background/80 backdrop-blur-md border-b border-gray-100 dark:border-gray-800 px-4 py-4 flex items-center justify-between">
                 <div className="flex items-center gap-2">
-                    <BackButton onClick={() => router.back()} className="-ml-2" />
+                    <BackButton onClick={() => itemTransition?.startExitTransition() ?? router.back()} className="-ml-2" />
                     <h1 className="text-xl font-bold text-gray-900 dark:text-white">Edit Item</h1>
                 </div>
                 <button

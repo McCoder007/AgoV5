@@ -45,10 +45,12 @@ import { CATEGORY_DEFAULT_ICONS } from '@/lib/categoryConstants';
 import Link from 'next/link';
 import { Pencil, ChevronRight } from 'lucide-react';
 import { BackButton } from '@/shared/components/layout/BackButton';
+import { useItemTransition } from '@/app/items/ItemTransitionContext';
 
 export default function ItemDetailPage() {
     const { id } = useParams<{ id: string }>();
     const router = useRouter();
+    const itemTransition = useItemTransition();
     const { items, itemsLoading, reloadItems, categories, reloadCategories, getLogsForItem, reloadLogsForItem } = useDataContext();
 
     // Use cached logs from context (instant!)
@@ -454,7 +456,7 @@ export default function ItemDetailPage() {
             <header className="flex flex-col">
                 <div className="px-6 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-5 border-b border-border-color dark:border-border-color bg-linear-to-b from-[#f8fafb] to-white dark:from-[#1c1c1e] dark:to-black">
                     <div className="flex justify-between items-center mb-5">
-                        <BackButton onClick={() => router.back()} />
+                        <BackButton onClick={() => itemTransition?.startExitTransition() ?? router.back()} />
                         <button
                             onClick={() => setIsEditSheetOpen(true)}
                             className="flex items-center justify-center min-w-[44px] min-h-[44px] text-text-secondary dark:text-text-secondary hover:text-text-primary dark:hover:text-white transition-colors"

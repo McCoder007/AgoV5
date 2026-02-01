@@ -7,10 +7,12 @@ import { useDataContext } from '@/contexts/DataContext';
 import { itemsRepo } from '@/lib/storage/itemsRepo';
 import { VoiceNoteButton } from '@/features/attachments/components/VoiceNoteButton';
 import { BackButton } from '@/shared/components/layout/BackButton';
+import { useItemTransition } from '@/app/items/ItemTransitionContext';
 
 export default function NotesEditorPage() {
     const { id } = useParams<{ id: string }>();
     const router = useRouter();
+    const itemTransition = useItemTransition();
     const { items, reloadItems } = useDataContext();
 
     const [noteText, setNoteText] = useState('');
@@ -90,7 +92,7 @@ export default function NotesEditorPage() {
         if (hasUnsavedChanges.current && noteText !== initialTextRef.current) {
             await saveNote();
         }
-        router.back();
+        itemTransition?.startExitTransition() ?? router.back();
     };
 
     const handleTranscribed = (bullets: string) => {
