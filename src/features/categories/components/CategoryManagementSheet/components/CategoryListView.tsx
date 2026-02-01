@@ -55,7 +55,7 @@ export function CategoryListView({
             {/* Categories List */}
             <div
                 className="rounded-xl overflow-hidden"
-                style={{ background: isDarkMode ? '#2c2c2e' : '#f2f2f7' }}
+                style={{ background: isDarkMode ? '#1c1c1e' : '#f2f2f7' }}
             >
                 {isAdding && (
                     <div
