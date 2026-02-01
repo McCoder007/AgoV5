@@ -22,6 +22,7 @@ export function NotesEntrySheet({
   const [noteText, setNoteText] = useState(initialText);
   const [isAnimating, setIsAnimating] = useState(false);
   const [shouldRender, setShouldRender] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
@@ -114,7 +115,12 @@ export function NotesEntrySheet({
         onClick={e => e.stopPropagation()}
       >
         {/* Header: back | Notes | voice */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] shrink-0">
+        <div
+          className={clsx(
+            'flex items-center justify-between px-4 py-3 border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] shrink-0',
+            isProcessing && 'processing'
+          )}
+        >
           <button
             type="button"
             onClick={onClose}
@@ -123,18 +129,18 @@ export function NotesEntrySheet({
           >
             <ChevronLeft size={24} className="text-[#1a1a1a] dark:text-white" strokeWidth={2} />
           </button>
-          <h2 className="text-[17px] font-semibold text-[#1a1a1a] dark:text-white">
+          <h2 className="header-title text-[17px] font-semibold text-[#1a1a1a] dark:text-white">
             Notes
           </h2>
-          <div className="flex items-center gap-2 w-10 justify-end">
+          <div className="status-text-container">
             {voiceError && (
               <span className="text-red-500 dark:text-red-400 text-xs">{voiceError}</span>
             )}
             <VoiceNoteButton
               onTranscribed={handleTranscribed}
               onError={handleVoiceError}
+              onProcessingChange={setIsProcessing}
               disabled={!isOpen}
-              compact
             />
           </div>
         </div>
