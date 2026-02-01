@@ -451,7 +451,7 @@ export default function ItemDetailPage() {
     if (!item) return <div className="p-10 text-center font-sans">Item not found</div>;
 
     return (
-        <div className="flex flex-col min-h-[100dvh] bg-white dark:bg-black font-sans">
+        <div className="flex flex-col flex-1 min-h-0 bg-white dark:bg-black font-sans">
             {/* Header Section */}
             <header className="flex flex-col">
                 <div className="px-6 pt-[calc(1.25rem+env(safe-area-inset-top,0px))] pb-5 border-b border-border-color dark:border-border-color bg-linear-to-b from-[#f8fafb] to-white dark:from-[#1c1c1e] dark:to-black">
@@ -557,7 +557,10 @@ export default function ItemDetailPage() {
                 </div>
             </header>
 
-            <main className="flex-1 px-5 relative">
+            <main
+                className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-5 relative"
+                style={{ paddingBottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))' }}
+            >
                 {/* Last Completed Card - Only for items without interval/reminder */}
                 {!hasReminder && lastLog && (
                     <div

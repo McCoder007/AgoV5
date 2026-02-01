@@ -7,7 +7,7 @@ import { ItemTransitionProvider } from './ItemTransitionContext';
 
 const SLIDE_TRANSITION = {
     type: 'tween' as const,
-    duration: 0.3,
+    duration: 0.2,
     ease: [0.32, 0.72, 0, 1] as [number, number, number, number],
 };
 
@@ -37,7 +37,7 @@ export default function ItemsLayout({
     return (
         <ItemTransitionProvider startExitTransition={startExitTransition}>
             <motion.div
-                className="fixed inset-0 z-10 flex flex-col min-h-[100dvh] w-full overflow-hidden bg-white dark:bg-black"
+                className="fixed inset-0 z-10 flex flex-col h-[100dvh] w-full overflow-hidden bg-white dark:bg-black"
                 initial={{ x: '100%' }}
                 animate={{ x: exiting ? '100%' : 0 }}
                 transition={SLIDE_TRANSITION}
