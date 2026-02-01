@@ -991,6 +991,19 @@ h3.section-title {
   }
 }
 
+@keyframes processingMessageFadeIn {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+.processing-message-fade-in {
+  animation: processingMessageFadeIn 0.2s ease-out forwards;
+}
+
 /* ========================================
    Header Title Swap - Processing State
    ======================================== */

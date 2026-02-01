@@ -2,7 +2,7 @@
 
 import { useState, useRef, useCallback, useEffect } from 'react';
 
-export type RecordingState = 'idle' | 'recording' | 'processing';
+export type RecordingState = 'idle' | 'recording' | 'preparing' | 'processing';
 
 export const MAX_DURATION_SECONDS = 180; // 3 minutes
 
@@ -26,6 +26,7 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
   const streamRef = useRef<MediaStream | null>(null);
   const mimeTypeRef = useRef<string>('audio/webm');
   const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const preparingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const stopRecordingRef = useRef<(() => Promise<Blob | null>) | null>(null);
 
   const clearError = useCallback(() => {
@@ -178,8 +179,16 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
       return null;
     }
 
-    setState('processing');
+    setState('preparing');
     setError(null);
+
+    // Let header fade out (0.3s) before showing processing message
+    await new Promise<void>((resolve) => {
+      preparingTimeoutRef.current = setTimeout(resolve, 300);
+    });
+    preparingTimeoutRef.current = null;
+
+    setState('processing');
 
     try {
       const formData = new FormData();
@@ -229,6 +238,10 @@ export function useVoiceRecorder(): UseVoiceRecorderReturn {
     return () => {
       if (intervalRef.current) {
         clearInterval(intervalRef.current);
+      }
+      if (preparingTimeoutRef.current) {
+        clearTimeout(preparingTimeoutRef.current);
+        preparingTimeoutRef.current = null;
       }
       window.removeEventListener('beforeunload', cleanupStream);
       cleanupStream();

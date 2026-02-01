@@ -44,9 +44,9 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
         recordingStateRef.current = recordingState;
     }, [recordingState]);
 
-    // Notify parent of processing state changes
+    // Notify parent of processing state changes (header fades during preparing and processing)
     useEffect(() => {
-        onProcessingChange?.(recordingState === 'processing');
+        onProcessingChange?.(recordingState === 'processing' || recordingState === 'preparing');
     }, [recordingState, onProcessingChange]);
 
     // Stop recording when disabled
@@ -103,7 +103,7 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
     }, [recordingState]);
 
     const handleVoiceNote = async () => {
-        if (disabled || recordingState === 'processing') return;
+        if (disabled || recordingState === 'processing' || recordingState === 'preparing') return;
 
         if (recordingState === 'idle') {
             // Start recording
@@ -147,7 +147,7 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
                 </span>
             )}
             {!compact && recordingState === 'processing' && (
-                <span className="shimmer-text">
+                <span className="shimmer-text processing-message-fade-in">
                     {PROCESSING_MESSAGES[processingMessageIndex]}
                 </span>
             )}
@@ -165,10 +165,10 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
             <button
                 type="button"
                 onClick={handleVoiceNote}
-                disabled={disabled || recordingState === 'processing'}
+                disabled={disabled || recordingState === 'processing' || recordingState === 'preparing'}
                 className={clsx(
                     "flex items-center justify-center transition-all",
-                    (disabled || recordingState === 'processing')
+                    (disabled || recordingState === 'processing' || recordingState === 'preparing')
                         ? "opacity-70 cursor-not-allowed"
                         : "active:scale-95 cursor-pointer",
                     recordingState === 'recording' && "animate-pulse"
