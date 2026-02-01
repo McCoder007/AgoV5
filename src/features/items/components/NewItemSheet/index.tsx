@@ -187,6 +187,7 @@ export function NewItemSheet({
               onAttachmentsClick={() => form.setIsAttachmentsModalOpen(true)}
               photosCount={form.pendingPhotos.length}
               filesCount={form.pendingFiles.length}
+              noteText={form.noteText}
             />
           </form>
         </div>
