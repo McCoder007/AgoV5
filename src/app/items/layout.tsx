@@ -8,7 +8,7 @@ import { ItemTransitionProvider } from './ItemTransitionContext';
 const SLIDE_TRANSITION = {
     type: 'tween' as const,
     duration: 0.3,
-    ease: [0.32, 0.72, 0, 1],
+    ease: [0.32, 0.72, 0, 1] as [number, number, number, number],
 };
 
 export default function ItemsLayout({
