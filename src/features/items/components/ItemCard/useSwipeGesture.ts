@@ -1,15 +1,19 @@
 import { useState, useRef, useEffect, useCallback } from 'react';
 
+export type RevealState = 'closed' | 'open-right' | 'open-left';
+
 interface SwipeGestureConfig {
     isCompleting: boolean;
-    onSwipeRight: () => void;
-    onSwipeLeft: () => void;
     canSwipeLeft: boolean;
+    rightRevealWidth?: number;
+    leftRevealWidth?: number;
 }
 
 interface SwipeGestureReturn {
     isDragging: boolean;
     offsetX: number;
+    revealState: RevealState;
+    closeReveal: () => void;
     dragInfo: React.MutableRefObject<{
         startX: number;
         startY: number;
@@ -22,18 +26,21 @@ interface SwipeGestureReturn {
     handleLinkClick: (e: React.MouseEvent<HTMLAnchorElement>) => void;
 }
 
+const SNAP_DURATION = 300;
+
 /**
  * Custom hook for handling swipe gestures on task cards
- * Supports both mouse and touch events with velocity-based threshold detection
+ * Snaps to detent positions to reveal action buttons
  */
 export function useSwipeGesture({
     isCompleting,
-    onSwipeRight,
-    onSwipeLeft,
     canSwipeLeft,
+    rightRevealWidth = 160,
+    leftRevealWidth = 80,
 }: SwipeGestureConfig): SwipeGestureReturn {
     const [isDragging, setIsDragging] = useState(false);
     const [offsetX, setOffsetX] = useState(0);
+    const [revealState, setRevealState] = useState<RevealState>('closed');
 
     const dragInfo = useRef({
         startX: 0,
@@ -42,6 +49,14 @@ export function useSwipeGesture({
         currentX: 0,
         hasCommittedToSwipe: false,
     });
+
+    // Track the offset at drag start (for dragging from an already-open state)
+    const startOffsetRef = useRef(0);
+
+    const closeReveal = useCallback(() => {
+        setRevealState('closed');
+        setOffsetX(0);
+    }, []);
 
     const handleDragStart = useCallback((clientX: number, clientY: number) => {
         if (isCompleting) return;
@@ -52,8 +67,10 @@ export function useSwipeGesture({
             currentX: clientX,
             hasCommittedToSwipe: false,
         };
+        // Remember where we started so dragging from open state works
+        startOffsetRef.current = offsetX;
         setIsDragging(true);
-    }, [isCompleting]);
+    }, [isCompleting, offsetX]);
 
     const handleDragMove = useCallback((clientX: number, clientY: number) => {
         if (!isDragging || isCompleting) return;
@@ -65,47 +82,73 @@ export function useSwipeGesture({
             const absDiffX = Math.abs(diffX);
             const absDiffY = Math.abs(diffY);
 
-            // Commit to horizontal swipe if horizontal movement is dominant
             if (absDiffX >= 12 && absDiffX > absDiffY * 1.5) {
                 dragInfo.current.hasCommittedToSwipe = true;
             } else if (absDiffY > 10) {
-                // Cancel if vertical scroll is detected
                 setIsDragging(false);
-                setOffsetX(0);
+                // Snap back to current detent
+                if (revealState === 'open-right') setOffsetX(rightRevealWidth);
+                else if (revealState === 'open-left') setOffsetX(-leftRevealWidth);
+                else setOffsetX(0);
                 return;
             } else {
                 return;
             }
         }
 
-        setOffsetX(diffX);
+        let raw = startOffsetRef.current + diffX;
+
+        // Clamp: rubber-band beyond reveal width (1.2x max)
+        const maxRight = rightRevealWidth * 1.2;
+        const maxLeft = canSwipeLeft ? leftRevealWidth * 1.2 : 0;
+
+        if (raw > maxRight) {
+            const over = raw - maxRight;
+            raw = maxRight + over * 0.2;
+        } else if (raw < -maxLeft) {
+            const over = -raw - maxLeft;
+            raw = -(maxLeft + over * 0.2);
+        }
+
+        // Don't allow left swipe if canSwipeLeft is false
+        if (!canSwipeLeft && raw < 0) raw = 0;
+
+        setOffsetX(raw);
         dragInfo.current.currentX = clientX;
-    }, [isDragging, isCompleting]);
+    }, [isDragging, isCompleting, revealState, rightRevealWidth, leftRevealWidth, canSwipeLeft]);
 
     const handleDragEnd = useCallback(() => {
         if (!isDragging || isCompleting) return;
 
         const diff = dragInfo.current.currentX - dragInfo.current.startX;
         const duration = Date.now() - dragInfo.current.startTime;
-        const velocity = Math.abs(diff) / duration;
+        const velocity = diff / Math.max(duration, 1); // px/ms, signed
 
-        // Threshold: Either 120px distance OR fast swipe (>0.5px/ms) with 30px minimum
-        const thresholdMet = Math.abs(diff) > 120 || (velocity > 0.5 && Math.abs(diff) > 30);
+        const currentOffset = startOffsetRef.current + diff;
 
-        if (thresholdMet) {
-            if (diff > 0) {
-                onSwipeRight();
-            } else if (diff < 0 && canSwipeLeft) {
-                onSwipeLeft();
-            } else {
-                setOffsetX(0);
+        // Determine snap target based on position + velocity
+        let snapTo = 0;
+        let newState: RevealState = 'closed';
+
+        if (currentOffset > 0) {
+            // Moving right / already right
+            const shouldOpen = currentOffset > rightRevealWidth * 0.4 || velocity > 0.3;
+            if (shouldOpen) {
+                snapTo = rightRevealWidth;
+                newState = 'open-right';
             }
-        } else {
-            setOffsetX(0);
+        } else if (currentOffset < 0 && canSwipeLeft) {
+            const shouldOpen = -currentOffset > leftRevealWidth * 0.4 || velocity < -0.3;
+            if (shouldOpen) {
+                snapTo = -leftRevealWidth;
+                newState = 'open-left';
+            }
         }
 
+        setOffsetX(snapTo);
+        setRevealState(newState);
         setIsDragging(false);
-    }, [isDragging, isCompleting, onSwipeRight, onSwipeLeft, canSwipeLeft]);
+    }, [isDragging, isCompleting, rightRevealWidth, leftRevealWidth, canSwipeLeft]);
 
     const onMouseDown = useCallback((e: React.MouseEvent) => {
         handleDragStart(e.clientX, e.clientY);
@@ -137,8 +180,15 @@ export function useSwipeGesture({
         };
     }, [isDragging, handleDragMove, handleDragEnd]);
 
-    // Prevent navigation when dragging
+    // Prevent navigation when dragging or when reveal is open
     const handleLinkClick = useCallback((e: React.MouseEvent<HTMLAnchorElement>) => {
+        if (revealState !== 'closed') {
+            e.preventDefault();
+            e.stopPropagation();
+            closeReveal();
+            return;
+        }
+
         const dragDist = Math.abs(dragInfo.current.currentX - dragInfo.current.startX);
         if (dragDist >= 5 || isDragging || isCompleting) {
             e.preventDefault();
@@ -149,11 +199,13 @@ export function useSwipeGesture({
         if (typeof window !== 'undefined') {
             sessionStorage.setItem('ago-list-scroll-y', window.scrollY.toString());
         }
-    }, [isDragging, isCompleting]);
+    }, [isDragging, isCompleting, revealState, closeReveal]);
 
     return {
         isDragging,
         offsetX,
+        revealState,
+        closeReveal,
         dragInfo,
         onMouseDown,
         onTouchStart,

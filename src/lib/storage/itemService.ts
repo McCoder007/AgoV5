@@ -6,9 +6,9 @@ export const itemService = {
     /**
      * Mark an item as done today and update its next due date
      */
-    async completeItem(itemId: string): Promise<void> {
+    async completeItem(itemId: string, note?: string): Promise<void> {
         const today = getTodayDateString();
-        await logsRepo.add(itemId, today);
+        await logsRepo.add(itemId, today, note);
         await this.syncItemNextDue(itemId);
     },
 

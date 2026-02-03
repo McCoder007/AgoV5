@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useState, useRef } from 'react';
+import React, { useEffect, useState, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { Item } from '@/lib/types';
 import { useDataContext } from '@/contexts/DataContext';
@@ -16,7 +16,8 @@ import { ListViewType } from '@/shared/components/forms/SegmentedControl';
 
 import { useSwipeGesture } from './useSwipeGesture';
 import { useTaskCompletion } from './useTaskCompletion';
-import { SwipeBackground } from './components/SwipeBackground';
+import { SwipeActions } from './components/SwipeActions';
+import { VoiceNoteModal } from './components/VoiceNoteModal';
 import { StandardView } from './views/StandardView';
 import { RecentView } from './views/RecentView';
 import { UpcomingView } from './views/UpcomingView';
@@ -43,7 +44,7 @@ function getDefaultCategoryIcon(categoryId: string | undefined, categoryName: st
 }
 
 /**
- * ItemCard component - displays a task item with swipe-to-complete/undo gestures
+ * ItemCard component - displays a task item with swipe-to-reveal action buttons
  * Supports multiple view modes (standard, recent, upcoming) and density levels (regular, compact)
  */
 export function ItemCard({ item, onDone, density, isHighlighted, listViewType }: ItemCardProps) {
@@ -57,6 +58,8 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
 
     // Highlight state
     const [showHighlight, setShowHighlight] = useState(false);
+    // Voice note modal state
+    const [isVoiceNoteOpen, setIsVoiceNoteOpen] = useState(false);
 
     const containerRef = useRef<HTMLDivElement>(null);
     const cardRef = useRef<HTMLDivElement>(null);
@@ -109,13 +112,37 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             reloadLogsForItem,
         });
 
-    // Swipe gesture hook
-    const { isDragging, offsetX, dragInfo, onMouseDown, onTouchStart, handleLinkClick } = useSwipeGesture({
-        isCompleting,
-        onSwipeRight: triggerCompletion,
-        onSwipeLeft: triggerUndo,
-        canSwipeLeft: !!lastLog,
-    });
+    // Swipe gesture hook (snap-to-detent)
+    const { isDragging, offsetX, revealState, closeReveal, dragInfo, onMouseDown, onTouchStart, handleLinkClick } =
+        useSwipeGesture({
+            isCompleting,
+            canSwipeLeft: !!lastLog,
+        });
+
+    // Action handlers
+    const handleCompleteFromButton = useCallback(() => {
+        closeReveal();
+        triggerCompletion();
+    }, [closeReveal, triggerCompletion]);
+
+    const handleAddNote = useCallback(() => {
+        closeReveal();
+        setIsVoiceNoteOpen(true);
+    }, [closeReveal]);
+
+    const handleUndoFromButton = useCallback(() => {
+        closeReveal();
+        triggerUndo();
+    }, [closeReveal, triggerUndo]);
+
+    const handleSaveAndComplete = useCallback((noteText: string) => {
+        setIsVoiceNoteOpen(false);
+        triggerCompletion(noteText);
+    }, [triggerCompletion]);
+
+    const handleVoiceNoteClose = useCallback(() => {
+        setIsVoiceNoteOpen(false);
+    }, []);
 
     const isCompact = density === 'compact';
 
@@ -157,13 +184,16 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                 marginBottom: isCollapsed ? 0 : isCompact ? '6px' : '12px',
             }}
         >
-            {/* Swipe Background Layer */}
-            <SwipeBackground
+            {/* Swipe Action Buttons Layer */}
+            <SwipeActions
                 offsetX={offsetX}
                 isCompleting={isCompleting}
                 isStampActive={isStampActive}
                 particles={particles}
                 particlesActive={particlesActive}
+                onComplete={handleCompleteFromButton}
+                onAddNote={handleAddNote}
+                onUndo={handleUndoFromButton}
             />
 
             {/* Task Card */}
@@ -192,6 +222,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                         userSelect: 'none',
                         WebkitBackfaceVisibility: 'hidden',
                         backfaceVisibility: 'hidden',
+                        pointerEvents: revealState !== 'closed' ? 'none' : 'auto',
                     }}
                     onMouseDown={onMouseDown}
                     onTouchStart={onTouchStart}
@@ -199,6 +230,17 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                     <div className="pointer-events-none">{renderView()}</div>
                 </div>
             </Link>
+
+            {/* Voice Note Modal */}
+            <VoiceNoteModal
+                isOpen={isVoiceNoteOpen}
+                itemTitle={item.title}
+                category={category}
+                displayIcon={displayIcon}
+                isDarkMode={isDarkMode}
+                onClose={handleVoiceNoteClose}
+                onSaveAndComplete={handleSaveAndComplete}
+            />
         </div>
     );
 }

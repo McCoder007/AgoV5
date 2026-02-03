@@ -26,7 +26,7 @@ interface TaskCompletionReturn {
     isStampActive: boolean;
     particles: Particle[];
     particlesActive: boolean;
-    triggerCompletion: () => Promise<void>;
+    triggerCompletion: (note?: string) => Promise<void>;
     triggerUndo: () => Promise<void>;
 }
 
@@ -47,7 +47,7 @@ export function useTaskCompletion({
     const [particles, setParticles] = useState<Particle[]>([]);
     const [particlesActive, setParticlesActive] = useState(false);
 
-    const triggerCompletion = useCallback(async () => {
+    const triggerCompletion = useCallback(async (note?: string) => {
         if (isCompleting) return;
         setIsCompleting(true);
 
@@ -90,7 +90,7 @@ export function useTaskCompletion({
         setTimeout(() => {
             setIsCollapsed(true);
             setTimeout(async () => {
-                await itemService.completeItem(itemId);
+                await itemService.completeItem(itemId, note);
                 reloadLogsForItem(itemId);
                 onDone?.('done');
             }, 300);
