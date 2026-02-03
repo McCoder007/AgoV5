@@ -183,24 +183,25 @@ export default function NotesEditorPage() {
                 </div>
             </div>
 
-            {/* Text Area - hidden while recording, processing, or showing error */}
-            {!isBusy && !voiceError ? (
-                <textarea
-                    ref={textareaRef}
-                    value={noteText}
-                    onChange={(e) => setNoteText(e.target.value)}
-                    placeholder="Add notes..."
-                    className="flex-1 w-full bg-transparent text-black dark:text-white outline-none resize-none placeholder:text-[#8e8e93]"
-                    style={{
-                        padding: '20px',
-                        fontSize: '17px',
-                        lineHeight: '1.5',
-                        border: 'none'
-                    }}
-                />
-            ) : (
-                <div className="flex-1 w-full" style={{ padding: '20px', fontSize: '17px', lineHeight: '1.5', minHeight: 0 }} aria-hidden />
-            )}
+            {/* Text Area - always visible; read-only while recording/processing */}
+            <textarea
+                ref={textareaRef}
+                value={noteText}
+                onChange={(e) => setNoteText(e.target.value)}
+                placeholder="Add notes..."
+                readOnly={isBusy}
+                aria-busy={isBusy}
+                className={clsx(
+                    'flex-1 w-full bg-transparent text-black dark:text-white outline-none resize-none placeholder:text-[#8e8e93]',
+                    isBusy && 'opacity-90'
+                )}
+                style={{
+                    padding: '20px',
+                    fontSize: '17px',
+                    lineHeight: '1.5',
+                    border: 'none'
+                }}
+            />
         </div>
     );
 }

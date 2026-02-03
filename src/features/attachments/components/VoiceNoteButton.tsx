@@ -140,7 +140,7 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, er
     const stopIconSize = compact ? 10 : 14;
 
     return (
-        <div className="flex items-center gap-2">
+        <div className={clsx("flex items-center", recordingState === 'processing' ? 'gap-1.5' : 'gap-2')}>
             {!compact && recordingState === 'recording' && (
                 <span
                     className="text-[rgba(0,0,0,0.5)] dark:text-[rgba(255,255,255,0.6)]"
@@ -154,7 +154,7 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, er
                 </span>
             )}
             {!compact && recordingState === 'processing' && (
-                <span className="shimmer-text">
+                <span className="shimmer-text text-right">
                     {PROCESSING_MESSAGES[processingMessageIndex]}
                 </span>
             )}

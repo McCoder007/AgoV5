@@ -166,31 +166,30 @@ export function NotesEntrySheet({
           </div>
         </div>
 
-        {/* Content: textarea hidden while recording, processing, or showing error */}
+        {/* Content: textarea always visible; read-only while recording/processing */}
         <div className="flex-1 flex flex-col min-h-0 p-4">
-          {!isBusy && !voiceError ? (
-            <textarea
-              ref={textareaRef}
-              value={noteText}
-              onChange={e => {
-                const v = e.target.value;
-                setNoteText(v);
-                onTextChange?.(v);
-              }}
-              placeholder="Add notes..."
-              className={clsx(
-                'w-full flex-1 min-h-[200px] resize-none outline-none',
-                'bg-transparent text-[#1a1a1a] dark:text-white',
-                'placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]',
-                'text-base leading-relaxed'
-              )}
-              style={{
-                padding: 0,
-              }}
-            />
-          ) : (
-            <div className="flex-1 min-h-[200px]" aria-hidden />
-          )}
+          <textarea
+            ref={textareaRef}
+            value={noteText}
+            onChange={e => {
+              const v = e.target.value;
+              setNoteText(v);
+              onTextChange?.(v);
+            }}
+            placeholder="Add notes..."
+            readOnly={isBusy}
+            aria-busy={isBusy}
+            className={clsx(
+              'w-full flex-1 min-h-[200px] resize-none outline-none',
+              'bg-transparent text-[#1a1a1a] dark:text-white',
+              'placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]',
+              'text-base leading-relaxed',
+              isBusy && 'opacity-90'
+            )}
+            style={{
+              padding: 0,
+            }}
+          />
         </div>
       </div>
     </div>
