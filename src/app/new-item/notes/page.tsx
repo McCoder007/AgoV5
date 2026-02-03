@@ -41,9 +41,11 @@ export default function NewItemNotesPage() {
     const [noteText, setNoteText] = useState('');
     const [voiceError, setVoiceError] = useState<string | null>(null);
     const [isProcessing, setIsProcessing] = useState(false);
+    const [isBusy, setIsBusy] = useState(false);
     const textareaRef = useRef<HTMLTextAreaElement>(null);
     const hasUnsavedChanges = useRef(false);
     const initialTextRef = useRef<string>('');
+    const voiceErrorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Load initial text from draft
     useEffect(() => {
@@ -101,20 +103,36 @@ export default function NewItemNotesPage() {
 
     const handleVoiceError = (message: string) => {
         if (message.includes('speech') || message.includes('detected')) {
+            if (voiceErrorTimeoutRef.current) {
+                clearTimeout(voiceErrorTimeoutRef.current);
+                voiceErrorTimeoutRef.current = null;
+            }
             setVoiceError('No speech detected');
-            setTimeout(() => setVoiceError(null), 3000);
+            voiceErrorTimeoutRef.current = setTimeout(() => {
+                setVoiceError(null);
+                voiceErrorTimeoutRef.current = null;
+            }, 3000);
         }
     };
+
+    // Clear voice error timeout on unmount
+    useEffect(() => {
+        return () => {
+            if (voiceErrorTimeoutRef.current) {
+                clearTimeout(voiceErrorTimeoutRef.current);
+            }
+        };
+    }, []);
 
     return (
         <div className="flex flex-col min-h-[100dvh] bg-white dark:bg-black">
             {/* Status Bar Spacer */}
             <div style={{ height: '54px' }} />
 
-            {/* Navigation Bar */}
+            {/* Navigation Bar - three-column grid keeps title centered */}
             <div
                 className={clsx(
-                    "flex items-center justify-between px-5 relative bg-white dark:bg-black border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)]",
+                    "grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-5 bg-white dark:bg-black border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)]",
                     isProcessing && "processing"
                 )}
                 style={{
@@ -123,8 +141,10 @@ export default function NewItemNotesPage() {
                     paddingBottom: '12px'
                 }}
             >
-                <BackButton onClick={handleBack} />
-                <div className="flex flex-col items-center" style={{ position: 'absolute', left: '50%', transform: 'translateX(-50%)' }}>
+                <div className="flex justify-start min-w-0">
+                    <BackButton onClick={handleBack} />
+                </div>
+                <div className="flex flex-col items-center justify-center min-w-0">
                     <h1
                         className="header-title text-black dark:text-white"
                         style={{
@@ -140,30 +160,36 @@ export default function NewItemNotesPage() {
                         </span>
                     )}
                 </div>
-                <div className="status-text-container">
+                <div className="status-text-container justify-self-end">
                     <VoiceNoteButton
                         onTranscribed={handleTranscribed}
                         onError={handleVoiceError}
                         onProcessingChange={setIsProcessing}
+                        onBusyChange={setIsBusy}
+                        errorDisplay="parent"
                         disabled={false}
                     />
                 </div>
             </div>
 
-            {/* Text Area */}
-            <textarea
-                ref={textareaRef}
-                value={noteText}
-                onChange={(e) => setNoteText(e.target.value)}
-                placeholder="Add notes..."
-                className="flex-1 w-full bg-transparent text-black dark:text-white outline-none resize-none placeholder:text-[#8e8e93]"
-                style={{
-                    padding: '20px',
-                    fontSize: '17px',
-                    lineHeight: '1.5',
-                    border: 'none'
-                }}
-            />
+            {/* Text Area - hidden while recording, processing, or showing error */}
+            {!isBusy && !voiceError ? (
+                <textarea
+                    ref={textareaRef}
+                    value={noteText}
+                    onChange={(e) => setNoteText(e.target.value)}
+                    placeholder="Add notes..."
+                    className="flex-1 w-full bg-transparent text-black dark:text-white outline-none resize-none placeholder:text-[#8e8e93]"
+                    style={{
+                        padding: '20px',
+                        fontSize: '17px',
+                        lineHeight: '1.5',
+                        border: 'none'
+                    }}
+                />
+            ) : (
+                <div className="flex-1 w-full" style={{ padding: '20px', fontSize: '17px', lineHeight: '1.5', minHeight: 0 }} aria-hidden />
+            )}
         </div>
     );
 }

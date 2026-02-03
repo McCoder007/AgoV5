@@ -208,7 +208,7 @@ Think: "quick text to a friend" not "detailed story"`
 
     if (noContentPatterns.some(p => p.test(bullets))) {
       return NextResponse.json(
-        { error: 'No speech detected' },
+        { error: 'No speech detected in audio' },
         { status: 400 }
       );
     }

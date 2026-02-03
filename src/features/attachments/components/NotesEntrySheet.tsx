@@ -24,8 +24,10 @@ export function NotesEntrySheet({
   const [shouldRender, setShouldRender] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
+  const [isBusy, setIsBusy] = useState(false);
 
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const voiceErrorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let animationTimer: ReturnType<typeof setTimeout>;
@@ -64,6 +66,12 @@ export function NotesEntrySheet({
     return () => window.removeEventListener('keydown', handleEscape);
   }, [isOpen, onClose]);
 
+  useEffect(() => {
+    return () => {
+      if (voiceErrorTimeoutRef.current) clearTimeout(voiceErrorTimeoutRef.current);
+    };
+  }, []);
+
   if (!shouldRender) return null;
 
   const handleTranscribed = (bullets: string) => {
@@ -74,8 +82,15 @@ export function NotesEntrySheet({
 
   const handleVoiceError = (message: string) => {
     if (message.toLowerCase().includes('no speech detected')) {
+      if (voiceErrorTimeoutRef.current) {
+        clearTimeout(voiceErrorTimeoutRef.current);
+        voiceErrorTimeoutRef.current = null;
+      }
       setVoiceError('No speech detected');
-      setTimeout(() => setVoiceError(null), 3000);
+      voiceErrorTimeoutRef.current = setTimeout(() => {
+        setVoiceError(null);
+        voiceErrorTimeoutRef.current = null;
+      }, 3000);
     }
   };
 
@@ -114,58 +129,68 @@ export function NotesEntrySheet({
         }}
         onClick={e => e.stopPropagation()}
       >
-        {/* Header: back | Notes | voice */}
+        {/* Header: three-column grid keeps Notes centered */}
         <div
           className={clsx(
-            'flex items-center justify-between px-4 py-3 border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] shrink-0',
+            'grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-4 py-3 border-b border-[rgba(0,0,0,0.1)] dark:border-[rgba(255,255,255,0.1)] shrink-0',
             isProcessing && 'processing'
           )}
         >
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex items-center justify-center w-10 h-10 rounded-full bg-[rgba(0,0,0,0.06)] dark:bg-[rgba(255,255,255,0.1)] hover:opacity-80 transition-opacity"
-            aria-label="Back"
-          >
-            <ChevronLeft size={24} className="text-[#1a1a1a] dark:text-white" strokeWidth={2} />
-          </button>
-          <h2 className="header-title text-[17px] font-semibold text-[#1a1a1a] dark:text-white">
-            Notes
-          </h2>
-          <div className="status-text-container">
+          <div className="flex justify-start min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex items-center justify-center w-10 h-10 rounded-full bg-[rgba(0,0,0,0.06)] dark:bg-[rgba(255,255,255,0.1)] hover:opacity-80 transition-opacity"
+              aria-label="Back"
+            >
+              <ChevronLeft size={24} className="text-[#1a1a1a] dark:text-white" strokeWidth={2} />
+            </button>
+          </div>
+          <div className="flex flex-col items-center justify-center min-w-0">
+            <h2 className="header-title text-[17px] font-semibold text-[#1a1a1a] dark:text-white">
+              Notes
+            </h2>
             {voiceError && (
-              <span className="text-red-500 dark:text-red-400 text-xs">{voiceError}</span>
+              <span className="text-red-500 dark:text-red-400 text-xs mt-0.5">{voiceError}</span>
             )}
+          </div>
+          <div className="status-text-container justify-self-end flex items-center gap-2">
             <VoiceNoteButton
               onTranscribed={handleTranscribed}
               onError={handleVoiceError}
               onProcessingChange={setIsProcessing}
+              onBusyChange={setIsBusy}
+              errorDisplay="parent"
               disabled={!isOpen}
             />
           </div>
         </div>
 
-        {/* Content: large textarea */}
+        {/* Content: textarea hidden while recording, processing, or showing error */}
         <div className="flex-1 flex flex-col min-h-0 p-4">
-          <textarea
-            ref={textareaRef}
-            value={noteText}
-            onChange={e => {
-              const v = e.target.value;
-              setNoteText(v);
-              onTextChange?.(v);
-            }}
-            placeholder="Add notes..."
-            className={clsx(
-              'w-full flex-1 min-h-[200px] resize-none outline-none',
-              'bg-transparent text-[#1a1a1a] dark:text-white',
-              'placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]',
-              'text-base leading-relaxed'
-            )}
-            style={{
-              padding: 0,
-            }}
-          />
+          {!isBusy && !voiceError ? (
+            <textarea
+              ref={textareaRef}
+              value={noteText}
+              onChange={e => {
+                const v = e.target.value;
+                setNoteText(v);
+                onTextChange?.(v);
+              }}
+              placeholder="Add notes..."
+              className={clsx(
+                'w-full flex-1 min-h-[200px] resize-none outline-none',
+                'bg-transparent text-[#1a1a1a] dark:text-white',
+                'placeholder:text-[#999999] dark:placeholder:text-[rgba(255,255,255,0.5)]',
+                'text-base leading-relaxed'
+              )}
+              style={{
+                padding: 0,
+              }}
+            />
+          ) : (
+            <div className="flex-1 min-h-[200px]" aria-hidden />
+          )}
         </div>
       </div>
     </div>

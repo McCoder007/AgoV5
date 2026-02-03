@@ -16,28 +16,33 @@ interface VoiceNoteButtonProps {
     onTranscribed: (bullets: string) => void;
     onError?: (message: string) => void;
     onProcessingChange?: (isProcessing: boolean) => void;
+    /** When 'parent', error is only shown by parent (no inline error next to button). Default 'inline'. */
+    errorDisplay?: 'inline' | 'parent';
+    /** Called when recording, preparing, or processing (busy = true when any of these). */
+    onBusyChange?: (busy: boolean) => void;
     disabled?: boolean;
     compact?: boolean;
 }
 
-export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, disabled = false, compact = false }: VoiceNoteButtonProps) {
+export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, errorDisplay = 'inline', onBusyChange, disabled = false, compact = false }: VoiceNoteButtonProps) {
     const { state: recordingState, error: recordingError, elapsedSeconds, startRecording, stopRecording, processRecording, clearError } = useVoiceRecorder();
     const autoProcessingRef = useRef(false);
     const recordingStateRef = useRef(recordingState);
     const [processingMessageIndex, setProcessingMessageIndex] = useState(0);
     const [inlineError, setInlineError] = useState<string | null>(null);
 
-    // Show error inline and notify parent
+    // Notify parent of error; show inline only when errorDisplay === 'inline'
     useEffect(() => {
         if (recordingError) {
-            setInlineError(recordingError);
             onError?.(recordingError);
             clearError();
-            // Auto-clear inline error after 3 seconds
-            const timeout = setTimeout(() => setInlineError(null), 3000);
-            return () => clearTimeout(timeout);
+            if (errorDisplay === 'inline') {
+                setInlineError(recordingError);
+                const timeout = setTimeout(() => setInlineError(null), 3000);
+                return () => clearTimeout(timeout);
+            }
         }
-    }, [recordingError, onError, clearError]);
+    }, [recordingError, onError, clearError, errorDisplay]);
 
     // Keep ref in sync with state
     useEffect(() => {
@@ -46,8 +51,10 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
 
     // Notify parent of processing state changes (header fades during preparing and processing)
     useEffect(() => {
-        onProcessingChange?.(recordingState === 'processing' || recordingState === 'preparing');
-    }, [recordingState, onProcessingChange]);
+        const isProcessing = recordingState === 'processing' || recordingState === 'preparing';
+        onProcessingChange?.(isProcessing);
+        onBusyChange?.(recordingState === 'recording' || isProcessing);
+    }, [recordingState, onProcessingChange, onBusyChange]);
 
     // Stop recording when disabled
     useEffect(() => {
@@ -151,7 +158,7 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, di
                     {PROCESSING_MESSAGES[processingMessageIndex]}
                 </span>
             )}
-            {!compact && recordingState === 'idle' && inlineError && (
+            {!compact && errorDisplay === 'inline' && recordingState === 'idle' && inlineError && (
                 <span
                     className="text-red-500 dark:text-red-400"
                     style={{
