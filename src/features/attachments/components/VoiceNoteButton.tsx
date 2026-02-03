@@ -154,7 +154,7 @@ export function VoiceNoteButton({ onTranscribed, onError, onProcessingChange, er
                 </span>
             )}
             {!compact && recordingState === 'processing' && (
-                <span className="shimmer-text processing-message-fade-in">
+                <span className="shimmer-text">
                     {PROCESSING_MESSAGES[processingMessageIndex]}
                 </span>
             )}

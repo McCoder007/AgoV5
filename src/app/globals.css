@@ -997,7 +997,20 @@ h3.section-title {
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
+  -webkit-animation: shimmerEffect 2s linear infinite;
   animation: shimmerEffect 2s linear infinite;
+  will-change: background-position;
+  -webkit-transform: translateZ(0);
+  transform: translateZ(0);
+}
+
+@-webkit-keyframes shimmerEffect {
+  0% {
+    background-position: 200% center;
+  }
+  100% {
+    background-position: -200% center;
+  }
 }
 
 @keyframes shimmerEffect {
@@ -1007,19 +1020,6 @@ h3.section-title {
   100% {
     background-position: -200% center;
   }
-}
-
-@keyframes processingMessageFadeIn {
-  0% {
-    opacity: 0;
-  }
-  100% {
-    opacity: 1;
-  }
-}
-
-.processing-message-fade-in {
-  animation: processingMessageFadeIn 0.2s ease-out forwards;
 }
 
 /* ========================================

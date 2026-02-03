@@ -251,7 +251,7 @@ export function VoiceNoteModal({ isOpen, itemTitle, category, displayIcon, isDar
                 {/* Processing Phase */}
                 {phase === 'processing' && (
                     <div className="flex-1 flex flex-col items-center justify-center px-6 py-8 gap-5">
-                        <span className="shimmer-text processing-message-fade-in" style={{ fontSize: '17px' }}>
+                        <span className="shimmer-text" style={{ fontSize: '17px' }}>
                             {PROCESSING_MESSAGES[processingMsgIndex]}
                         </span>
                     </div>
