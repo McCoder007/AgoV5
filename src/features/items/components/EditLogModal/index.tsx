@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { useEffect } from 'react';
 import clsx from 'clsx';
-import { useSheetAnimation } from '@/shared/hooks/useSheetAnimation';
+import { useBottomSheetAnimation } from '@/shared/hooks/useBottomSheetAnimation';
+import { useSwipeToClose } from '@/shared/hooks/useSwipeToClose';
+import { useDarkMode } from '@/shared/hooks/useDarkMode';
 import { EditLogModalProps } from './types';
 import { useLogEditor } from './hooks/useLogEditor';
 import { useLogOperations } from './hooks/useLogOperations';
@@ -21,8 +23,9 @@ export function EditLogModal({
     onPhotoPreview,
     onFilePreview
 }: EditLogModalProps) {
-    const { isEntering, shouldRender } = useSheetAnimation(isOpen);
-    const modalRef = useRef<HTMLDivElement>(null);
+    const isDarkMode = useDarkMode();
+    const { isAnimating, shouldRender } = useBottomSheetAnimation(isOpen);
+    const { sheetRef, handleRef, touchHandlers } = useSwipeToClose({ onClose });
 
     // Form state management
     const editor = useLogEditor({ isOpen, log });
@@ -73,7 +76,7 @@ export function EditLogModal({
 
     return (
         <div
-            className="fixed inset-0 z-[100] flex items-center justify-center p-5"
+            className="fixed inset-0 z-[100] flex items-end justify-center"
             role="dialog"
             aria-modal="true"
         >
@@ -81,33 +84,47 @@ export function EditLogModal({
             <div
                 className={clsx(
                     "fixed inset-0 transition-opacity",
-                    isEntering ? "opacity-100" : "opacity-0"
+                    isAnimating ? "opacity-100" : "opacity-0"
                 )}
                 style={{
                     backgroundColor: 'var(--backdrop-color)',
                     backdropFilter: 'blur(var(--backdrop-blur))',
                     WebkitBackdropFilter: 'blur(var(--backdrop-blur))',
-                    transitionDuration: 'var(--duration-normal)'
+                    transitionDuration: 'var(--duration-sheet)',
+                    transitionTimingFunction: 'var(--easing-sheet)',
                 }}
                 onClick={onClose}
             />
 
-            {/* Modal */}
+            {/* Bottom Sheet */}
             <div
-                ref={modalRef}
+                ref={sheetRef}
                 className={clsx(
-                    "relative w-full max-w-[500px] flex flex-col max-h-[90vh] modal-shadow",
+                    "relative w-full max-w-[500px] mx-auto flex flex-col max-h-[85vh] modal-shadow transition-transform",
                     "bg-white dark:bg-[var(--surface-elevated)]",
-                    isEntering ? "opacity-100 translate-y-0" : "opacity-0 translate-y-4"
+                    isAnimating ? "translate-y-0" : "translate-y-full"
                 )}
                 style={{
-                    borderRadius: 'var(--radius-2xl)',
-                    transitionProperty: 'opacity, transform',
-                    transitionDuration: 'var(--duration-normal)',
-                    transitionTimingFunction: 'var(--easing-default)'
+                    borderTopLeftRadius: 'var(--radius-xl)',
+                    borderTopRightRadius: 'var(--radius-xl)',
+                    transitionDuration: 'var(--duration-sheet)',
+                    transitionTimingFunction: 'var(--easing-sheet)',
                 }}
                 onClick={(e) => e.stopPropagation()}
             >
+                {/* Handle bar */}
+                <div
+                    ref={handleRef}
+                    className="flex justify-center pt-3 pb-2 shrink-0"
+                    {...touchHandlers}
+                >
+                    <div
+                        className="w-9 h-1.5 rounded-full"
+                        style={{
+                            background: isDarkMode ? 'rgba(255,255,255,0.3)' : 'rgba(0,0,0,0.2)',
+                        }}
+                    />
+                </div>
                 {operations.showDeleteConfirm ? (
                     <DeleteConfirmation
                         isDeleting={operations.isDeleting}

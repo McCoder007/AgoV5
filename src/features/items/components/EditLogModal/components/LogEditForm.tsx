@@ -5,7 +5,6 @@ import { format } from 'date-fns';
 import clsx from 'clsx';
 import { PhotosGrid, FilesList } from '@/features/attachments/components';
 import { VoiceNoteButton } from '@/features/attachments/components/VoiceNoteButton';
-import { CloseButton } from '@/shared/components/layout/CloseButton';
 import { ExpandableSection } from '@/shared/components/forms/ExpandableSection';
 import { MAX_PHOTOS, MAX_FILES } from '../types';
 
@@ -69,12 +68,26 @@ export function LogEditForm({
 
     return (
         <>
-            {/* Header */}
-            <div className="flex items-start justify-between px-5 pt-5 pb-0 shrink-0">
-                <h2 className="text-[22px] font-bold leading-tight mb-6" style={{ letterSpacing: '-0.3px', color: 'var(--text-primary)' }}>
+            {/* Header: Cancel | Edit Entry | Save */}
+            <div className="flex items-center justify-between px-4 pb-3 shrink-0">
+                <button
+                    type="button"
+                    onClick={onClose}
+                    className="text-[17px] font-medium py-2 pr-4 text-[#007AFF] hover:opacity-80"
+                >
+                    Cancel
+                </button>
+                <h2 className="text-[17px] font-semibold" style={{ color: 'var(--text-primary)' }}>
                     Edit Entry
                 </h2>
-                <CloseButton onClick={onClose} />
+                <button
+                    type="button"
+                    onClick={onSave}
+                    disabled={saving || !!dateError}
+                    className="text-[17px] font-semibold py-2 pl-4 text-[#007AFF] disabled:opacity-50 disabled:cursor-not-allowed hover:opacity-80"
+                >
+                    {saving ? 'Saving...' : 'Save'}
+                </button>
             </div>
 
             {/* Scrollable Content */}
@@ -246,34 +259,16 @@ export function LogEditForm({
                 </div>
             </div>
 
-            {/* Action Buttons */}
-            <div className="px-8 pb-8 pt-0 shrink-0">
-                <div className="flex gap-3">
-                    <button
-                        type="button"
-                        onClick={onDelete}
-                        className="flex-[0_0_auto] py-4 px-6 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent hover:bg-[rgba(239,68,68,0.1)]"
-                        style={{ color: '#dc2626' }}
-                    >
-                        Delete
-                    </button>
-                    <button
-                        type="button"
-                        onClick={onClose}
-                        className="flex-1 py-4 px-4 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent hover:bg-[rgba(107,114,128,0.1)]"
-                        style={{ color: 'var(--text-label)' }}
-                    >
-                        Cancel
-                    </button>
-                    <button
-                        onClick={onSave}
-                        disabled={saving || !!dateError}
-                        className="flex-1 py-4 px-4 rounded-2xl text-base font-semibold border-none cursor-pointer transition-all duration-200 disabled:opacity-50 disabled:cursor-not-allowed bg-[#3b82f6] text-white hover:bg-[#2563eb] hover:-translate-y-0.5"
-                        style={{ boxShadow: '0 4px 12px rgba(59, 130, 246, 0.3)' }}
-                    >
-                        {saving ? 'Saving...' : 'Save'}
-                    </button>
-                </div>
+            {/* Delete (full width at bottom) */}
+            <div className="px-4 pb-6 pt-0 shrink-0">
+                <button
+                    type="button"
+                    onClick={onDelete}
+                    className="block w-full py-4 text-center text-base font-semibold border-none cursor-pointer transition-all duration-200 bg-transparent hover:bg-[rgba(239,68,68,0.1)]"
+                    style={{ color: '#dc2626' }}
+                >
+                    Delete
+                </button>
             </div>
         </>
     );
