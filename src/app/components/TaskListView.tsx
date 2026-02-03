@@ -29,11 +29,7 @@ export function TaskListView({
   animationKey,
   onItemComplete
 }: TaskListViewProps) {
-  // Use a different key for just-completed items to force React to remount
-  // a fresh ItemCard (the old one has collapsed/completing state stuck on)
-  const itemKey = (id: string) =>
-    id === justCompletedItemId ? `${id}-done` : id;
-
+  // Stable key so we don't remount; ItemCard resets its own state when justCompleted is true
   const entranceStyle = (id: string) =>
     id === justCompletedItemId
       ? { animation: 'completedEntrance 350ms cubic-bezier(0.34, 1.56, 0.64, 1) both' }
@@ -50,11 +46,12 @@ export function TaskListView({
           transition={{ duration: 0.2, ease: "easeInOut" }}
         >
           {sortedItems.map(item => (
-            <div key={itemKey(item.id)} style={entranceStyle(item.id)}>
+            <div key={item.id} style={entranceStyle(item.id)}>
               <ItemCard
                 item={item}
                 density={density}
                 isHighlighted={highlightedItemId === item.id}
+                justCompleted={item.id === justCompletedItemId}
                 listViewType="recent"
                 onDone={(actionType) => onItemComplete(item.id, actionType)}
               />
@@ -82,11 +79,12 @@ export function TaskListView({
                 </div>
                 <div className="space-y-3">
                   {groupItems.map((item: Item) => (
-                    <div key={itemKey(item.id)} style={entranceStyle(item.id)}>
+                    <div key={item.id} style={entranceStyle(item.id)}>
                       <ItemCard
                         item={item}
                         density={density}
                         isHighlighted={highlightedItemId === item.id}
+                        justCompleted={item.id === justCompletedItemId}
                         listViewType="upcoming"
                         onDone={(actionType) => onItemComplete(item.id, actionType)}
                       />
@@ -106,11 +104,12 @@ export function TaskListView({
           transition={{ duration: 0.2, ease: "easeInOut" }}
         >
           {sortedItems.map(item => (
-            <div key={itemKey(item.id)} style={entranceStyle(item.id)}>
+            <div key={item.id} style={entranceStyle(item.id)}>
               <ItemCard
                 item={item}
                 density={density}
                 isHighlighted={highlightedItemId === item.id}
+                justCompleted={item.id === justCompletedItemId}
                 onDone={(actionType) => onItemComplete(item.id, actionType)}
               />
             </div>

@@ -28,6 +28,8 @@ interface ItemCardProps {
     onDone?: (actionType: 'done' | 'undo') => void;
     density: 'regular' | 'compact';
     isHighlighted?: boolean;
+    /** True when this item was just completed and list re-sorted; card resets state without remount */
+    justCompleted?: boolean;
     listViewType?: ListViewType;
 }
 
@@ -47,7 +49,7 @@ function getDefaultCategoryIcon(categoryId: string | undefined, categoryName: st
  * ItemCard component - displays a task item with swipe-to-reveal action buttons
  * Supports multiple view modes (standard, recent, upcoming) and density levels (regular, compact)
  */
-export function ItemCard({ item, onDone, density, isHighlighted, listViewType }: ItemCardProps) {
+export function ItemCard({ item, onDone, density, isHighlighted, justCompleted, listViewType }: ItemCardProps) {
     // Context
     const { categories, allLogs, reloadLogsForItem } = useDataContext();
     const { isDarkMode } = useTheme();
@@ -103,7 +105,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
     const { status, statusText, color } = getTaskStatus(!!hasReminder, daysSince, nextDueStr, intervalDays);
 
     // Task completion hook
-    const { isCompleting, isCollapsed, isStampActive, particles, particlesActive, triggerCompletion, triggerUndo } =
+    const { isCompleting, isCollapsed, isStampActive, particles, particlesActive, triggerCompletion, triggerUndo, resetCompletionState } =
         useTaskCompletion({
             itemId: item.id,
             categoryColor: category?.color,
@@ -118,6 +120,14 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
             isCompleting,
             canSwipeLeft: !!lastLog,
         });
+
+    // When list re-sorts after completion without remounting, reset card state so it displays normally
+    useEffect(() => {
+        if (justCompleted) {
+            closeReveal();
+            resetCompletionState();
+        }
+    }, [justCompleted, closeReveal, resetCompletionState]);
 
     // Action handlers
     const handleCompleteFromButton = useCallback(() => {

@@ -28,6 +28,8 @@ interface TaskCompletionReturn {
     particlesActive: boolean;
     triggerCompletion: (note?: string) => Promise<void>;
     triggerUndo: () => Promise<void>;
+    /** Reset completion/collapse state (e.g. when card is "just completed" and list re-sorted without remount) */
+    resetCompletionState: () => void;
 }
 
 /**
@@ -124,6 +126,14 @@ export function useTaskCompletion({
         }, 300);
     }, [isCompleting, lastLog, itemId, reloadLogsForItem, onDone]);
 
+    const resetCompletionState = useCallback(() => {
+        setIsCompleting(false);
+        setIsCollapsed(false);
+        setIsStampActive(false);
+        setParticles([]);
+        setParticlesActive(false);
+    }, []);
+
     return {
         isCompleting,
         isCollapsed,
@@ -132,5 +142,6 @@ export function useTaskCompletion({
         particlesActive,
         triggerCompletion,
         triggerUndo,
+        resetCompletionState,
     };
 }
