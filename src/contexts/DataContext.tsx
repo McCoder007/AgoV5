@@ -1,6 +1,6 @@
 'use client';
 
-import { createContext, useContext, ReactNode, useState, useEffect, useCallback } from 'react';
+import { createContext, useContext, ReactNode, useState, useEffect, useCallback, useRef } from 'react';
 import { useItems, useCategories } from '@/hooks/useData';
 import { Item, Category, LogEntry, UserPreferences, DEFAULT_PREFERENCES, ThemePreference } from '@/lib/types';
 import { logsRepo } from '@/lib/storage/logsRepo';
@@ -74,6 +74,7 @@ export function DataProvider({ children }: { children: ReactNode }) {
     // Global logs cache - keyed by itemId
     const [allLogs, setAllLogs] = useState<Record<string, LogEntry[]>>({});
     const [logsLoading, setLogsLoading] = useState(true);
+    const initialLogsLoaded = useRef(false);
 
     // Fetch all logs when items change - using bulk query instead of N individual queries
     useEffect(() => {
@@ -84,11 +85,15 @@ export function DataProvider({ children }: { children: ReactNode }) {
                 return;
             }
 
-            setLogsLoading(true);
+            // Only show loading on initial fetch, not refreshes (avoids unmounting the list)
+            if (!initialLogsLoaded.current) {
+                setLogsLoading(true);
+            }
             // Single bulk query instead of N individual queries
             const logsMap = await logsRepo.getAllGroupedByItem();
             setAllLogs(logsMap);
             setLogsLoading(false);
+            initialLogsLoaded.current = true;
         }
 
         fetchAllLogs();

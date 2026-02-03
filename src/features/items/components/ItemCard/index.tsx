@@ -222,7 +222,7 @@ export function ItemCard({ item, onDone, density, isHighlighted, listViewType }:
                         userSelect: 'none',
                         WebkitBackfaceVisibility: 'hidden',
                         backfaceVisibility: 'hidden',
-                        pointerEvents: revealState !== 'closed' ? 'none' : 'auto',
+                        pointerEvents: 'auto',
                     }}
                     onMouseDown={onMouseDown}
                     onTouchStart={onTouchStart}

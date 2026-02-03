@@ -914,6 +914,19 @@ h3.section-title {
   transform: translateZ(0);
 }
 
+/* Completed item entrance at new list position */
+@keyframes completedEntrance {
+  from {
+    opacity: 0;
+    transform: scale(0.95) translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
 /* Voice note error fade-out animation */
 @keyframes fadeOut {
   0% {

@@ -190,6 +190,7 @@ export default function Home() {
   }, [allLogs]);
 
   const [highlightedItemId, setHighlightedItemId] = useState<string | null>(null);
+  const [justCompletedItemId, setJustCompletedItemId] = useState<string | null>(null);
 
   // Check for last viewed item on mount
   useEffect(() => {
@@ -431,10 +432,23 @@ export default function Home() {
             upcomingGroups={upcomingGroups}
             density={prefs.density}
             highlightedItemId={highlightedItemId}
+            justCompletedItemId={justCompletedItemId}
             animationKey={animationKey}
             onItemComplete={(itemId, actionType) => {
-              reloadItems();
-              if (actionType === 'undo') {
+              if (actionType === 'done') {
+                // Reload immediately so list re-sorts with completed item at new position
+                reloadItems();
+                // Trigger key-based remount + entrance animation
+                setJustCompletedItemId(itemId);
+                // Scroll to top after React re-renders so the card is visible
+                requestAnimationFrame(() => {
+                  const scrollContainer = document.querySelector('.flex-1.overflow-y-auto');
+                  scrollContainer?.scrollTo({ top: 0, behavior: 'smooth' });
+                });
+                // Clear after entrance animation completes
+                setTimeout(() => setJustCompletedItemId(null), 500);
+              } else {
+                reloadItems();
                 setHighlightedItemId(itemId);
                 setTimeout(() => setHighlightedItemId(null), 800);
               }

@@ -10,6 +10,7 @@ interface TaskListViewProps {
   upcomingGroups: GroupedTasks | null;
   density: 'compact' | 'regular';
   highlightedItemId: string | null;
+  justCompletedItemId: string | null;
   animationKey: string;
   onItemComplete: (itemId: string, actionType: 'done' | 'undo') => void;
 }
@@ -24,9 +25,20 @@ export function TaskListView({
   upcomingGroups,
   density,
   highlightedItemId,
+  justCompletedItemId,
   animationKey,
   onItemComplete
 }: TaskListViewProps) {
+  // Use a different key for just-completed items to force React to remount
+  // a fresh ItemCard (the old one has collapsed/completing state stuck on)
+  const itemKey = (id: string) =>
+    id === justCompletedItemId ? `${id}-done` : id;
+
+  const entranceStyle = (id: string) =>
+    id === justCompletedItemId
+      ? { animation: 'completedEntrance 350ms cubic-bezier(0.34, 1.56, 0.64, 1) both' }
+      : undefined;
+
   return (
     <AnimatePresence mode="wait">
       {selectedListView === 'recent' ? (
@@ -38,14 +50,15 @@ export function TaskListView({
           transition={{ duration: 0.2, ease: "easeInOut" }}
         >
           {sortedItems.map(item => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              density={density}
-              isHighlighted={highlightedItemId === item.id}
-              listViewType="recent"
-              onDone={(actionType) => onItemComplete(item.id, actionType)}
-            />
+            <div key={itemKey(item.id)} style={entranceStyle(item.id)}>
+              <ItemCard
+                item={item}
+                density={density}
+                isHighlighted={highlightedItemId === item.id}
+                listViewType="recent"
+                onDone={(actionType) => onItemComplete(item.id, actionType)}
+              />
+            </div>
           ))}
         </motion.div>
       ) : upcomingGroups ? (
@@ -69,14 +82,15 @@ export function TaskListView({
                 </div>
                 <div className="space-y-3">
                   {groupItems.map((item: Item) => (
-                    <ItemCard
-                      key={item.id}
-                      item={item}
-                      density={density}
-                      isHighlighted={highlightedItemId === item.id}
-                      listViewType="upcoming"
-                      onDone={(actionType) => onItemComplete(item.id, actionType)}
-                    />
+                    <div key={itemKey(item.id)} style={entranceStyle(item.id)}>
+                      <ItemCard
+                        item={item}
+                        density={density}
+                        isHighlighted={highlightedItemId === item.id}
+                        listViewType="upcoming"
+                        onDone={(actionType) => onItemComplete(item.id, actionType)}
+                      />
+                    </div>
                   ))}
                 </div>
               </div>
@@ -92,13 +106,14 @@ export function TaskListView({
           transition={{ duration: 0.2, ease: "easeInOut" }}
         >
           {sortedItems.map(item => (
-            <ItemCard
-              key={item.id}
-              item={item}
-              density={density}
-              isHighlighted={highlightedItemId === item.id}
-              onDone={(actionType) => onItemComplete(item.id, actionType)}
-            />
+            <div key={itemKey(item.id)} style={entranceStyle(item.id)}>
+              <ItemCard
+                item={item}
+                density={density}
+                isHighlighted={highlightedItemId === item.id}
+                onDone={(actionType) => onItemComplete(item.id, actionType)}
+              />
+            </div>
           ))}
         </motion.div>
       )}

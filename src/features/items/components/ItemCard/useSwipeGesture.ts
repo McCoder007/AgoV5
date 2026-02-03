@@ -125,13 +125,37 @@ export function useSwipeGesture({
         const velocity = diff / Math.max(duration, 1); // px/ms, signed
 
         const currentOffset = startOffsetRef.current + diff;
+        const startedFromOpenRight = startOffsetRef.current > 0;
+        const startedFromOpenLeft = startOffsetRef.current < 0;
 
         // Determine snap target based on position + velocity
         let snapTo = 0;
         let newState: RevealState = 'closed';
 
-        if (currentOffset > 0) {
-            // Moving right / already right
+        // Cancel from open-right: swiped left into close zone → snap closed (do not open left)
+        if (startedFromOpenRight) {
+            const inCloseZone = currentOffset <= rightRevealWidth * 0.4;
+            if (inCloseZone) {
+                snapTo = 0;
+                newState = 'closed';
+            } else {
+                snapTo = rightRevealWidth;
+                newState = 'open-right';
+            }
+        }
+        // Cancel from open-left: swiped right into close zone → snap closed (do not open right)
+        else if (startedFromOpenLeft) {
+            const inCloseZone = currentOffset >= -leftRevealWidth * 0.4;
+            if (inCloseZone) {
+                snapTo = 0;
+                newState = 'closed';
+            } else {
+                snapTo = -leftRevealWidth;
+                newState = 'open-left';
+            }
+        }
+        // Started from closed: existing open-right / open-left logic
+        else if (currentOffset > 0) {
             const shouldOpen = currentOffset > rightRevealWidth * 0.4 || velocity > 0.3;
             if (shouldOpen) {
                 snapTo = rightRevealWidth;
